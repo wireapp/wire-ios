@@ -250,6 +250,7 @@ jobs:
             echo "app_name=$APP_NAME"
             echo "build_version=$BUILD_VERSION"
             echo "build_number=$BUILD_NUMBER"
+            printf 'commit_title=%s\n' "$(git log -1 --format=%s)"
           } >> "$GITHUB_OUTPUT"
       - name: Decode S3 paths
         id: base64-decoded-S3_PATHS
@@ -272,20 +273,31 @@ jobs:
         with:
           notify: custom
           text: |
-            **${{ env.APP_NAME }}** (version: ${{ env.BUILD_VERSION }} build: ${{ env.BUILD_NUMBER }}) is ready to test 🚀
-            **COUNTLY_ENABLED:** ${{ env.ENABLE_COUNTLY }}
-            **DATADOG_ENABLED:** ${{ env.ENABLE_DATADOG }}
-            **CHANGELOG:** ${{ needs.changelog.outputs.changelog-url }}
-            **Tap on iOS device to install:** ${{ env.BUILD_INSTALL_LINK }}
-            **AWS S3 Paths:**
+            🚀 **${{ env.APP_NAME }} ${{ contains(env.APP_NAME, 'Alpha') && '🟢' || contains(env.APP_NAME, 'Beta') && '🔵' || contains(env.APP_NAME, 'Playground') && '🟡' || contains(env.APP_NAME, 'Prod') && '⚪' || '' }}** is ready to test
+            📱 **Version:** ${{ env.BUILD_VERSION }} · **Build:** ${{ env.BUILD_NUMBER }}
+
+            📊 **Countly enabled:** ${{ (env.ENABLE_COUNTLY == 'true' || env.ENABLE_COUNTLY == '1') && '✅' || '❌' }}
+            📊 **Datadog enabled:** ${{ (env.ENABLE_DATADOG == 'true' || env.ENABLE_DATADOG == '1') && '✅' || '❌' }}
+
+            📝 **Changelog:** ${{ needs.changelog.outputs.changelog-url }}
+
+            📲 **Tap on iOS device to install:** [TestFlight Link](${{ env.BUILD_INSTALL_LINK }})
+
+            📦 **AWS S3 Paths:**
             ```
             ${{ steps.base64-decoded-S3_PATHS.outputs.decoded }}
             ```
-            **Triggered by:** ${{ github.triggering_actor }}
-            **Commit:** ${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }}
-            **Runner:** ${{ runner.name }} (${{ inputs.mac_runner }})
-            **Build log:** ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-            **SHA256:**  ${{ env.BUILD_SHA256 }}
+
+            👤 **Triggered by:** ${{ github.triggering_actor }}
+
+            🔗 **Commit:** [${{ github.sha }}](${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }}) — ${{ steps.build-info.outputs.commit_title }}
+
+            ⚙️ **Runner:** ${{ runner.name }} (${{ inputs.mac_runner }})
+
+            📋 **Build log:** [View workflow run](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})
+
+            🔐 **SHA256:** `${{ env.BUILD_SHA256 }}`
+
             ${{ env.TESTFLIGHT_ERROR != '' && format('⚠️ **TestFlight:** {0}', env.TESTFLIGHT_ERROR) || '' }}
       - name: Notify on Wire if failed
         if: failure()
