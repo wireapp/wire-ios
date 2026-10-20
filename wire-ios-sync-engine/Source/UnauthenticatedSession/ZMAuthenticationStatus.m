@@ -32,7 +32,6 @@ static NSString *const TimerInfoOriginalCredentialsKey = @"credentials";
 static NSString *const AuthenticationCenterDataChangeNotificationName = @"ZMAuthenticationStatusDataChangeNotificationName";
 NSTimeInterval DebugLoginFailureTimerOverride = 0;
 
-static NSString* ZMLogTag ZM_UNUSED = @"Authentication";
 
 @interface ZMAuthenticationStatus ()
 
@@ -168,21 +167,17 @@ static NSString* ZMLogTag ZM_UNUSED = @"Authentication";
 
 - (void)prepareForLoginWithCredentials:(UserCredentials *)credentials
 {
-    ZMLogDebug(@"%@", NSStringFromSelector(_cmd));
     self.didReceiveAuthenticationCookies = NO;
     [self resetLoginAndRegistrationStatus];
     self.loginCredentials = credentials;
     self.isWaitingForLogin = YES;
     [self startLoginTimer];
-    ZMLogDebug(@"current phase: %lu", (unsigned long)self.currentPhase);
 }
 
 - (void)continueAfterBackupImportStep
 {
-    ZMLogDebug(@"%@", NSStringFromSelector(_cmd));
     
     [self continueAuthenticationWithUserInfo:self.authenticatedUserInfo];
-    ZMLogDebug(@"current phase: %lu", (unsigned long)self.currentPhase);
 }
 
 - (void)continueAuthenticationWithResponse:(ZMTransportResponse *)response
@@ -202,21 +197,17 @@ static NSString* ZMLogTag ZM_UNUSED = @"Authentication";
 
 - (void)prepareForRequestingEmailVerificationCodeForLogin:(NSString *)email;
 {
-    ZMLogDebug(@"%@", NSStringFromSelector(_cmd));
     [self resetLoginAndRegistrationStatus];
     self.loginEmailThatNeedsAValidationCode = email;
-    ZMLogDebug(@"current phase: %lu", (unsigned long)self.currentPhase);
 }
 
 - (void)didTimeoutLoginForCredentials:(UserCredentials *)credentials
 {
-    ZMLogDebug(@"%@", NSStringFromSelector(_cmd));
     if (self.currentPhase == ZMAuthenticationPhaseLoginWithEmail && self.loginCredentials == credentials)
     {
         self.loginCredentials = nil;
         [self.delegate authenticationDidFail:[NSError userSessionErrorWithCode:ZMUserSessionErrorCodeNetworkError userInfo:nil]];
     }
-    ZMLogDebug(@"current phase: %lu", (unsigned long)self.currentPhase);
 }
 
 - (void)loginSucceededWithResponse:(ZMTransportResponse *)response
@@ -226,7 +217,6 @@ static NSString* ZMLogTag ZM_UNUSED = @"Authentication";
 
 - (void)loginSucceededWithUserInfo:(UserInfo *)userInfo
 {
-    ZMLogDebug(@"%@", NSStringFromSelector(_cmd));
     if (self.completedRegistration) {
         [self continueAuthenticationWithUserInfo:userInfo];
     } else {
@@ -235,39 +225,31 @@ static NSString* ZMLogTag ZM_UNUSED = @"Authentication";
         BOOL existingAccount = [self.userInfoParser accountExistsLocallyFromUserInfo:userInfo];
         [self.delegate authenticationReadyImportingBackup: existingAccount];
     }
-    ZMLogDebug(@"current phase: %lu", (unsigned long)self.currentPhase);
 }
 
 - (void)didFailLoginWithEmail:(BOOL)invalidCredentials
 {
-    ZMLogDebug(@"%@ invalid credentials: %d", NSStringFromSelector(_cmd), invalidCredentials);
     
     NSError *error = [NSError userSessionErrorWithCode:(invalidCredentials ? ZMUserSessionErrorCodeInvalidCredentials : ZMUserSessionErrorCodeUnknownError) userInfo:nil];
     [self.delegate authenticationDidFail: error];
     [self resetLoginAndRegistrationStatus];
-    ZMLogDebug(@"current phase: %lu", (unsigned long)self.currentPhase);
 }
 
 - (void)didFailLoginWithEmailBecausePendingValidation
 {
-    ZMLogDebug(@"%@", NSStringFromSelector(_cmd));
     self.isWaitingForEmailVerification = YES;
     NSError *error = [NSError userSessionErrorWithCode:ZMUserSessionErrorCodeAccountIsPendingActivation userInfo:nil];
     [self.delegate authenticationDidFail: error];
-    ZMLogDebug(@"current phase: %lu", (unsigned long)self.currentPhase);
 }
 
 - (void)didFailLoginWithEmailBecauseVerificationCodeIsRequired
 {
-    ZMLogDebug(@"%@", NSStringFromSelector(_cmd));
     NSError *error = [NSError userSessionErrorWithCode:ZMUserSessionErrorCodeAccountIsPendingVerification userInfo:nil];
     [self.delegate authenticationDidFail: error];
-    ZMLogDebug(@"current phase: %lu", (unsigned long)self.currentPhase);
 }
 
 - (void)didFailLoginWithEmailBecauseVerificationCodeIsInvalid
 {
-    ZMLogDebug(@"%@", NSStringFromSelector(_cmd));
     // This fixes a loop on /login with the wrong verification loop
     // we break the state of currentPhase ZMAuthenticationPhaseLoginWithEmail
     if (self.isWaitingForLogin) {
@@ -275,21 +257,17 @@ static NSString* ZMLogTag ZM_UNUSED = @"Authentication";
     }
     NSError *error = [NSError userSessionErrorWithCode:ZMUserSessionErrorCodeInvalidEmailVerificationCode userInfo:nil];
     [self.delegate authenticationDidFail: error];
-    ZMLogDebug(@"current phase: %lu", (unsigned long)self.currentPhase);
 }
 
 - (void)didFailLoginBecauseAccountSuspended
 {
-    ZMLogDebug(@"%@", NSStringFromSelector(_cmd));
     NSError *error = [NSError userSessionErrorWithCode:ZMUserSessionErrorCodeAccountSuspended userInfo:nil];
     [self.delegate authenticationDidFail: error];
     [self resetLoginAndRegistrationStatus];
-    ZMLogDebug(@"current phase: %lu", (unsigned long)self.currentPhase);
 }
 
 - (void)didFailLoginBecauseTooManyRequests
 {
-    ZMLogDebug(@"%@", NSStringFromSelector(_cmd));
     // This fixes a request loop on login
     // we break the state of currentPhase ZMAuthenticationPhaseLoginWithEmail
     if (self.isWaitingForLogin) {
@@ -297,32 +275,25 @@ static NSString* ZMLogTag ZM_UNUSED = @"Authentication";
     }
     NSError *error = [NSError userSessionErrorWithCode:ZMUserSessionErrorCodeTooManyRequests userInfo:nil];
     [self.delegate authenticationDidFail: error];
-    ZMLogDebug(@"current phase: %lu", (unsigned long)self.currentPhase);
 }
 
 - (void)cancelWaitingForEmailVerification
 {
-    ZMLogDebug(@"%@", NSStringFromSelector(_cmd));
     [self resetLoginAndRegistrationStatus];
-    ZMLogDebug(@"current phase: %lu", (unsigned long)self.currentPhase);
 }
 
 - (void)didCompleteRequestForLoginCodeSuccessfully
 {
-    ZMLogDebug(@"%@", NSStringFromSelector(_cmd));
     [self.delegate loginCodeRequestDidSucceed];
     self.loginPhoneNumberThatNeedsAValidationCode = nil;
     self.loginEmailThatNeedsAValidationCode = nil;
-    ZMLogDebug(@"current phase: %lu", (unsigned long)self.currentPhase);
 }
 
 - (void)didFailRequestForLoginCode:(NSError *)error;
 {
-    ZMLogDebug(@"%@", NSStringFromSelector(_cmd));
     self.loginPhoneNumberThatNeedsAValidationCode = nil;
     self.loginEmailThatNeedsAValidationCode = nil;
     [self.delegate loginCodeRequestDidFail: error];
-    ZMLogDebug(@"current phase: %lu", (unsigned long)self.currentPhase);
 }
 
 - (void)notifyAuthenticationDidFail:(NSError *)error {

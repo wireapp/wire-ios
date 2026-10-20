@@ -262,9 +262,7 @@ public final class UnauthenticatedSessionTests: ZMTBaseTest {
             "zuid=wjCWn1Y1pBgYrFCwuU7WK2eHpAVY8Ocu-rUAWIpSzOcvDVmYVc9Xd6Ovyy-PktFkamLushbfKgBlIWJh6ZtbAA==.1721442805.u.7eaaa023.08326f5e-3c0f-4247-a235-2b4d93f921a4; Expires=Sun, 21-Jul-2024 09:06:45 GMT; Domain=wire.com; HttpOnly; Secure"
 
         // then
-        performIgnoringZMLogError {
-            XCTAssertNil(try? self.parseAccount(cookie: cookie, userIdKey: "identifier"))
-        }
+        XCTAssertNil(try? self.parseAccount(cookie: cookie, userIdKey: "identifier"))
     }
 
     func testThatItDoesNotParseAnAccountWithInvalidCookie() throws {
@@ -272,9 +270,7 @@ public final class UnauthenticatedSessionTests: ZMTBaseTest {
         let cookie = "Expires=Sun, 21-Jul-2024 09:06:45 GMT; Domain=wire.com; HttpOnly; Secure"
 
         // then
-        performIgnoringZMLogError {
-            XCTAssertNil(try? self.parseAccount(cookie: cookie, userIdKey: "user"))
-        }
+        XCTAssertNil(try? self.parseAccount(cookie: cookie, userIdKey: "user"))
     }
 
     private func createResponse(

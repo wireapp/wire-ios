@@ -36,7 +36,7 @@ extension ZMClientMessage {
         do {
             try mergeWithExistingData(obfuscatedMessage)
         } catch {
-            Logging.messageProcessing.warn("Failed to merge obfuscated message. Reason: \(error.localizedDescription)")
+            // TODO: port to WireLogger – Failed to merge obfuscated message. Reason: \(error.localizedDescription)
         }
     }
 

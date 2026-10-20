@@ -37,8 +37,6 @@ public extension UserDefaults {
 
 // MARK: UserDefaults.temporary() helpers
 
-private let zmLog = ZMSLog(tag: "UserDefaults")
-
 private final class SuiteCleanUp {
 
     private let suiteName: String
@@ -65,7 +63,7 @@ private final class SuiteCleanUp {
                 try fileManager.removeItem(at: url)
             }
         } catch {
-            zmLog.warn("Could not remove temporary user defaults file: " + String(reflecting: error))
+            // TODO: port to WireLogger – Could not remove temporary user defaults file
         }
     }
 }

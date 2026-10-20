@@ -44,7 +44,7 @@ public struct EventPayloadDecoder {
         do {
             data = try JSONSerialization.data(withJSONObject: eventPayload, options: [])
         } catch {
-            Logging.network.warn("Failed to JSONSerialization data from event payload: \(error)!")
+            // TODO: port to WireLogger – Failed to JSONSerialization data from event payload: …!
             throw error
         }
 
@@ -58,7 +58,7 @@ public struct EventPayloadDecoder {
         do {
             return try decoder.decode(type, from: eventPayload)
         } catch {
-            Logging.network.warn("Failed to json decode \(type) from event payload: \(error)")
+            // TODO: port to WireLogger – Failed to json decode … from event payload: …
             throw error
         }
     }

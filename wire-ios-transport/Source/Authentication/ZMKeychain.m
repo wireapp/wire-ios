@@ -22,7 +22,6 @@
 
 #import "ZMKeychain.h"
 
-static char* const ZMLogTag ZM_UNUSED = "Keychain";
 
 
 static BOOL isRunningTests(void)
@@ -98,7 +97,7 @@ extern NSString *ZMKeychainErrorDescription(OSStatus s)
         
         OSStatus s = SecItemUpdate((__bridge CFDictionaryRef) query, (__bridge CFDictionaryRef) update);
         if ((s != errSecSuccess) && (s != errSecItemNotFound)) {
-            ZMLogError(@"SecItemUpdate() failed: %@", ZMKeychainErrorDescription(s));
+            // TODO: port to WireLogger – "SecItemUpdate() failed: %@"
         }
         return (errSecSuccess == s);
     }
@@ -113,7 +112,7 @@ extern NSString *ZMKeychainErrorDescription(OSStatus s)
         
         OSStatus const s = SecItemAdd((__bridge CFDictionaryRef) query, NULL);
         if (s != errSecSuccess) {
-            ZMLogError(@"SecItemAdd() failed: %@", ZMKeychainErrorDescription(s));
+            // TODO: port to WireLogger – "SecItemAdd() failed: %@"
         }
         return (errSecSuccess == s);
     }
@@ -199,7 +198,7 @@ extern NSString *ZMKeychainErrorDescription(OSStatus s)
     BOOL success = errSecSuccess == s;
     if (!success) {
         if (errSecItemNotFound != s) {
-            ZMLogError(@"SecItemCopyMatching() failed: %@", ZMKeychainErrorDescription(s));
+            // TODO: port to WireLogger – "SecItemCopyMatching() failed: %@"
         }
         return nil;
     }
@@ -238,7 +237,7 @@ fallbackToDefaultGroup:(BOOL)fallback
 #if ! TARGET_OS_IPHONE
     OSStatus const status = SecKeychainItemDelete((__bridge SecKeychainItemRef)reference);
     if ((status != noErr) && (status != errSecItemNotFound)) {
-        ZMLogError(@"Keychain delete failed: %ld", (unsigned long) status);
+        // TODO: port to WireLogger – "Keychain delete failed: %ld"
         return NO;
     }
 #else
@@ -257,7 +256,7 @@ fallbackToDefaultGroup:(BOOL)fallback
     
     OSStatus const status = SecItemDelete((__bridge CFDictionaryRef) deleteAttributes);
     if ((status != noErr) && (status != errSecItemNotFound)) {
-        ZMLogError(@"Keychain delete failed: %ld", (unsigned long) status);
+        // TODO: port to WireLogger – "Keychain delete failed: %ld"
         return NO;
     }
 #else

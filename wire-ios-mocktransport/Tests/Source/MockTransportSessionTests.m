@@ -21,7 +21,6 @@
 @import WireSystem;
 @import WireMockTransport;
 
-static char* const ZMLogTag ZM_UNUSED = "MockTransportTests";
 
 #import "MockTransportSessionTests.h"
 #import <libkern/OSAtomic.h>
@@ -48,7 +47,7 @@ static char* const ZMLogTag ZM_UNUSED = "MockTransportTests";
         self.type = [MockEvent typeFromString:payload[@"type"]];
         
         if(self.type == ZMUpdateEventTypeUnknown) {
-            ZMLogError(@"Unknown event type in event: %@", payload);
+            // TODO: port to WireLogger – "Unknown event type in event: %@"
             return nil;
         }
     }
@@ -69,12 +68,12 @@ static char* const ZMLogTag ZM_UNUSED = "MockTransportTests";
     BOOL transient = [dictionary optionalNumberForKey:@"transient"].boolValue;
     
     if(payloadArray == nil) {
-        ZMLogError(@"Push event payload is invalid: %@", dictionary);
+        // TODO: port to WireLogger – "Push event payload is invalid: %@"
         return nil;
     }
     
     if(uuid == nil) {
-        ZMLogError(@"Push event id missing");
+        // TODO: port to WireLogger – "Push event id missing"
         return nil;
     }
     
@@ -84,7 +83,7 @@ static char* const ZMLogTag ZM_UNUSED = "MockTransportTests";
 + (NSArray *)eventsArrayWithUUID:(NSUUID *)uuid payloadArray:(NSArray *)payloadArray transient:(BOOL)transient
 {
     if (payloadArray == nil) {
-        ZMLogError(@"Push event payload is invalid");
+        // TODO: port to WireLogger – "Push event payload is invalid"
         return @[];
     }
     

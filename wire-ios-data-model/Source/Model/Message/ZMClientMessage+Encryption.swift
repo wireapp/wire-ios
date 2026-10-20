@@ -20,8 +20,6 @@ import Foundation
 import GenericMessageProtocol
 import WireLogging
 
-private var zmLog = ZMSLog(tag: "message encryption")
-
 public let ZMFailedToCreateEncryptedMessagePayloadString = "💣"
 
 /// Strategy for handling missing clients.
@@ -58,8 +56,7 @@ extension ZMClientMessage {
                 do {
                     try setUnderlyingMessage(updatedGenericMessage)
                 } catch {
-                    Logging.messageProcessing
-                        .warn("Failed to update generic message. Reason: \(error.localizedDescription)")
+                    // TODO: port to WireLogger – Failed to update generic message. Reason: \(error.localizedDescription)
                 }
             }
         }
@@ -72,8 +69,7 @@ extension ZMClientMessage {
                 do {
                     try setUnderlyingMessage(updatedGenericMessage)
                 } catch {
-                    Logging.messageProcessing
-                        .warn("Failed to update generic message. Reason: \(error.localizedDescription)")
+                    // TODO: port to WireLogger – Failed to update generic message. Reason: \(error.localizedDescription)
                 }
             }
         }
@@ -91,8 +87,7 @@ extension ZMAssetClientMessage {
                 do {
                     try setUnderlyingMessage(updatedGenericMessage)
                 } catch {
-                    Logging.messageProcessing
-                        .warn("Failed to update generic message. Reason: \(error.localizedDescription)")
+                    // TODO: port to WireLogger – Failed to update generic message. Reason: \(error.localizedDescription)
                 }
             }
         }
@@ -105,8 +100,7 @@ extension ZMAssetClientMessage {
                 do {
                     try setUnderlyingMessage(updatedGenericMessage)
                 } catch {
-                    Logging.messageProcessing
-                        .warn("Failed to update generic message. Reason: \(error.localizedDescription)")
+                    // TODO: port to WireLogger – Failed to update generic message. Reason: \(error.localizedDescription)
                 }
             }
         }
@@ -181,10 +175,7 @@ public extension GenericMessage {
             }
 
             guard let sender = message.sender else {
-                zmLog
-                    .error(
-                        "sender of deleted ephemeral message \(String(describing: deleted.messageID)) is already cleared \n ConvID: \(String(describing: conversation.remoteIdentifier)) ConvType: \(conversation.conversationType.rawValue)"
-                    )
+                // TODO: port to WireLogger – sender of deleted ephemeral message \(String(describing: deleted.messageID)) is already cleared \n ConvID: \(String(describing: conversation.remoteIdentifier)) ConvType: \(conversation.conversationType.rawValue)
                 WireLogger.proteus
                     .error(
                         "sender of deleted ephemeral message \(String(describing: deleted.messageID)) is already cleared \n ConvID: \(String(describing: conversation.remoteIdentifier)) ConvType: \(conversation.conversationType.rawValue)"
@@ -338,7 +329,7 @@ extension GenericMessage: MLSEncryptedPayloadGenerator {
         do {
             return try serializedData()
         } catch {
-            zmLog.warn("failed to get unencrypted data from generic message: \(String(describing: error))")
+            // TODO: port to WireLogger – failed to get unencrypted data from generic message: \(String(describing: error))
             throw MLSEncryptedPayloadGeneratorError.noUnencryptedData
         }
     }

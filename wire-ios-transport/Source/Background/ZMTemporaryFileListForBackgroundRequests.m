@@ -58,7 +58,7 @@ static NSString * const TemporaryDirectoryName = @"com.wire.zmessaging.ZMTempora
     
     BOOL success = [bodyData writeToURL:fileURL options:0 error:&error];
     if(!success) {
-        ZMLogError(@"Failed to write payload to file %@: %@", fileURL.path, error);
+        // TODO: port to WireLogger – "Failed to write payload to file %@: %@"
         return nil;
     }
     
@@ -78,7 +78,7 @@ static NSString * const TemporaryDirectoryName = @"com.wire.zmessaging.ZMTempora
     if (temporaryFile != nil) {
         NSError *error;
         if (! [[NSFileManager defaultManager] removeItemAtURL:temporaryFile error:&error]) {
-            ZMLogError(@"Unable to remove temporary body data file '%@': %@", temporaryFile.path, error);
+            // TODO: port to WireLogger – "Unable to remove temporary body data file '%@': %@"
         }
         [self.taskToTemporaryFile removeObjectForTaskIdentifier:taskId];
     }

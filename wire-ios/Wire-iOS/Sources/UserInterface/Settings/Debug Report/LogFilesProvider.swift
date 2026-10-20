@@ -35,7 +35,7 @@ struct LogFilesProvider: LogFilesProviding {
 
     var logFileURLs: [URL] {
         let fileManager = FileManager.default
-        var urls = ZMSLog.pathsForExistingLogs
+        var urls: [URL] = []
 
         if let appGroupIdentifier = Bundle.main.applicationGroupIdentifier,
            let sharedLogsDirectoryURL = fileManager.sharedLogsDirectoryURL(for: appGroupIdentifier) {
@@ -44,6 +44,11 @@ struct LogFilesProvider: LogFilesProviding {
                 includingPropertiesForKeys: .none
             )
             urls.append(contentsOf: targetLogDirectories ?? [])
+        }
+
+        if let assertionDumpURL = try? AssertionDumpFile.url,
+           fileManager.fileExists(atPath: assertionDumpURL.path) {
+            urls.append(assertionDumpURL)
         }
 
         return urls

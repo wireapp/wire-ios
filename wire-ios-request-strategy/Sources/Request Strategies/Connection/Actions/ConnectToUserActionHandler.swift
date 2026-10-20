@@ -59,7 +59,7 @@ class ConnectToUserActionHandler: ActionHandler<ConnectToUserAction> {
             let payloadData = payload.payloadData(encoder: encoder),
             let payloadAsString = String(bytes: payloadData, encoding: .utf8)
         else {
-            Logging.network.error("Can't create request for connection request")
+            // TODO: port to WireLogger – Can't create request for connection request
             return nil
         }
 
@@ -78,7 +78,7 @@ class ConnectToUserActionHandler: ActionHandler<ConnectToUserAction> {
     ) -> ZMTransportRequest? {
         let domain = if let domain = action.domain, !domain.isEmpty { domain } else { localDomain }
         guard apiVersion > .v0, let domain else {
-            Logging.network.error("Can't create request for connection request")
+            // TODO: port to WireLogger – Can't create request for connection request
             return nil
         }
 

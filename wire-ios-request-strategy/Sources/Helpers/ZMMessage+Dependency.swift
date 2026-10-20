@@ -19,8 +19,6 @@
 import Foundation
 import WireDataModel
 
-private let zmLog = ZMSLog(tag: "Dependencies")
-
 // MARK: - Dependent objects
 
 extension ZMOTRMessage: OTREntity {
@@ -76,7 +74,6 @@ public extension ZMMessage {
         guard let conversation else { return nil }
 
         if conversation.remoteIdentifier == nil {
-            zmLog.debug("conversation has no remote identifier")
             return conversation
 
         }

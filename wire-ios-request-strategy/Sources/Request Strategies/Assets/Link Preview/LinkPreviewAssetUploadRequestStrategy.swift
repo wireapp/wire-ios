@@ -38,8 +38,6 @@ public final class LinkPreviewDetectorHelper: NSObject {
 
 }
 
-private let zmLog = ZMSLog(tag: "link previews")
-
 extension ZMImagePreprocessingTracker {
     static func createPreviewImagePreprocessingTracker(managedObjectContext: NSManagedObjectContext)
         -> ZMImagePreprocessingTracker! {
@@ -271,23 +269,13 @@ extension LinkPreviewAssetUploadRequestStrategy: ZMUpstreamTranscoder {
             do {
                 try message.setUnderlyingMessage(genericMessage)
             } catch {
-                zmLog.warn("Failed to update genericMessage. Reason: \(error.localizedDescription)")
+                // TODO: port to WireLogger – Failed to update genericMessage. Reason: …
                 return true
             }
 
-            zmLog
-                .debug(
-                    "did upload image for: \(message.nonce?.uuidString ?? "nil"), genericMessage: \(String(describing: message.underlyingMessage))"
-                )
-            zmLog.debug("setting state to .uploaded for: \(message.nonce?.uuidString ?? "nil")")
             message.linkPreviewState = .uploaded
             return true
         } else {
-            zmLog
-                .debug(
-                    "did upload image for: \(message.nonce?.uuidString ?? "nil") but message is missing link preview: \(String(describing: message.underlyingMessage))"
-                )
-            zmLog.debug("setting state to .done for: \(message.nonce?.uuidString ?? "nil")")
             message.linkPreviewState = .done
             return false
         }

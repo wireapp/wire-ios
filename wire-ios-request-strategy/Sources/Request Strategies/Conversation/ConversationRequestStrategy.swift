@@ -433,7 +433,7 @@ class ConversationByIDTranscoder: IdentifierObjectSyncTranscoder {
             let rawData = response.rawData,
             let payload = Payload.Conversation(rawData, apiVersion: apiVersion, decoder: decoder)
         else {
-            Logging.network.warn("Can't process response, aborting.")
+            // TODO: port to WireLogger – Can't process response, aborting.
             return completionHandler()
         }
 
@@ -572,7 +572,7 @@ class ConversationByQualifiedIDTranscoder: IdentifierObjectSyncTranscoder {
                 decoder: decoder
             )
         else {
-            Logging.network.warn("Can't process response, aborting.")
+            // TODO: port to WireLogger – Can't process response, aborting.
             return completionHandler()
         }
 

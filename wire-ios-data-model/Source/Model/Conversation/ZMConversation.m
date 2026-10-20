@@ -38,7 +38,6 @@
 #import <WireDataModel/WireDataModel-Swift.h>
 #import "NSPredicate+ZMSearch.h"
 
-static NSString* ZMLogTag ZM_UNUSED = @"Conversations";
 
 NSString *const ZMConversationOneOnOneUserKey = @"oneOnOneUser";
 NSString *const ZMConversationHasUnreadMissedCallKey = @"hasUnreadMissedCall";
@@ -627,7 +626,7 @@ const NSUInteger ZMConversationMaxTextMessageLength = ZMConversationMaxEncodedTe
     ZMMessage *lastMessageCanBeMarkedUnread = [self lastMessageCanBeMarkedUnread];
     
     if (lastMessageCanBeMarkedUnread == nil) {
-        ZMLogError(@"Cannot mark as read: no message to mark in %@", self);
+        // TODO: port to WireLogger – Cannot mark as read: no message to mark in %@
         return;
     }
     

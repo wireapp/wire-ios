@@ -297,8 +297,7 @@ extension ZMClientMessage: ZMImageOwner {
                 let genericMessage = GenericMessage(content: messageUpdate, nonce: nonce)
                 try setUnderlyingMessage(genericMessage)
             } catch {
-                Logging.messageProcessing
-                    .warn("Failed to link preview image data. Reason: \(error.localizedDescription)")
+                // TODO: port to WireLogger – Failed to link preview image data. Reason: \(error.localizedDescription)
                 return
             }
         }

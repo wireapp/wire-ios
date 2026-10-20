@@ -141,7 +141,7 @@ NSString * const DeliveredKey = @"delivered";
 
     NSDate *timestamp = [payload dateFor:@"time"];
     if (timestamp == nil) {
-        ZMLogWarn(@"No time in message post response from backend.");
+        // TODO: port to WireLogger – No time in message post response from backend.
     } else if( ! [timestamp isEqualToDate:self.serverTimestamp]) {
         self.expectsReadConfirmation = self.conversation.hasReadReceiptsEnabled;
     }

@@ -289,9 +289,7 @@ class MessageObserverTests: NotificationDispatcherTestBase {
         let message = ZMClientMessage(nonce: UUID.create(), managedObjectContext: uiMOC)
         uiMOC.saveOrRollback()
 
-        performIgnoringZMLogError {
-            _ = MessageChangeInfo.add(observer: self.messageObserver, for: message, managedObjectContext: self.uiMOC)
-        }
+        _ = MessageChangeInfo.add(observer: self.messageObserver, for: message, managedObjectContext: self.uiMOC)
         // when
         message.serverTimestamp = Date()
         uiMOC.saveOrRollback()

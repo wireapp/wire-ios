@@ -30,11 +30,9 @@
 #import "ZMURLSession.h"
 #import "ZMTransportRequestScheduler.h"
 #import "ZMExponentialBackoff.h"
-#import "ZMTLogging.h"
 #import <WireTransport/WireTransport-Swift.h>
 
 
-static NSString* ZMLogTag ZM_UNUSED = ZMT_LOG_TAG_NETWORK;
 
 
 static NSTimeInterval const MininumSecondsAccessTokenNeedsToBeValid = 15;

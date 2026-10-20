@@ -198,7 +198,7 @@ class ConnectionByIDTranscoder: IdentifierObjectSyncTranscoder {
             let rawData = response.rawData,
             let payload = Payload.Connection(rawData, decoder: decoder)
         else {
-            Logging.network.warn("Can't process response, aborting.")
+            // TODO: port to WireLogger – Can't process response, aborting.
             return
         }
 
@@ -268,7 +268,7 @@ class ConnectionByQualifiedIDTranscoder: IdentifierObjectSyncTranscoder {
             let rawData = response.rawData,
             let payload = Payload.Connection(rawData, decoder: decoder)
         else {
-            Logging.network.error("Can't process response, aborting.")
+            // TODO: port to WireLogger – Can't process response, aborting.
             return
         }
 

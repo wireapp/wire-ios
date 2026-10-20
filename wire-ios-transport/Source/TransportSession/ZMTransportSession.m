@@ -32,12 +32,10 @@
 #import "NSError+ZMTransportSession.h"
 #import "ZMUserAgent.h"
 #import "ZMURLSession.h"
-#import "ZMTLogging.h"
 #import "NSData+Multipart.h"
 #import "ZMTaskIdentifier.h"
 
 
-static NSString* ZMLogTag ZM_UNUSED = ZMT_LOG_TAG_NETWORK;
 
 NSString * const ZMTransportSessionReachabilityIsEnabled = @"ZMTransportSessionReachabilityIsEnabled";
 
@@ -320,7 +318,6 @@ static NSInteger const DefaultMaximumRequests = 6;
     NSInteger const limit = MIN(self.maximumConcurrentRequests, self.requestScheduler.concurrentRequestCountLimit);
     NSInteger const newCount = [self.numberOfRequestsInProgress increment];
     if (limit < newCount) {
-        ZMLogInfo(@"Reached limit of %ld concurrent requests. Not enqueueing.", (long)limit);
         [self decrementNumberOfRequestsInProgressAndNotifyOperationLoop:NO];
         return [ZMTransportEnqueueResult resultDidHaveLessRequestsThanMax:NO didGenerateNonNullRequest:NO];
     } else {
@@ -371,8 +368,7 @@ static NSInteger const DefaultMaximumRequests = 6;
                             self.sessionsDirectory.foregroundSession;
     
     if (session.configuration.timeoutIntervalForRequest < expirationDate.timeIntervalSinceNow) {
-        ZMLogWarn(@"May not be able to time out request. timeoutIntervalForRequest (%g) is too low (%g).",
-                  session.configuration.timeoutIntervalForRequest, expirationDate.timeIntervalSinceNow);
+        // TODO: port to WireLogger – "May not be able to time out request. timeoutIntervalForRequest is too low"
     }
     
     NSURLSessionTask *task = [self suspendedTaskForRequest:request onSession:session];
@@ -432,11 +428,9 @@ static NSInteger const DefaultMaximumRequests = 6;
 
 - (void)expireTask:(NSURLSessionTask *)task session:(ZMURLSession *)session;
 {
-    ZMLogDebug(@"Expiring task %lu", (unsigned long) task.taskIdentifier);
     [self.expiredTasks addObject:task]; // Need to make sure it's set before cancelling.
     [session cancelTaskWithIdentifier:task.taskIdentifier completionHandler:^(BOOL didCancel){
         if (! didCancel) {
-            ZMLogDebug(@"Removing expired task %lu", (unsigned long) task.taskIdentifier);
             [self.expiredTasks removeObject:task];
         }
     }];
@@ -450,10 +444,6 @@ static NSInteger const DefaultMaximumRequests = 6;
     NSHTTPURLResponse *httpResponse = (id) task.response;
     
     BOOL const expired = [self.expiredTasks containsObject:task];
-    ZMLogDebug(@"Task %lu is %@", (unsigned long) task.taskIdentifier, expired ? @"expired" : @"NOT expired");
-    if (task.error != nil) {
-        ZMLogDebug(@"Task %lu finished with error: %@", (unsigned long) task.taskIdentifier, task.error.description);
-    }
 
     // If the error response contains a label, we should send it to the transportError initializer.
     id<ZMTransportData> responsePayload = [ZMTransportCodec interpretResponse:httpResponse data:data error:nil];
@@ -463,7 +453,6 @@ static NSInteger const DefaultMaximumRequests = 6;
     ZMTransportResponse *response = [self transportResponseFromURLResponse:httpResponse data:data error:transportError apiVersion:request.apiVersion];
     [WireLoggerObjC logHTTPResponse:httpResponse body: data];
 
-    ZMLogDebug(@"ConnectionProxyDictionary: %@,", session.configuration.connectionProxyDictionary);
     if (response.result == ZMTransportResponseStatusExpired) {
         [request completeWithResponse:response];
         return;
@@ -531,7 +520,6 @@ static NSInteger const DefaultMaximumRequests = 6;
 - (void)enterBackground;
 {
     BackgroundActivity *enterActivity = [[BackgroundActivityFactory sharedFactory] startBackgroundActivityWithName:@"ZMTransportSession.enterBackground"];
-    ZMLogInfo(@"<%@: %p> %@", self.class, self, NSStringFromSelector(_cmd));
     NSOperationQueue *queue = self.workQueue;
     ZMSDispatchGroup *group = self.workGroup;
     if ((queue != nil) && (group != nil)) {
@@ -556,7 +544,6 @@ static NSInteger const DefaultMaximumRequests = 6;
 
 - (void)enterForeground;
 {
-    ZMLogInfo(@"<%@: %p> %@", self.class, self, NSStringFromSelector(_cmd));
     NSOperationQueue *queue = self.workQueue;
     ZMSDispatchGroup *group = self.workGroup;
     if ((queue != nil) && (group != nil)) {
@@ -641,7 +628,6 @@ static NSInteger const DefaultMaximumRequests = 6;
 
 - (void)schedulerIncreasedMaximumNumberOfConcurrentRequests:(ZMTransportRequestScheduler *)scheduler;
 {
-    ZMLogDebug(@"%@ Notify new request" , NSStringFromSelector(_cmd));
     [ZMTransportSession notifyNewRequestsAvailable:scheduler];
 }
 
@@ -680,7 +666,6 @@ static NSInteger const DefaultMaximumRequests = 6;
 - (void)URLSession:(ZMURLSession *)URLSession taskDidComplete:(NSURLSessionTask *)task transportRequest:(ZMTransportRequest *)request responseData:(NSData *)data;
 {
     NSTimeInterval timeDiff = -[request.startOfUploadTimestamp timeIntervalSinceNow];
-    ZMLogDebug(@"(Almost) bare network time for request %@: %@s", [request safeForLoggingDescription], @(timeDiff));
     NSError *error = task.error;
     NSHTTPURLResponse *HTTPResponse = (id)task.response;
     [self processCookieResponse:HTTPResponse];
@@ -701,12 +686,9 @@ static NSInteger const DefaultMaximumRequests = 6;
     self.completionHandlerBySessionID[identifier] = nil;
     
     if (nil != storedHandler) {
-        ZMLogDebug(@"-- <%@ %p> %@ -> calling background event completion handler for session: %@", self.class, self, NSStringFromSelector(_cmd), identifier);
         dispatch_async(dispatch_get_main_queue(), ^{
             storedHandler();
         });
-    } else {
-        ZMLogDebug(@"-- <%@ %p> %@ -> No stored completion handler found for session: %@", self.class, self, NSStringFromSelector(_cmd), identifier);
     }
 }
 
@@ -714,7 +696,6 @@ static NSInteger const DefaultMaximumRequests = 6;
 {
     NOT_USED(URLSession);
     
-    ZMLogDebug(@"Detected unsafe connection to %@", host);    
     [self.requestScheduler setSchedulerState:ZMTransportRequestSchedulerStateOffline];
     [self.weakNetworkStateDelegate didGoOffline];
 }
@@ -727,7 +708,6 @@ static NSInteger const DefaultMaximumRequests = 6;
 
 - (void)reachabilityDidChange:(id<ReachabilityProvider, TearDownCapable>)reachability;
 {
-    ZMLogInfo(@"reachabilityDidChange -> mayBeReachable = %@", reachability.mayBeReachable ? @"YES" : @"NO");
     [self.requestScheduler reachabilityDidChange:reachability];
 
     BOOL didGoOnline = reachability.mayBeReachable && !reachability.oldMayBeReachable;

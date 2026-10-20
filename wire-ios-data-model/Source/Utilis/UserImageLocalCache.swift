@@ -62,8 +62,6 @@ public extension NSManagedObjectContext {
 @objcMembers
 open class UserImageLocalCache: NSObject {
 
-    fileprivate let log = ZMSLog(tag: "UserImageCache")
-
     /// Cache for large user profile image
     fileprivate let largeUserImageCache: any PINCaching
 
@@ -126,21 +124,9 @@ open class UserImageLocalCache: NSObject {
         let key = user.imageCacheKey(for: size)
         switch size {
         case .preview:
-            let stored = setImage(inCache: smallUserImageCache, cacheKey: key, data: imageData)
-            if stored {
-                log
-                    .info(
-                        "Setting [\(user.name ?? "")] preview image [\(imageData)] cache key: \(String(describing: key))"
-                    )
-            }
+            _ = setImage(inCache: smallUserImageCache, cacheKey: key, data: imageData)
         case .complete:
-            let stored = setImage(inCache: largeUserImageCache, cacheKey: key, data: imageData)
-            if stored {
-                log
-                    .info(
-                        "Setting [\(user.name ?? "")] complete image [\(imageData)] cache key: \(String(describing: key))"
-                    )
-            }
+            _ = setImage(inCache: largeUserImageCache, cacheKey: key, data: imageData)
         }
     }
 
@@ -170,13 +156,6 @@ open class UserImageLocalCache: NSObject {
         case .complete:
             largeUserImageCache.object(forKey: cacheKey) as? Data
         }
-        if let data {
-            log
-                .info(
-                    "Getting [\(String(describing: user.name))] \(size == .preview ? "preview" : "complete") image [\(data)] cache key: [\(cacheKey)]"
-                )
-        }
-
         return data
     }
 

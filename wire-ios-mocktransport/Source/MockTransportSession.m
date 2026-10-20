@@ -46,12 +46,11 @@ NSString * const ZMPushChannelResponseStatusKey = @"responseStatus";
 #define ENABLE_LOG_ALL_REQUESTS 0
 
 #if ! ENABLE_LOG_ALL_REQUESTS
-    #define LogNetwork(x, ...) ZMLogDebug(x, ##__VA_ARGS__)
+    #define LogNetwork(x, ...) do { } while (0)
 #else
     #define LogNetwork(x, ...) NSLog(x, ##__VA_ARGS__)
 #endif
 
-static NSString* ZMLogTag ZM_UNUSED = @"MockTransportRequests";
 
 @interface MockTransportSession ()
 

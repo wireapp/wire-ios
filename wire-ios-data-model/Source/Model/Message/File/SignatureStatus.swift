@@ -40,8 +40,6 @@ public enum PDFSigningState {
     case finished
 }
 
-private let log = ZMSLog(tag: "Conversations")
-
 @objc
 public final class SignatureStatus: NSObject {
 
@@ -158,7 +156,7 @@ public final class SignatureStatus: NSObject {
         do {
             try data.write(to: cmsURL)
         } catch {
-            log.error("Failed to decode SignatureRetrieveResponse with \(error)")
+            // TODO: port to WireLogger – Failed to decode SignatureRetrieveResponse with \(error)
         }
 
         return CMSFileMetadataInfo(url: cmsURL, fileName: cmsFileName)

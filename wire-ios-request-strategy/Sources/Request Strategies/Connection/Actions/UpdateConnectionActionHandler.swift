@@ -49,7 +49,7 @@ class UpdateConnectionActionHandler: ActionHandler<UpdateConnectionAction> {
             let userID = connection.to.remoteIdentifier?.transportString(),
             let payload = payload(from: action)
         else {
-            Logging.network.error("Can't create request to update connection status")
+            // TODO: port to WireLogger – Can't create request to update connection status
             return nil
         }
 
@@ -67,7 +67,7 @@ class UpdateConnectionActionHandler: ActionHandler<UpdateConnectionAction> {
             let qualifiedID = connection.to.qualifiedID,
             let payload = payload(from: action)
         else {
-            Logging.network.error("Can't create request to update connection status")
+            // TODO: port to WireLogger – Can't create request to update connection status
             return nil
         }
 
@@ -83,7 +83,7 @@ class UpdateConnectionActionHandler: ActionHandler<UpdateConnectionAction> {
         guard
             let status = Payload.ConnectionStatus(action.newStatus)
         else {
-            Logging.network.error("Can't create request to update connection status")
+            // TODO: port to WireLogger – Can't create request to update connection status
             return nil
         }
 
@@ -93,7 +93,7 @@ class UpdateConnectionActionHandler: ActionHandler<UpdateConnectionAction> {
             let payloadData = payload.payloadData(encoder: encoder),
             let payloadAsString = String(bytes: payloadData, encoding: .utf8)
         else {
-            Logging.network.error("Can't create payload to update connection status")
+            // TODO: port to WireLogger – Can't create payload to update connection status
             return nil
         }
 

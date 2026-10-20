@@ -75,12 +75,6 @@ typedef BOOL(^VerificationBlock)(void);
 - (BOOL)waitForCustomExpectationsWithTimeout:(NSTimeInterval)timeout handler:(nullable XCWaitCompletionHandler)handlerOrNil ZM_MUST_USE_RETURN NS_SWIFT_UNAVAILABLE_FROM_ASYNC("Don't use wait in async contexts!");
 - (BOOL)waitForCustomExpectationsWithTimeout:(NSTimeInterval)timeout ZM_MUST_USE_RETURN NS_SWIFT_UNAVAILABLE_FROM_ASYNC("Don't use wait in async contexts!");
 
-/// perform operations while not considering ZMLogErrors as test failure
-- (void)performIgnoringZMLogError:(nonnull void(^)(void))block;
-/// Disable test failure on ZMLogErrors temporary, use this for Swift async function. Turn on back after. 
-/// If possible prefer `performIgnoringZMLogError`
-- (void)disableZMLogError:(BOOL)disabled;
-
 /// Returns the data of a small JPEG image
 - (nonnull NSData *)verySmallJPEGData;
 /// Returns the data of a small JPEG image

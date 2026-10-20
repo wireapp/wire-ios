@@ -19,8 +19,6 @@
 import Foundation
 import WireDataModel
 
-private let zmLog = ZMSLog(tag: "rich-profile")
-
 public class UserRichProfileRequestStrategy: AbstractRequestStrategy {
 
     var modifiedSync: ZMDownstreamObjectSync!
@@ -74,12 +72,16 @@ extension UserRichProfileRequestStrategy: ZMDownstreamTranscoder {
         }
 
         guard let user = object as? ZMUser else { fatal("Object \(object.classForCoder) is not ZMUser") }
-        guard let data = response.rawData else { zmLog.error("Response has no rawData"); return }
+        guard let data = response.rawData else {
+            // TODO: port to WireLogger – Response has no rawData
+            return
+        }
         do {
             let values = try JSONDecoder().decode(Response.self, from: data)
             user.richProfile = values.fields.map { UserRichProfileField(type: $0.type, value: $0.value) }
         } catch {
-            zmLog.error("Failed to decode response: \(error)"); return
+            // TODO: port to WireLogger – Failed to decode response: …
+            return
         }
         user.needsRichProfileUpdate = false
     }

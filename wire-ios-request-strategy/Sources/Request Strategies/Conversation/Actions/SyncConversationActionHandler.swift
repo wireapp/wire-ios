@@ -111,7 +111,7 @@ final class SyncConversationActionHandler: ActionHandler<SyncConversationAction>
                     do {
                         try context.save()
                     } catch {
-                        Logging.network.warn("SyncConversationActionHandler: failed to save context: \(error)")
+                        // TODO: port to WireLogger – SyncConversationActionHandler: failed to save context: …
                         assertionFailure("SyncConversationActionHandler: failed to save context: \(error)")
                     }
                 }

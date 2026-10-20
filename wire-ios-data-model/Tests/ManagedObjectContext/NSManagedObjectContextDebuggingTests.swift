@@ -32,9 +32,7 @@ final class NSManagedObjectContextDebuggingTests: ZMBaseManagedObjectTest {
         }
 
         // WHEN
-        performIgnoringZMLogError {
-            self.uiMOC.saveOrRollback()
-        }
+        self.uiMOC.saveOrRollback()
 
         // THEN
         XCTAssertTrue(waitForCustomExpectations(withTimeout: 0.5))

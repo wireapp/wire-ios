@@ -485,19 +485,17 @@ extension AssetV3DownloadRequestStrategyTests {
         XCTAssertTrue(waitForAllGroupsToBeEmpty(withTimeout: 0.5))
 
         // WHEN
-        performIgnoringZMLogError {
-            self.syncMOC.performGroupedAndWait {
-                let request = self.sut.nextRequest(for: self.apiVersion)
-                let response = ZMTransportResponse(
-                    payload: [] as ZMTransportData,
-                    httpStatus: 200,
-                    transportSessionError: .none,
-                    apiVersion: self.apiVersion.rawValue
-                )
-                request?.complete(with: response)
-            }
-            XCTAssertTrue(self.waitForAllGroupsToBeEmpty(withTimeout: 0.5))
+        self.syncMOC.performGroupedAndWait {
+            let request = self.sut.nextRequest(for: self.apiVersion)
+            let response = ZMTransportResponse(
+                payload: [] as ZMTransportData,
+                httpStatus: 200,
+                transportSessionError: .none,
+                apiVersion: self.apiVersion.rawValue
+            )
+            request?.complete(with: response)
         }
+        XCTAssertTrue(self.waitForAllGroupsToBeEmpty(withTimeout: 0.5))
 
         // THEN
         syncMOC.performGroupedAndWait {

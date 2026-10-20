@@ -99,7 +99,7 @@ extension ZMClientMessage: TextMessageData {
         do {
             try setUnderlyingMessage(updatedMessage)
         } catch {
-            Logging.messageProcessing.warn("Failed to edit text message. Reason: \(error.localizedDescription)")
+            // TODO: port to WireLogger – Failed to edit text message. Reason: \(error.localizedDescription)
             return
         }
 

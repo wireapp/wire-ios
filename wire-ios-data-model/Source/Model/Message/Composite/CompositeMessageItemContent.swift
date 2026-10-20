@@ -139,7 +139,7 @@ extension CompositeMessageItemContent: ButtonMessageData {
                 try parentMessage.conversation?.appendButtonAction(havingId: buttonID, referenceMessageId: messageID)
                 parentMessage.buttonStates?.confirmButtonState(buttonID: buttonID)
             } catch {
-                Logging.messageProcessing.warn("Failed to append button action. Reason: \(error.localizedDescription)")
+                // TODO: port to WireLogger – Failed to append button action. Reason: \(error.localizedDescription)
             }
 
             context.saveOrRollback()

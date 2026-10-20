@@ -20,8 +20,6 @@ import avs
 import Foundation
 import WireLogging
 
-private let zmLog = ZMSLog(tag: "calling")
-
 /// The type of objects that can provide an interface to calling APIs.
 /// This provides strong typing, dependency injection and better testing.
 
@@ -229,7 +227,6 @@ public final class AVSWrapper: AVSWrapperType {
             guard let bytes = pointer.baseAddress?.assumingMemoryBound(to: UInt8.self) else { return }
             let currentTime = UInt32(callEvent.currentTimestamp.timeIntervalSince1970)
             let serverTime = UInt32(callEvent.serverTimestamp.timeIntervalSince1970)
-            zmLog.debug("wcall_recv_msg: currentTime = \(currentTime), serverTime = \(serverTime)")
             // An OTR call-type message has been received,
             // curr_time is the timestamp (synced as close as possible)
             // msg_time is the backend timestamp of when the message was received
@@ -349,7 +346,6 @@ public final class AVSWrapper: AVSWrapperType {
 
     private let missedCallHandler: Handler
         .MissedCall = { conversationId, messageTime, userId, _, isVideoCall, contextRef in
-            zmLog.debug("missedCallHandler: messageTime = \(messageTime)")
             let nonZeroMessageTime: UInt32 = messageTime != 0 ? messageTime : UInt32(Date().timeIntervalSince1970)
 
             AVSWrapper.withCallCenter(contextRef, conversationId, nonZeroMessageTime, userId, isVideoCall) {
@@ -381,7 +377,6 @@ public final class AVSWrapper: AVSWrapperType {
     }
 
     private let closedCallHandler: Handler.CloseCall = { reason, conversationId, messageTime, userId, _, contextRef in
-        zmLog.debug("closedCallHandler: messageTime = \(messageTime)")
         let nonZeroMessageTime: UInt32 = messageTime != 0 ? messageTime : UInt32(Date().timeIntervalSince1970)
 
         AVSWrapper.withCallCenter(contextRef, reason, conversationId, nonZeroMessageTime, userId) {
@@ -401,7 +396,6 @@ public final class AVSWrapper: AVSWrapperType {
     }
 
     private let requestCallConfigHandler: Handler.CallConfigRefresh = { handle, contextRef in
-        zmLog.debug("AVS: requestCallConfigHandler \(String(describing: handle)) \(String(describing: contextRef))")
         return AVSWrapper.withCallCenter(contextRef) {
             $0.handleCallConfigRefreshRequest()
         }

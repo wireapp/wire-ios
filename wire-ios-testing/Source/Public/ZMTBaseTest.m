@@ -28,10 +28,8 @@
 
 @interface ZMTBaseTest()
 
-@property (nonatomic) BOOL ignoreLogErrors; ///< if false, will fail on ZMLogError or ZMLogWarn
 @property (nonatomic) NSMutableArray *mocksToBeVerified;
 @property (nonatomic) NSMutableArray *expectations; // Beta3Workaround
-@property (nonatomic) ZMSLogLogHookToken *logHookToken;
 
 @property (nonatomic, strong) id<ZMSGroupQueue> innerFakeUIContext;
 @property (nonatomic, strong) id<ZMSGroupQueue> innerFakeSyncContext;
@@ -70,45 +68,6 @@
     return [debugTestContent boolValue];
 }
 
-- (void)performIgnoringZMLogError:(void(^)(void))block;
-{
-    if(!block) {
-        return;
-    }
-    self.ignoreLogErrors = YES;
-    block();
-    [ZMSLog sync];
-    self.ignoreLogErrors = NO;
-}
-
-- (void)disableZMLogError:(BOOL)disabled {
-    if(!disabled) {
-        [ZMSLog sync];
-    }
-    self.ignoreLogErrors = disabled;
-}
-
-- (void)registerLogErrorHook
-{
-    self.ignoreLogErrors = NO;
-    ZM_WEAK(self);
-    self.logHookToken = [ZMSLog addEntryHookWithLogHook:^(ZMLogLevel level, NSString * _Nullable tag, ZMSLogEntry * _Nonnull entry, ZM_UNUSED BOOL isSafe ) {
-        ZM_STRONG(self);
-        if (!self.ignoreLogErrors && level == ZMLogLevelError) {
-            XCTFail(@"Unexpected log error: [%@] %@", tag, entry.text);
-        }
-    }];
-}
-
-- (void)unregisterLogErrorHook
-{
-    self.ignoreLogErrors = NO;
-    if (self.logHookToken != nil) {
-        [ZMSLog removeLogHookWithToken:_logHookToken];
-        self.logHookToken = nil;
-    }
-}
-
 - (void)setUp
 {
     [super setUp];
@@ -118,8 +77,6 @@
     }
 
     self.expectations = nil;
-
-    [self registerLogErrorHook];
 
     self.innerFakeUIContext = [FakeGroupContext main];
     self.innerFakeSyncContext = [FakeGroupContext sync];
@@ -131,9 +88,7 @@
 
 - (void)tearDown
 {
-    [self unregisterLogErrorHook];
     [self verifyMocksNow];
-    self.logHookToken = nil;
     self.innerFakeUIContext = nil;
     self.innerFakeSyncContext = nil;
     self.mocksToBeVerified = nil;

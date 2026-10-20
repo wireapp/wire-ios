@@ -89,8 +89,7 @@ public extension EnvironmentType {
         if let value = userDefaults.string(forKey: EnvironmentType.defaultsKey) {
             self.init(stringValue: value)
         } else {
-            Logging.backendEnvironment
-                .error("Could not load environment type from user defaults, falling back to default")
+            // TODO: port to WireLogger – Could not load environment type from user defaults, falling back to default
             self = .default
         }
     }
@@ -151,7 +150,7 @@ public final class BackendEnvironment: NSObject {
                 certificateTrust: certificateTrust
             )
         } catch {
-            Logging.backendEnvironment.error("Could not decode information from data: \(error)")
+            // TODO: port to WireLogger – Could not decode information from data
             return nil
         }
     }

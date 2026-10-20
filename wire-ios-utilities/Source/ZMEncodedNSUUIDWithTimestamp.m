@@ -103,7 +103,7 @@ static unsigned long ReferenceTimestamp = 1388534400; // 01 Jan 2014 00:00:00
     // 14 bytes random data
     int result = SecRandomCopyBytes(kSecRandomDefault, RANDOM_DATA_SIZE, initialData);
     if (result != 0) {
-        ZMLogError(@"ZMEncodedNSUUIDWithTimestamp cannot copy random bytes: %d", result);
+        // TODO: port to WireLogger – "ZMEncodedNSUUIDWithTimestamp cannot copy random bytes: %d"
         return;
     }
     
@@ -111,13 +111,13 @@ static unsigned long ReferenceTimestamp = 1388534400; // 01 Jan 2014 00:00:00
     uint16_t hours = [self.class hoursBetweenReferenceDateAndDate:self.timestampDate];
     uint16_t hours_BE = CFSwapInt16HostToBig(hours);
     if(!memcpy(initialData + RANDOM_DATA_SIZE, &hours_BE, TIME_DATA_SIZE)) {
-        ZMLogError(@"ZMEncodedNSUUIDWithTimestamp setting hours fail");
+        // TODO: port to WireLogger – "ZMEncodedNSUUIDWithTimestamp setting hours fail"
         return;
     }
     
     // 16 bytes UUID
     if(self.uuid.data == nil || !memcpy(initialData + RANDOM_DATA_SIZE + TIME_DATA_SIZE, self.uuid.data.bytes, UUID_DATA_SIZE)) {
-        ZMLogError(@"ZMEncodedNSUUIDWithTimestamp setting UUID fail");
+        // TODO: port to WireLogger – "ZMEncodedNSUUIDWithTimestamp setting UUID fail"
         return;
     }
     
@@ -135,7 +135,7 @@ static unsigned long ReferenceTimestamp = 1388534400; // 01 Jan 2014 00:00:00
 {
     
     if(self.encodedData.length != BUFFER_SIZE) {
-        ZMLogWarn(@"Trying to decrypt data of invalid length");
+        // TODO: port to WireLogger – "Trying to decrypt data of invalid length"
     }
     RequireString((BUFFER_SIZE / kCCBlockSizeAES128 ) * kCCBlockSizeAES128 == BUFFER_SIZE, "Data to dencrypt is not a multiple of the block size");
     
@@ -147,7 +147,7 @@ static unsigned long ReferenceTimestamp = 1388534400; // 01 Jan 2014 00:00:00
     CCCryptorStatus status = CCCrypt(kCCDecrypt, kCCAlgorithmAES, 0, encryptionKey.bytes, encryptionKey.length, nil, self.encodedData.bytes, BUFFER_SIZE, &decryptedData, BUFFER_SIZE, &numBytes);
     
     if(status != kCCSuccess) {
-        ZMLogError(@"Error in decryption: %d", status);
+        // TODO: port to WireLogger – "Error in decryption: %d"
         self.timestampDate = [NSDate distantPast];
         self.uuid = nil;
         return;

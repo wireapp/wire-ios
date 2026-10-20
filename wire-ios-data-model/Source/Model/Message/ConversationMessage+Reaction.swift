@@ -97,7 +97,7 @@ public extension ZMMessage {
 
             return clientMessage
         } catch {
-            Logging.messageProcessing.warn("Failed to append reaction. Reason: \(error.localizedDescription)")
+            // TODO: port to WireLogger – Failed to append reaction. Reason: \(error.localizedDescription)
             return nil
         }
     }

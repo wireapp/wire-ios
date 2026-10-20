@@ -19,7 +19,6 @@
 import Foundation
 import WireSystem
 
-private let zmLog = ZMSLog(tag: "SafeTypes")
 
 func lastCallstackFrames() -> String {
     let symbols = Thread.callStackSymbols
@@ -41,9 +40,9 @@ func objectWhichIsKindOfClass<T>(
         }
     }
     if let object = dictionary[key], !(object is NSNull) {
-        zmLog.error("\(object) is not a valid \(T.self) in \(dictionary). Callstack:\n \(lastCallstackFrames())")
+        // TODO: port to WireLogger – object is not a valid T in dictionary (with callstack)
     } else if required {
-        zmLog.error("nil values for \(key) in \(dictionary). Callstack:\n \(lastCallstackFrames())")
+        // TODO: port to WireLogger – nil values for key in dictionary (with callstack)
     }
     return nil
 }

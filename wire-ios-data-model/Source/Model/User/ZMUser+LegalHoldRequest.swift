@@ -236,7 +236,7 @@ extension ZMUser: SelfLegalHoldSubject {
             legalHoldClient,
             usingPreKey: request.lastPrekey.key.base64String()
         ) else {
-            log.error("Could not establish session with new legal hold device.")
+            // TODO: port to WireLogger – Could not establish session with new legal hold device.
             await context.perform { context.delete(legalHoldClient) }
             return nil
         }
@@ -300,7 +300,7 @@ extension ZMUser: SelfLegalHoldSubject {
             do {
                 return try await proteusService.fingerprint(fromPrekey: prekey.key.base64EncodedString())
             } catch {
-                log.error("Could not fetch fingerprint for \(self)")
+                // TODO: port to WireLogger – Could not fetch fingerprint for \(self)
                 return nil
             }
         }

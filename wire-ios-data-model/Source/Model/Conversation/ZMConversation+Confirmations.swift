@@ -49,7 +49,7 @@ public extension ZMConversation {
                 )
                 confirmationMessages.append(confirmationMessage)
             } catch {
-                Logging.messageProcessing.warn("Failed to append confirmation. Reason: \(error.localizedDescription)")
+                // TODO: port to WireLogger – Failed to append confirmation. Reason: \(error.localizedDescription)
             }
 
         }

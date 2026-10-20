@@ -18,8 +18,6 @@
 
 import Foundation
 
-private var zmLog = ZMSLog(tag: "ZMManagedObjectGrouping")
-
 // Describing the generic storage type that contains the data in the format of
 // Key => [Value,
 //         Value,
@@ -95,7 +93,7 @@ extension NSManagedObjectContext {
     func findDuplicated<T: NSManagedObject, ValueForKey>(entityName: String, by keyPath: String) -> [ValueForKey: [T]] {
         if let storeURL = persistentStoreCoordinator?.persistentStores.first?.url,
            !storeURL.isFileURL {
-            zmLog.error("findDuplicated<T> does not support in-memory store")
+            // TODO: port to WireLogger – findDuplicated<T> does not support in-memory store
             return [:]
         }
 

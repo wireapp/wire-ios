@@ -18,7 +18,6 @@
 
 import Foundation
 
-private let log = ZMSLog(tag: "AssetDeletion")
 
 @objc
 public protocol AssetDeletionIdentifierProviderType: AnyObject {
@@ -62,7 +61,6 @@ public final class AssetDeletionStatus: NSObject, AssetDeletionIdentifierProvide
     private func add(_ identifier: String) {
         provider.assetIdentifiersToBeDeleted.insert(identifier)
         RequestAvailableNotification.notifyNewRequestsAvailable(nil)
-        log.debug("Added asset identifier to list: \(identifier)")
     }
 
     private func remove(_ identifier: String) {
@@ -80,11 +78,9 @@ public final class AssetDeletionStatus: NSObject, AssetDeletionIdentifierProvide
 
     public func didDelete(identifier: String) {
         remove(identifier)
-        log.debug("Successfully deleted identifier: \(identifier)")
     }
 
     public func didFailToDelete(identifier: String) {
         remove(identifier)
-        log.debug("Failed to delete identifier: \(identifier)")
     }
 }

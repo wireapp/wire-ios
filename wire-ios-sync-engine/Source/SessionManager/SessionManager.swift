@@ -562,7 +562,6 @@ public final class SessionManager: NSObject, SessionManagerType {
         logFilesProvider: LogFilesProviding,
         backgroundTaskExecuter: any BackgroundTaskExecuter
     ) throws {
-        SessionManager.enableLogsByEnvironmentVariable()
         self.defaultEnvironment = defaultEnvironment
         self.environment = environment
         self.currentAppVersion = currentAppVersion
@@ -1298,7 +1297,7 @@ public final class SessionManager: NSObject, SessionManagerType {
 
         deleteUserLogs?()
 
-        // also deletes ZMSLogs from cache
+        // also deletes cached logs
         clearCacheDirectory()
 
         // Clear tmp directory when the user logout from the session.

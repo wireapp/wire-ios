@@ -18,12 +18,9 @@
 
 import Foundation
 
-private let zmLog = ZMSLog(tag: "Dependencies")
-
 public class DependentObjects<Object: Hashable, Dependency: Hashable> {
 
     public init() {
-        zmLog.debug("Initialized DependentObject for \(Object.self), \(Dependency.self)")
     }
 
     private var dependenciesToDependents: [Dependency: Set<Object>] = [:]
@@ -31,7 +28,6 @@ public class DependentObjects<Object: Hashable, Dependency: Hashable> {
 
     /// Adds a Dependency to an
     public func add(dependency: Dependency, for dependent: Object) {
-        zmLog.debug("Adding dependency \(toPtr(dependency)) to object \(toPtr(dependent)), object is: \(dependent)")
         let toDependents = dependenciesToDependents[dependency] ?? Set()
         dependenciesToDependents[dependency] = toDependents.union([dependent])
 
@@ -78,7 +74,6 @@ public class DependentObjects<Object: Hashable, Dependency: Hashable> {
     private func updateDependencies(dependency: Dependency, removing dependent: Object) {
         guard let currentSet = dependenciesToDependents[dependency] else { return }
         if currentSet.contains(dependent) {
-            zmLog.debug("Removing dependency \(toPtr(dependency)) from object \(toPtr(dependent))")
         }
         let newSet = currentSet.subtracting([dependent])
         if newSet.isEmpty {
@@ -92,7 +87,6 @@ public class DependentObjects<Object: Hashable, Dependency: Hashable> {
         guard let currentSet = dependentsToDependencies[dependent] else { return }
         let newSet = currentSet.subtracting([dependency])
         if currentSet.contains(dependency) {
-            zmLog.debug("Removing dependent object \(toPtr(dependent))for dependency \(toPtr(dependency))")
         }
         if newSet.isEmpty {
             dependentsToDependencies.removeValue(forKey: dependent)

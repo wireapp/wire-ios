@@ -26,10 +26,8 @@
 
 #import <libkern/OSAtomic.h>
 #import <os/activity.h>
-#import "WireSyncEngineLogs.h"
 #import <WireSyncEngine/WireSyncEngine-Swift.h>
 
-static char* const ZMLogTag ZM_UNUSED = "OperationLoop";
 
 
 @interface ZMOperationLoop ()

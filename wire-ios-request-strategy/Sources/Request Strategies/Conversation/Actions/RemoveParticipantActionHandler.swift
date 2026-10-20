@@ -107,7 +107,7 @@ class RemoveParticipantActionHandler: ActionHandler<RemoveParticipantAction> {
                 let payload = response.payload,
                 let updateEvent = ZMUpdateEvent(fromEventStreamPayload: payload, uuid: nil)
             else {
-                Logging.network.warn("Can't process response, aborting.")
+                // TODO: port to WireLogger – Can't process response, aborting.
                 action.notifyResult(.failure(.unknown))
                 return
             }

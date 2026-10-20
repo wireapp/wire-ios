@@ -32,17 +32,17 @@ public extension BackendEnvironment {
         switch environmentType {
         case .default, .staging, .anta, .bella, .chala, .diya, .elna, .foma:
             guard let path = configurationBundle.path(forResource: environmentType.stringValue, ofType: "json") else {
-                Logging.backendEnvironment.error("Could not find configuration for \(environmentType.stringValue)")
+                // TODO: port to WireLogger – Could not find configuration for environment type
                 return nil
             }
             guard let data = try? Data(contentsOf: URL(fileURLWithPath: path)) else {
-                Logging.backendEnvironment.error("Could not read \(path)")
+                // TODO: port to WireLogger – Could not read configuration at path
                 return nil
             }
             self.init(environmentType: environmentType, data: data)
         case .custom:
             guard let data = userDefaults.data(forKey: BackendEnvironment.defaultsKey) else {
-                Logging.backendEnvironment.error("Could not read data from user defaults")
+                // TODO: port to WireLogger – Could not read data from user defaults
                 return nil
             }
             self.init(environmentType: environmentType, data: data)

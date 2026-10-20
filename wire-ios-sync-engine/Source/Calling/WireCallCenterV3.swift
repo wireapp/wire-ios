@@ -1198,8 +1198,6 @@ extension WireCallCenterV3 {
         messageTime: Date? = nil,
         userId: AVSIdentifier? = nil
     ) {
-        callState.logState()
-
         var callState = callState
         var callEndReason: CallClosedReason?
 

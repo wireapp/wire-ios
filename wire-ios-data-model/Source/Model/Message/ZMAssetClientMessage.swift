@@ -473,8 +473,7 @@ struct CacheAsset: AssetType {
         do {
             try owner.setUnderlyingMessage(genericMessage)
         } catch {
-            Logging.messageProcessing
-                .warn("Failed to update preprocessed image data. Reason: \(error.localizedDescription)")
+            // TODO: port to WireLogger – Failed to update preprocessed image data. Reason: \(error.localizedDescription)
         }
     }
 

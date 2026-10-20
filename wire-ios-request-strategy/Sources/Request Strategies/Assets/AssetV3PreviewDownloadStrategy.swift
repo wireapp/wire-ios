@@ -19,8 +19,6 @@
 import WireImages
 import WireTransport
 
-private let zmLog = ZMSLog(tag: "AssetPreviewDownloading")
-
 @objcMembers
 public final class AssetV3PreviewDownloadRequestStrategy: AbstractRequestStrategy,
     ZMContextChangeTrackerSource {
@@ -97,8 +95,7 @@ public final class AssetV3PreviewDownloadRequestStrategy: AbstractRequestStrateg
         let cache = managedObjectContext.zm_fileAssetCache!
 
         guard data.zmSHA256Digest() == remote.sha256 else {
-            zmLog
-                .warn("v3 asset (preview): \(asset), message: \(assetClientMessage) digest is not valid, discarding...")
+            // TODO: port to WireLogger – v3 asset (preview): …, message: … digest is not valid, discarding...
             managedObjectContext.delete(assetClientMessage)
             return
         }

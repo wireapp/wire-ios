@@ -441,9 +441,7 @@ final class ConversationEventProcessorTests: MessagingTestBase {
             groupConversation.lastServerTimeStamp = event.timestamp
         }
         // WHEN
-        disableZMLogError(true)
         await sut.processConversationEvents([event])
-        disableZMLogError(false)
 
         await syncMOC.perform {
             // THEN

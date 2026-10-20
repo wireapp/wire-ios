@@ -61,8 +61,7 @@ public extension ZMAssetClientMessage {
             do {
                 _ = try createNewGenericMessageData(with: obfuscatedMessage)
             } catch {
-                Logging.messageProcessing
-                    .warn("Failed to process obfuscated message. Reason: \(error.localizedDescription)")
+                // TODO: port to WireLogger – Failed to process obfuscated message. Reason: \(error.localizedDescription)
             }
         }
     }

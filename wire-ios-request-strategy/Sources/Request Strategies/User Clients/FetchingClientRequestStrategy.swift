@@ -283,7 +283,7 @@ final class UserClientByUserClientIDTranscoder: IdentifierObjectSyncTranscoder {
                 createIfNeeded: true
             )
         else {
-            Logging.network.warn("Can't process response, aborting.")
+            // TODO: port to WireLogger – Can't process response, aborting.
             return completionHandler()
         }
 
@@ -341,7 +341,7 @@ final class UserClientByQualifiedUserIDTranscoder: IdentifierObjectSyncTranscode
     public func request(for identifiers: Set<QualifiedID>, apiVersion: APIVersion) -> ZMTransportRequest? {
         switch apiVersion {
         case .v0:
-            Logging.network.warn("fetching user clients by qualified id is not available on API V0.")
+            // TODO: port to WireLogger – fetching user clients by qualified id is not available on API V0.
             return nil
 
         case .v1:
@@ -422,7 +422,7 @@ final class UserClientByQualifiedUserIDTranscoder: IdentifierObjectSyncTranscode
             let selfClient = await managedObjectContext
             .perform({ ZMUser.selfUser(in: self.managedObjectContext).selfClient() })
         else {
-            Logging.network.warn("Can't process response, aborting.")
+            // TODO: port to WireLogger – Can't process response, aborting.
             await managedObjectContext.perform {
                 self.markAllClientsAsUpdated(identifiers: identifiers)
             }
@@ -507,7 +507,7 @@ final class UserClientByUserIDTranscoder: IdentifierObjectSyncTranscoder {
             let identifier = identifiers.first,
             let selfClient = ZMUser.selfUser(in: managedObjectContext).selfClient()
         else {
-            Logging.network.warn("Can't process response, aborting.")
+            // TODO: port to WireLogger – Can't process response, aborting.
             completionHandler()
             return
         }

@@ -546,20 +546,18 @@ willPerformHTTPRedirection:response
 
 - (void)testThatItCreatesADownloadTaskForBackgroundSession;
 {
-    [self performIgnoringZMLogError:^{
-        // given
-        [self setupBackgroundSession];
-        NSURLRequest *request = [NSURLRequest requestWithURL:[NSURL URLWithString:@"https://baz.example.com/1/"]];
-        
-        // when
-        NSURLSessionTask *task = [self.sut taskWithRequest:request bodyData:nil transportRequest:nil];
-        
-        // then
-        XCTAssertNotNil(task);
-        XCTAssertEqual(task.state, NSURLSessionTaskStateSuspended);
-        XCTAssertTrue([task isKindOfClass:NSURLSessionDownloadTask.class]);
-        XCTAssertEqualObjects(task.originalRequest, request);
-    }];
+    // given
+    [self setupBackgroundSession];
+    NSURLRequest *request = [NSURLRequest requestWithURL:[NSURL URLWithString:@"https://baz.example.com/1/"]];
+    
+    // when
+    NSURLSessionTask *task = [self.sut taskWithRequest:request bodyData:nil transportRequest:nil];
+    
+    // then
+    XCTAssertNotNil(task);
+    XCTAssertEqual(task.state, NSURLSessionTaskStateSuspended);
+    XCTAssertTrue([task isKindOfClass:NSURLSessionDownloadTask.class]);
+    XCTAssertEqualObjects(task.originalRequest, request);
 }
 
 - (void)testThatItCreatesAnUploadTask;

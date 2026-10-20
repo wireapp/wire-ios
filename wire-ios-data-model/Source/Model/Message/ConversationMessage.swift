@@ -19,8 +19,6 @@
 import Foundation
 import WireLinkPreview
 
-private var zmLog = ZMSLog(tag: "Message")
-
 @objc
 public enum ZMDeliveryState: UInt {
     case invalid = 0
@@ -269,7 +267,7 @@ extension ZMMessage: ZMConversationMessage {
               let managedObjectContext,
               let syncContext = managedObjectContext.zm_sync else {
 
-            zmLog.error("Cannot mark as unread message outside of the conversation.")
+            // TODO: port to WireLogger – Cannot mark as unread message outside of the conversation.
             return
         }
         let conversationID = conversation.objectID
@@ -280,10 +278,7 @@ extension ZMMessage: ZMConversationMessage {
         syncContext.performGroupedBlock {
             guard let syncObject = try? syncContext.existingObject(with: conversationID),
                   let syncConversation = syncObject as? ZMConversation else {
-                zmLog
-                    .error(
-                        "Cannot mark as unread message outside of the conversation: sync conversation cannot be fetched."
-                    )
+                // TODO: port to WireLogger – Cannot mark as unread message outside of the conversation: sync conversation cannot be fetched.
                 return
             }
 

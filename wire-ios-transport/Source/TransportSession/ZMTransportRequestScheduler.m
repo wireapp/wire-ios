@@ -20,12 +20,10 @@
 
 #import "ZMTransportRequestScheduler.h"
 #import "ZMExponentialBackoff.h"
-#import "ZMTLogging.h"
 #import <WireTransport/WireTransport-Swift.h>
 
 NSInteger const ZMTransportRequestSchedulerRequestCountUnlimited = NSIntegerMax;
 /// C.f. <https://en.wikipedia.org/wiki/List_of_HTTP_status_codes>
-static NSString* ZMLogTag ZM_UNUSED = ZMT_LOG_TAG_NETWORK_LOW_LEVEL;
 
 
 
@@ -113,7 +111,6 @@ ZM_EMPTY_ASSERTING_INIT();
         return;
     }
     _schedulerState = schedulerState;
-    ZMLogDebug(@"Scheduler state -> %d", (int) _schedulerState);
     
     switch (_schedulerState) {
         case ZMTransportRequestSchedulerStateNormal: {
@@ -281,10 +278,8 @@ ZM_EMPTY_ASSERTING_INIT();
 {
     NSInteger const httpStatusCode = response.statusCode;
     NSInteger const errorCode = error.code;
-    ZMLogDebug(@"%@: httpStatus %ld errorCode %ld", NSStringFromSelector(_cmd), (long) httpStatusCode, (long) errorCode);
     
     if (self.schedulerState == ZMTransportRequestSchedulerStateFlush) {
-        ZMLogDebug(@"In flush mode. Ignoring.");
         return;
     }
     
@@ -300,21 +295,17 @@ ZM_EMPTY_ASSERTING_INIT();
         (errorCode == NSURLErrorTimedOut))
     {
         if (httpStatusCode == UnauthorizedStatusCode) {
-            ZMLogDebug(@"Scheduler is sending access token request");
             id<ZMTransportRequestSchedulerSession> strongSession = self.session;
             [strongSession sendAccessTokenRequest];
         }
         if ((httpStatusCode == TooManyRequestsStatusCode) ||
             (httpStatusCode == EnhanceYourCalmStatusCode))
         {
-            ZMLogDebug(@"Scheduler is Backing off");
             self.schedulerState = ZMTransportRequestSchedulerStateRateLimitedHoldingOff;
         } else if (self.schedulerState != ZMTransportRequestSchedulerStateRateLimitedHoldingOff) {
-            ZMLogDebug(@"Scheduler is Normal");
             self.schedulerState = ZMTransportRequestSchedulerStateNormal;
         }
     } else if (errorCode != 0 && !self.reachability.mayBeReachable) {
-        ZMLogDebug(@"Scheduler is Offline");
         self.schedulerState = ZMTransportRequestSchedulerStateOffline;
     }
 }

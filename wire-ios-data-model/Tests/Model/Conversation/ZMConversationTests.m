@@ -567,9 +567,7 @@
     NSString *whiteSpaceString = @"      ";
     
     // when
-    [self performIgnoringZMLogError:^{
-        [conversation appendMessageWithText:whiteSpaceString];
-    }];
+    [conversation appendMessageWithText:whiteSpaceString];
     
     // then    
     XCTAssertEqual(conversation.allMessages.count, 0u);
@@ -2830,9 +2828,7 @@
     // given
     ZMConversation *conversation = [ZMConversation insertNewObjectInManagedObjectContext:self.uiMOC];
     conversation.conversationType = ZMConversationTypeGroup;
-    [self performIgnoringZMLogError:^{
-        [self timeStampForSortAppendMessageToConversation:conversation];
-    }];
+    [self timeStampForSortAppendMessageToConversation:conversation];
     conversation.isArchived = YES;
     
     WaitForAllGroupsToBeEmpty(0.5);
@@ -2858,9 +2854,7 @@
     conversation.userDefinedName = @"lala";
     conversation.conversationType = ZMConversationTypeGroup;
     ZMUser *selfUser = [ZMUser selfUserInContext:self.uiMOC];
-    [self performIgnoringZMLogError:^{
-        [self timeStampForSortAppendMessageToConversation:conversation];
-    }];
+    [self timeStampForSortAppendMessageToConversation:conversation];
     [conversation removeParticipantAndUpdateConversationStateWithUser:[ZMUser selfUserInContext:self.uiMOC]
                                                        initiatingUser:selfUser];
     WaitForAllGroupsToBeEmpty(0.5);

@@ -27,11 +27,9 @@
 #import "ZMTransportCodec.h"
 #import "ZMTransportSession.h"
 #import "Collections+ZMTSafeTypes.h"
-#import "ZMTLogging.h"
 #import <WireTransport/WireTransport-Swift.h>
 
 
-static NSString* ZMLogTag ZM_UNUSED = ZMT_LOG_TAG_NETWORK;
 
 
 @interface ZMTransportResponse()
@@ -138,11 +136,11 @@ static NSString* ZMLogTag ZM_UNUSED = ZMT_LOG_TAG_NETWORK;
                 case ZMTransportSessionErrorCodeCancelled:
                     return ZMTransportResponseStatusCancelled;
                 default:
-                    ZMLogWarn(@"Invalid ZMTransportSessionErrorCode %d", (int) self.transportSessionError.code);
+                    // TODO: port to WireLogger – "Invalid ZMTransportSessionErrorCode %d"
                     break;
             }
         } else {
-            ZMLogError(@"Unknown error domain: %@", self.transportSessionError.domain);
+            // TODO: port to WireLogger – "Unknown error domain: %@"
             return ZMTransportResponseStatusTryAgainLater;
         }
     }

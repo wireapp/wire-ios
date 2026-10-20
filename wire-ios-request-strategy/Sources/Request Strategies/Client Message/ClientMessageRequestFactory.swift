@@ -23,8 +23,6 @@ import WireDataModel
 import WireImages
 import WireTransport
 
-private let zmLog = ZMSLog(tag: "Network")
-
 public final class ClientMessageRequestFactory: NSObject {
 
     let protobufContentType = "application/x-protobuf"
@@ -68,7 +66,7 @@ public final class ClientMessageRequestFactory: NSObject {
         case .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19:
             let domain = if let domain, !domain.isEmpty { domain } else { localDomain }
             guard let domain else {
-                zmLog.error("could not create request: missing domain")
+                // TODO: port to WireLogger – could not create request: missing domain
                 return nil
             }
 
@@ -89,7 +87,6 @@ public final class ClientMessageRequestFactory: NSObject {
         }
 
         guard let data = try? message.serializedData() else {
-            zmLog.debug("failed to serialize message")
             return nil
         }
 

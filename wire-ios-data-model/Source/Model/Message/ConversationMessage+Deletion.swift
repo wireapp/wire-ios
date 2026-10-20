@@ -54,7 +54,7 @@ public extension ZMMessage {
         do {
             try ZMConversation.appendHideMessageToSelfConversation(self)
         } catch {
-            Logging.messageProcessing.warn("Failed to append hide message. Reason: \(error.localizedDescription)")
+            // TODO: port to WireLogger – Failed to append hide message. Reason: \(error.localizedDescription)
             return
         }
 
@@ -81,7 +81,7 @@ public extension ZMMessage {
             updateCategoryCache()
             return message
         } catch {
-            Logging.messageProcessing.warn("Failed delete message for everyone. Reason: \(error.localizedDescription)")
+            // TODO: port to WireLogger – Failed delete message for everyone. Reason: \(error.localizedDescription)
             return nil
         }
     }

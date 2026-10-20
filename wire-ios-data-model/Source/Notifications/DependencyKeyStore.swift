@@ -18,8 +18,6 @@
 
 import Foundation
 
-private var zmLog = ZMSLog(tag: "DependencyKeyStore")
-
 struct Observable {
 
     private let affectingKeyStore: DependencyKeyStore
@@ -130,7 +128,7 @@ class DependencyKeyStore {
         case ButtonState.entityName():
             return Set([#keyPath(ButtonState.stateValue), #keyPath(ButtonState.isExpired)])
         default:
-            zmLog.warn("There are no observable keys defined for \(classIdentifier)")
+            // TODO: port to WireLogger – There are no observable keys defined for \(classIdentifier)
             return Set()
         }
     }
@@ -173,7 +171,7 @@ class DependencyKeyStore {
         case ButtonState.entityName():
             return observableKeys.mapToDictionary { ButtonState.keyPathsForValuesAffectingValue(forKey: $0) }
         default:
-            zmLog.warn("There is no path to affecting keys defined for \(classIdentifier)")
+            // TODO: port to WireLogger – There is no path to affecting keys defined for \(classIdentifier)
             return [:]
         }
     }
