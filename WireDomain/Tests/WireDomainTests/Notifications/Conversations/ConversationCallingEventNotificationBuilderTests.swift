@@ -67,6 +67,27 @@ final class ConversationCallingEventNotificationBuilderTests: XCTestCase {
 
     // MARK: - CallKit Tests
 
+    func testCallContentDecodesRemoteMuteWithoutAVSFields() throws {
+        var calling = Calling()
+        calling.content = """
+        {"type":"REMOTEMUTE","data":{"targets":{"wire.com":{"user-id":["client-id"]}}}}
+        """
+
+        let content = try XCTUnwrap(CallContent.decode(from: calling))
+        XCTAssertEqual(content.remoteMuteTargets, ["wire.com": ["user-id": ["client-id"]]])
+        XCTAssertFalse(content.isIncomingCall)
+
+        for invalid in [
+            "{\"type\":\"REMOTEMUTE\"}",
+            "{\"type\":\"REMOTEMUTE\",\"data\":{\"targets\":[]}}",
+            "{\"type\":\"CONFSTART\",\"resp\":false}",
+            "{\"type\":\"CONFSTART\",\"src_clientid\":\"client-id\"}"
+        ] {
+            calling.content = invalid
+            XCTAssertNil(CallContent.decode(from: calling), invalid)
+        }
+    }
+
     func testGenerateCallKitNotification_Is_Group_Conversation_And_Is_Team_User() async throws {
 
         // Mock
