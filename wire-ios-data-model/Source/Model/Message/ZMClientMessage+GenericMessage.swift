@@ -90,7 +90,7 @@ public extension ZMClientMessage {
         // Rebuilding a message, e.g. to add a link preview or to replace the text of a pending message,
         // must not change when it was created.
         var message = message
-        message.keepEarlierClientCreatedAt(from: messageData.underlyingMessage)
+        message.keepClientCreatedAt(of: messageData.underlyingMessage)
 
         do {
             try messageData.setGenericMessage(message)

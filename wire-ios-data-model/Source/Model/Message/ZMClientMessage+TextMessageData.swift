@@ -77,6 +77,19 @@ extension ZMClientMessage: TextMessageData {
     }
 
     public func editText(_ text: String, mentions: [Mention], fetchLinkPreview: Bool) {
+        editText(text, mentions: mentions, fetchLinkPreview: fetchLinkPreview, keepingClientCreatedAtOf: nil)
+    }
+
+    /// Edits the text like `editText(_:mentions:fetchLinkPreview:)`.
+    ///
+    /// - Parameter previousEdit: If set, the edit takes over the client creation time of this message instead of
+    ///   getting the current time, e.g. when a failed edit is applied again.
+    func editText(
+        _ text: String,
+        mentions: [Mention],
+        fetchLinkPreview: Bool,
+        keepingClientCreatedAtOf previousEdit: GenericMessage?
+    ) {
         guard let nonce, isEditableMessage else { return }
 
         // Quotes are ignored in edits but keep it to mark that the message has quote for us locally
@@ -94,7 +107,10 @@ extension ZMClientMessage: TextMessageData {
             )
         }
 
-        let updatedMessage = GenericMessage(content: content, nonce: editNonce)
+        var updatedMessage = GenericMessage(content: content, nonce: editNonce)
+        if let previousEdit {
+            updatedMessage.copyClientCreatedAt(from: previousEdit)
+        }
 
         do {
             try setUnderlyingMessage(updatedMessage)
@@ -155,7 +171,7 @@ extension ZMClientMessage: TextMessageData {
     }
 
     /// Replaces the text of a pending message that hasn't been sent yet, keeping its nonce and its
-    /// client creation time (see `GenericMessage.keepEarlierClientCreatedAt(from:)`).
+    /// client creation time (see `GenericMessage.keepClientCreatedAt(of:)`).
     ///
     /// Call it on the sync context, which also marks the message before sending it, so the text can't
     /// change while a send reads it.

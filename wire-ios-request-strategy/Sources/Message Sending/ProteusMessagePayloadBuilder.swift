@@ -72,7 +72,9 @@ struct ProteusMessagePayloadBuilder {
             throw ProteusMessagePayloadBuilderError.unableToEncryptForExternalData
         }
 
-        let externalGenericMessage = GenericMessage(content: External(withKeyWithChecksum: keys))
+        var externalGenericMessage = GenericMessage(content: External(withKeyWithChecksum: keys))
+        // The creation time belongs to the encrypted inner message only.
+        externalGenericMessage.clearClientCreatedAtMillis()
         let plainText = try externalGenericMessage.serializedData()
         let allSessionIds = messageInfo.allSessionIds()
         let encryptedDatas = try await proteusService.encryptBatched(data: plainText, forSessions: allSessionIds)

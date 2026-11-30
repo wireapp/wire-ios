@@ -72,34 +72,19 @@ class GenericMessageHelperTests: XCTestCase {
         XCTAssertEqual(sut.clientCreatedAtMillis, 1_700_000_000_123)
     }
 
-    func testThatItKeepsTheEarlierClientCreationTimeOfTheSameMessage() {
-        // Given
-        let nonce = UUID.create()
-        var existing = GenericMessage(content: Text(content: "Hello"), nonce: nonce)
-        existing.setClientCreatedAt(Date(timeIntervalSince1970: 1000))
-        var sut = GenericMessage(content: Text(content: "Hello, with link preview"), nonce: nonce)
-        sut.setClientCreatedAt(Date(timeIntervalSince1970: 2000))
-
-        // When
-        sut.keepEarlierClientCreatedAt(from: existing)
-
-        // Then
-        XCTAssertEqual(sut.clientCreatedAtMillis, 1_000_000)
-    }
-
-    func testThatItKeepsItsOwnClientCreationTimeIfItIsEarlier() {
+    func testThatItKeepsTheClientCreationTimeOfTheSameMessage() {
         // Given
         let nonce = UUID.create()
         var existing = GenericMessage(content: Text(content: "Hello"), nonce: nonce)
         existing.setClientCreatedAt(Date(timeIntervalSince1970: 2000))
-        var sut = GenericMessage(content: Text(content: "Hello"), nonce: nonce)
+        var sut = GenericMessage(content: Text(content: "Hello, with link preview"), nonce: nonce)
         sut.setClientCreatedAt(Date(timeIntervalSince1970: 1000))
 
         // When
-        sut.keepEarlierClientCreatedAt(from: existing)
+        sut.keepClientCreatedAt(of: existing)
 
         // Then
-        XCTAssertEqual(sut.clientCreatedAtMillis, 1_000_000)
+        XCTAssertEqual(sut.clientCreatedAtMillis, 2_000_000)
     }
 
     func testThatItDoesNotTakeTheClientCreationTimeOfADifferentMessage() {
@@ -110,7 +95,7 @@ class GenericMessageHelperTests: XCTestCase {
         sut.setClientCreatedAt(Date(timeIntervalSince1970: 2000))
 
         // When
-        sut.keepEarlierClientCreatedAt(from: existing)
+        sut.keepClientCreatedAt(of: existing)
 
         // Then
         XCTAssertEqual(sut.clientCreatedAtMillis, 2_000_000)
@@ -125,7 +110,7 @@ class GenericMessageHelperTests: XCTestCase {
         sut.setClientCreatedAt(Date(timeIntervalSince1970: 2000))
 
         // When
-        sut.keepEarlierClientCreatedAt(from: existing)
+        sut.keepClientCreatedAt(of: existing)
 
         // Then
         XCTAssertFalse(sut.hasClientCreatedAtMillis)
