@@ -794,6 +794,7 @@ platform :ios do
             "--test-iterations", (build.number_of_retries + 1).to_s,
             "--simulators-file", ui_test_shard_simulators_file
         ]
+        command << "--skip-package-plugin-validation" if is_running_on_ci
         command += ["--packages-dir", ENV['PACKAGES_DIR']] unless ENV['PACKAGES_DIR'].to_s.empty?
 
         failed = false
