@@ -58,7 +58,6 @@ OptionParser.new do |parser|
     parser.on("--derived-data PATH") { |value| options[:derived_data] = value }
     parser.on("--packages-dir PATH") { |value| options[:packages_dir] = value }
     parser.on("--build-setting SETTING", "KEY=VALUE passed to the build, repeatable") { |value| options[:build_settings] << value }
-    parser.on("--skip-package-plugin-validation") { options[:skip_package_plugin_validation] = true }
     parser.on("--result-dir PATH", "Each shard writes <result-dir>/shard-<n>/<scheme>.xcresult") { |value| options[:result_dir] = value }
     parser.on("--log-dir PATH", "Raw xcodebuild logs") { |value| options[:log_dir] = value }
     parser.on("--published-log-dir PATH", "Copies of the logs with credentials replaced, safe to upload") { |value| options[:published_log_dir] = value }
@@ -344,7 +343,6 @@ build_command = [
     "-collect-test-diagnostics", "never"
 ]
 build_command += ["-clonedSourcePackagesDirPath", options[:packages_dir]] unless options[:packages_dir].to_s.empty?
-build_command << "-skipPackagePluginValidation" if options[:skip_package_plugin_validation]
 build_command += options[:build_settings]
 build_command << "build-for-testing"
 
