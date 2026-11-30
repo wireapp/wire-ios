@@ -461,9 +461,11 @@ final class ConversationOptionsViewControllerTests: XCTestCase {
         let config = MockOptionsViewModelConfiguration(allowGuests: true)
         let viewModel = makeViewModel(config: config)
         // for ConversationOptionsViewModel's delegate
-        _ = ConversationGuestOptionsViewController(viewModel: viewModel)
+        let viewController = ConversationGuestOptionsViewController(viewModel: viewModel)
+        let sender = UIView()
+        viewController.view.addSubview(sender)
         // Show the alert
-        guard let sut = viewModel.setAllowGuests(false, view: .init()) else {
+        guard let sut = viewModel.setAllowGuests(false, view: sender) else {
             return XCTFail("This sut shouldn't be nil")
         }
         // THEN
