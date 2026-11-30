@@ -434,6 +434,63 @@ extension AssetV3UploadRequestStrategyTests {
         }
     }
 
+    func testThatItOnlyFailsUploadsOfSelfUserAfterMaxPendingDuration_OfflinePendingMessages() throws {
+        // GIVEN
+        DeveloperFlag.storage = .temporary()
+        DeveloperFlag.offlinePendingMessages.enable(true)
+        defer { DeveloperFlag.storage = .standard }
+
+        try syncMOC.performGroupedAndWait {
+            let ownUpload = self.createFileMessage()
+            let receivedAsset = self.createFileMessage()
+            receivedAsset.sender = self.otherUser
+            for message in [ownUpload, receivedAsset] {
+                message.serverTimestamp = Date(timeIntervalSinceNow: -ZMAssetClientMessage.maxPendingDuration - 1)
+            }
+            self.syncMOC.saveOrRollback()
+
+            // WHEN
+            let fetchRequest = try XCTUnwrap(self.sut.pendingUploadDeadlineTimer.fetchRequestForTrackedObjects())
+            let trackedObjects = try XCTUnwrap(self.syncMOC.fetch(fetchRequest) as? [NSManagedObject])
+            self.sut.pendingUploadDeadlineTimer.addTrackedObjects(Set(trackedObjects))
+
+            // THEN
+            XCTAssertTrue(ownUpload.isExpired)
+            XCTAssertFalse(receivedAsset.isExpired)
+            XCTAssertEqual(receivedAsset.transferState, .uploading)
+        }
+    }
+
+    func testThatItCancelsUploadRequest_WhenFailingAfterMaxPendingDuration_OfflinePendingMessages() {
+        // GIVEN
+        DeveloperFlag.storage = .temporary()
+        DeveloperFlag.offlinePendingMessages.enable(true)
+        defer { DeveloperFlag.storage = .standard }
+
+        let expectedIdentifier: UInt = 42
+        var message: ZMAssetClientMessage!
+        syncMOC.performGroupedAndWait {
+            message = self.createFileMessage()
+            self.sut.upstreamSync?.objectsDidChange([message])
+            guard let request = self.sut.nextRequest(for: .v0) else { return XCTFail("Request is nil") }
+            request.callTaskCreationHandlers(withIdentifier: expectedIdentifier, sessionIdentifier: self.name)
+        }
+        XCTAssert(waitForAllGroupsToBeEmpty(withTimeout: 0.5))
+
+        syncMOC.performGroupedAndWait {
+            XCTAssertNotNil(message.associatedTaskIdentifier)
+            message.serverTimestamp = Date(timeIntervalSinceNow: -ZMAssetClientMessage.maxPendingDuration - 1)
+
+            // WHEN
+            self.sut.pendingUploadDeadlineTimer.objectsDidChange([message])
+
+            // THEN
+            XCTAssertTrue(message.isExpired)
+            XCTAssertEqual(self.mockApplicationStatus.cancelledIdentifiers.map(\.identifier), [expectedIdentifier])
+            XCTAssertNil(message.associatedTaskIdentifier)
+        }
+    }
+
     func testThatItDoesNotFailUploadAfterMaxPendingDuration_WhenFlagIsDisabled() {
         syncMOC.performGroupedAndWait {
             // GIVEN

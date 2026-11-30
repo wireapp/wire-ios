@@ -146,7 +146,7 @@ public class ZMClientMessage: ZMOTRMessage {
             )
         }
         if canStayPendingWhileOffline {
-            restartPendingPeriod()
+            restartPendingPeriodIfPassed()
         }
         super.resend()
     }
