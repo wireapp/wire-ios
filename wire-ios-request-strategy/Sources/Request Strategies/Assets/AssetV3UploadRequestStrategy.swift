@@ -74,10 +74,6 @@ public final class AssetV3UploadRequestStrategy: AbstractRequestStrategy, ZMCont
         )
     }
 
-    deinit {
-        pendingUploadDeadlineTimer.tearDown()
-    }
-
     public var contextChangeTrackers: [ZMContextChangeTracker] {
         [preprocessor, upstreamSync, pendingUploadDeadlineTimer, self]
     }
@@ -264,6 +260,10 @@ extension AssetV3UploadRequestStrategy: ZMUpstreamTranscoder {
         response: ZMTransportResponse,
         keysToParse: Set<String>
     ) -> Bool {
+        if let message = managedObject as? ZMAssetClientMessage {
+            // The upload may have finished before it could be cancelled. That's fine, it's no longer pending.
+            _ = pendingUploadDeadlineTimer.takeResponseOfCancelledUpload(for: message)
+        }
         guard
             response.result == .success,
             let message = managedObject as? ZMAssetClientMessage,
@@ -327,6 +327,10 @@ extension AssetV3UploadRequestStrategy: ZMUpstreamTranscoder {
         guard let message = managedObject as? ZMAssetClientMessage else {
             return false
         }
+        // The upload already failed when its request was cancelled, and may have been retried since.
+        guard !pendingUploadDeadlineTimer.takeResponseOfCancelledUpload(for: message) else {
+            return false
+        }
 
         message.expire(withReason: .other)
         managedObjectContext.zm_fileAssetCache.deleteTransportData(for: message)
@@ -338,6 +342,10 @@ extension AssetV3UploadRequestStrategy: ZMUpstreamTranscoder {
         forKeys keys: Set<String>
     ) {
         guard let message = managedObject as? ZMAssetClientMessage else {
+            return
+        }
+        // The upload already failed when its request was cancelled, and may have been retried since.
+        guard !pendingUploadDeadlineTimer.takeResponseOfCancelledUpload(for: message) else {
             return
         }
 
@@ -387,9 +395,19 @@ final class PendingUploadDeadlineTimer: NSObject, ZMContextChangeTracker {
         )
     }
 
-    func tearDown() {
+    /// Uploads whose request was cancelled when they failed. The response of that request can still arrive,
+    /// also after the user retried the upload, and must not fail it again. Only accessed on the context's queue.
+    private var cancelledUploads: Set<NSManagedObjectID> = []
+
+    deinit {
+        // Waits keep only a weak reference, so nothing else accesses them anymore.
         waits.values.forEach { $0.cancel() }
-        waits.removeAll()
+    }
+
+    /// Whether a response is the one of the request cancelled when the upload failed. It's only reported once,
+    /// since the next response is the one of a new request.
+    func takeResponseOfCancelledUpload(for message: ZMAssetClientMessage) -> Bool {
+        cancelledUploads.remove(message.objectID) != nil
     }
 
     func fetchRequestForTrackedObjects() -> NSFetchRequest<NSFetchRequestResult>? {
@@ -427,8 +445,8 @@ final class PendingUploadDeadlineTimer: NSObject, ZMContextChangeTracker {
                             let message = try? context.existingObject(with: objectID) as? ZMAssetClientMessage
                         else { return }
                         // Check again, since the upload may have finished, been retried or the clock changed.
-                        waits[objectID] = nil
-                        update([message])
+                        self.waits[objectID] = nil
+                        self.update([message])
                     }
                 }
             }
@@ -450,6 +468,7 @@ final class PendingUploadDeadlineTimer: NSObject, ZMContextChangeTracker {
         if let identifier = message.associatedTaskIdentifier {
             applicationStatus?.requestCancellation.cancelTask(with: identifier)
             message.associatedTaskIdentifier = nil
+            cancelledUploads.insert(message.objectID)
         }
         message.expire(withReason: .timeout)
         context.zm_fileAssetCache.deleteTransportData(for: message)

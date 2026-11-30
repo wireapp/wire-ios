@@ -19,20 +19,20 @@
 import Foundation
 import GenericMessageProtocol
 
-extension ZMOTRMessage {
+public extension ZMOTRMessage {
 
     /// How long a message waits for the network before it fails and has to be retried manually.
-    public static let maxPendingDuration: TimeInterval = 7 * 24 * 60 * 60
+    static let maxPendingDuration: TimeInterval = 7 * 24 * 60 * 60
 
     /// Until when the message waits for the network. Until the message is sent, its server timestamp is the
     /// time it was created or last retried after its deadline passed. An edit reuses the message it edits, so
     /// its period starts when it was edited instead.
-    public var pendingDeadline: Date? {
+    var pendingDeadline: Date? {
         pendingPeriodStart?.addingTimeInterval(Self.maxPendingDuration)
     }
 
     /// Whether the message waited for the network longer than `maxPendingDuration`.
-    public var hasPassedPendingDeadline: Bool {
+    var hasPassedPendingDeadline: Bool {
         pendingDeadline.map { $0 <= .now } ?? false
     }
 
@@ -40,7 +40,7 @@ extension ZMOTRMessage {
     ///
     /// The period of an edit isn't touched, because the server timestamp is the one of the edited message,
     /// and retrying an edit applies it again, which sets a new edit time.
-    func restartPendingPeriodIfPassed() {
+    internal func restartPendingPeriodIfPassed() {
         guard !isEdit, hasPassedPendingDeadline else { return }
         serverTimestamp = Date()
     }
