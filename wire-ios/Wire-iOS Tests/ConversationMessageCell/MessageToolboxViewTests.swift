@@ -114,6 +114,54 @@ final class MessageToolboxViewTests: CoreDataSnapshotTestCase {
         XCTAssertEqual(sut.detailsLabel.accessibilityLabel ?? "", sut.detailsLabel.text ?? "")
     }
 
+    // MARK: - Written Earlier
+
+    func testTimestampShowsWrittenTimeWhenMessageWasWrittenEarlier() throws {
+        let sentDate = Date(timeIntervalSince1970: 1_729_600_740)
+        let writtenDate = sentDate.addingTimeInterval(-WrittenEarlierHint.threshold - 60)
+        message.serverTimestamp = sentDate
+        message.clientCreatedAt = writtenDate
+
+        sut.configureForMessage(message)
+
+        let sentTime = try XCTUnwrap(message.formattedReceivedTime())
+        XCTAssertEqual(
+            sut.detailsLabel.text,
+            L10n.Localizable.Content.Message.timestampWrittenEarlier(sentTime, message.formattedDate(writtenDate))
+        )
+        XCTAssertEqual(
+            sut.detailsLabel.accessibilityLabel,
+            L10n.Localizable.MessageDetails.subtitleSendDate(Message.spellOutDateTimeFormatter.string(from: sentDate))
+                + "\n"
+                + L10n.Localizable.MessageDetails
+                .subtitleWrittenDate(Message.spellOutDateTimeFormatter.string(from: writtenDate))
+        )
+    }
+
+    func testTimestampDoesNotShowWrittenTimeBelowThreshold() {
+        let sentDate = Date(timeIntervalSince1970: 1_729_600_740)
+        message.serverTimestamp = sentDate
+        message.clientCreatedAt = sentDate.addingTimeInterval(-WrittenEarlierHint.threshold + 60)
+
+        sut.configureForMessage(message)
+
+        XCTAssertEqual(sut.detailsLabel.text, message.formattedReceivedTime())
+        XCTAssertEqual(
+            sut.detailsLabel.accessibilityLabel,
+            L10n.Localizable.MessageDetails.subtitleSendDate(Message.spellOutDateTimeFormatter.string(from: sentDate))
+        )
+    }
+
+    func testTimestampIgnoresWrittenTimeLaterThanSentTime() {
+        let sentDate = Date(timeIntervalSince1970: 1_729_600_740)
+        message.serverTimestamp = sentDate
+        message.clientCreatedAt = sentDate.addingTimeInterval(WrittenEarlierHint.threshold + 60)
+
+        sut.configureForMessage(message)
+
+        XCTAssertEqual(sut.detailsLabel.text, message.formattedReceivedTime())
+    }
+
     // MARK: - Message Status Accessibility
 
     func testMessageStatusAccessibilityLabelsUpdateWithDeliveryState() {

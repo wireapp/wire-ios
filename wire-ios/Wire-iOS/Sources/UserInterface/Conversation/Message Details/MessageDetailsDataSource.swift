@@ -130,6 +130,10 @@ final class MessageDetailsDataSource: NSObject, ZMMessageObserver, UserObserving
 
         var subtitle = sentString
 
+        if let writtenDate = message.formattedWrittenEarlierDate() {
+            subtitle += "\n" + MessageDetails.subtitleWrittenDate(writtenDate)
+        }
+
         if let editedDate = message.formattedEditedDate() {
             let editedString = MessageDetails.subtitleEditDate(editedDate)
             subtitle += "\n" + editedString

@@ -19,7 +19,34 @@
 import Foundation
 import WireDataModel
 
+enum WrittenEarlierHint {
+
+    /// How much earlier than it was sent a message must have been written to show when it was written.
+    static let threshold: TimeInterval = 5 * 60
+
+}
+
 extension ZMConversationMessage {
+
+    /// When the sender wrote the message, if that was noticeably earlier than it was sent, e.g. because the
+    /// message waited until the sender was online again.
+    ///
+    /// The sender's client claims this time, so it's only shown as a hint. It's ignored if it's later than the
+    /// time the server received the message.
+    var writtenEarlierDate: Date? {
+        guard
+            let writtenDate = (self as? SwiftConversationMessage)?.clientCreatedAt,
+            let serverTimestamp,
+            serverTimestamp.timeIntervalSince(writtenDate) >= WrittenEarlierHint.threshold
+        else {
+            return nil
+        }
+        return writtenDate
+    }
+
+    func formattedWrittenEarlierDate() -> String? {
+        writtenEarlierDate.map(formattedDate)
+    }
 
     func formattedOriginalReceivedDate() -> String? {
         guard let timestamp = serverTimestamp else {
@@ -66,6 +93,13 @@ extension ZMConversationMessage {
         let sendDate = L10n.Localizable.MessageDetails.subtitleSendDate(formattedTimestamp)
 
         var accessibleMessageDetails = sendDate
+
+        if let writtenTimestamp = writtenEarlierDate {
+            let formattedWrittenTimestamp = Message.spellOutDateTimeFormatter.string(from: writtenTimestamp)
+            let writtenDate = L10n.Localizable.MessageDetails.subtitleWrittenDate(formattedWrittenTimestamp)
+
+            accessibleMessageDetails += ("\n" + writtenDate)
+        }
 
         if let editTimestamp = updatedAt {
             let formattedEditTimestamp = Message.spellOutDateTimeFormatter.string(from: editTimestamp)

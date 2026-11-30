@@ -725,6 +725,7 @@
 "content.message.save" = "Save";
 "content.message.resend" = "Resend";
 "content.message.edited" = "Edited";
+"content.message.timestamp_written_earlier" = "%1$@ · written %2$@";
 
 "content.message.delete_ellipsis" = "Delete…";
 
@@ -2094,6 +2095,7 @@ Enter your identity provider’s credentials in the next step to update the cert
 "message_details.tabs.reactions" = "Reactions (%d)";
 "message_details.subtitle_send_date" = "Sent: %@";
 "message_details.subtitle_edit_date" = "Edited: %@";
+"message_details.subtitle_written_date" = "Written: %@";
 "message_details.subtitle_label_voiceOver" = "Message Details";
 "message_details.user_handle_subtitle_label" = "Username";
 "message_details.user_read_timestamp_subtitle_label" = "Read at";
