@@ -491,6 +491,49 @@ extension AssetV3UploadRequestStrategyTests {
         }
     }
 
+    func testThatResponseOfCancelledUploadDoesNotFailRetriedUpload_OfflinePendingMessages() {
+        // GIVEN
+        DeveloperFlag.storage = .temporary()
+        DeveloperFlag.offlinePendingMessages.enable(true)
+        defer { DeveloperFlag.storage = .standard }
+
+        var message: ZMAssetClientMessage!
+        var request: ZMTransportRequest?
+        syncMOC.performGroupedAndWait {
+            message = self.createFileMessage()
+            self.sut.upstreamSync?.objectsDidChange([message])
+            request = self.sut.nextRequest(for: .v0)
+            request?.callTaskCreationHandlers(withIdentifier: 42, sessionIdentifier: self.name)
+        }
+        XCTAssert(waitForAllGroupsToBeEmpty(withTimeout: 0.5))
+
+        syncMOC.performGroupedAndWait {
+            message.serverTimestamp = Date(timeIntervalSinceNow: -ZMAssetClientMessage.maxPendingDuration - 1)
+            self.sut.pendingUploadDeadlineTimer.objectsDidChange([message])
+            XCTAssertTrue(message.isExpired)
+            message.resend()
+        }
+
+        // WHEN
+        syncMOC.performGroupedAndWait {
+            request?.complete(with: ZMTransportResponse(
+                transportSessionError: NSError(
+                    domain: ZMTransportSessionErrorDomain,
+                    code: ZMTransportSessionErrorCode.cancelled.rawValue,
+                    userInfo: nil
+                ),
+                apiVersion: APIVersion.v0.rawValue
+            ))
+        }
+        XCTAssert(waitForAllGroupsToBeEmpty(withTimeout: 0.5))
+
+        // THEN
+        syncMOC.performGroupedAndWait {
+            XCTAssertFalse(message.isExpired)
+            XCTAssertEqual(message.transferState, .uploading)
+        }
+    }
+
     func testThatItDoesNotFailUploadAfterMaxPendingDuration_WhenFlagIsDisabled() {
         syncMOC.performGroupedAndWait {
             // GIVEN
