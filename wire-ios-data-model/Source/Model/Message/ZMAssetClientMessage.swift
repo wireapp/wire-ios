@@ -223,7 +223,7 @@ public class ZMAssetClientMessage: ZMOTRMessage {
         setLocallyModifiedKeys([#keyPath(ZMAssetClientMessage.transferState)])
 
         if DeveloperFlag.offlinePendingMessages.isOn, !isEphemeral {
-            restartPendingPeriod()
+            restartPendingPeriodIfPassed()
         }
         super.resend()
     }

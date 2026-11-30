@@ -17,6 +17,7 @@
 //
 
 import Foundation
+import GenericMessageProtocol
 
 extension ZMOTRMessage {
 
@@ -24,9 +25,10 @@ extension ZMOTRMessage {
     public static let maxPendingDuration: TimeInterval = 2 * 60 // TEMP for QA, release value: 7 * 24 * 60 * 60
 
     /// Until when the message waits for the network. Until the message is sent, its server timestamp is the
-    /// time it was created or last retried.
+    /// time it was created or last retried after its deadline passed. An edit reuses the message it edits, so
+    /// its period starts when it was edited instead.
     public var pendingDeadline: Date? {
-        serverTimestamp?.addingTimeInterval(Self.maxPendingDuration)
+        pendingPeriodStart?.addingTimeInterval(Self.maxPendingDuration)
     }
 
     /// Whether the message waited for the network longer than `maxPendingDuration`.
@@ -34,8 +36,25 @@ extension ZMOTRMessage {
         pendingDeadline.map { $0 <= .now } ?? false
     }
 
-    /// Starts a new period of waiting for the network, e.g. when the user retries a failed message.
-    func restartPendingPeriod() {
+    /// Starts a new period of waiting for the network when the user retries a message whose deadline passed.
+    ///
+    /// The period of an edit isn't touched, because the server timestamp is the one of the edited message,
+    /// and retrying an edit applies it again, which sets a new edit time.
+    func restartPendingPeriodIfPassed() {
+        guard !isEdit, hasPassedPendingDeadline else { return }
         serverTimestamp = Date()
+    }
+
+    private var pendingPeriodStart: Date? {
+        if isEdit {
+            return (self as? ZMClientMessage)?.updatedTimestamp
+        }
+        return serverTimestamp
+    }
+
+    private var isEdit: Bool {
+        guard let clientMessage = self as? ZMClientMessage, case .edited? = clientMessage.underlyingMessage?.content
+        else { return false }
+        return true
     }
 }

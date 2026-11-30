@@ -847,9 +847,12 @@ extension ConversationViewController: ConversationInputBarViewControllerDelegate
 
         // A pending message can't be edited normally before it's sent, and whether it can still be edited
         // in place is only certain on the sync context, which shows an alert if not, e.g. because it waited
-        // too long in the meantime.
+        // too long in the meantime. A message that already failed can't be edited normally either, unless it's
+        // an edit, which can be edited again.
         if let newText, !newText.isEmpty, let clientMessage = message as? ZMClientMessage,
-           clientMessage.canStayPendingWhileOffline, clientMessage.deliveryState == .pending {
+           clientMessage.canStayPendingWhileOffline,
+           clientMessage.deliveryState == .pending
+           || (clientMessage.deliveryState == .failedToSend && !clientMessage.isUpdatingExistingMessage) {
             replacePendingText(of: clientMessage, with: newText, mentions: mentions)
             return
         }

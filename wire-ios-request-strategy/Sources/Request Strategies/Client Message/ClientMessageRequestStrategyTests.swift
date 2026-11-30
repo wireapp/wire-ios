@@ -774,12 +774,15 @@ extension ClientMessageRequestStrategyTests {
             message = try! self.groupConversation.appendText(content: "Lorem ipsum") as? ZMClientMessage
             message.serverTimestamp = Date(timeIntervalSinceNow: -ZMClientMessage.maxPendingDuration + 1)
             self.syncMOC.saveOrRollback()
+        }
+        let requestAvailable = expectation(forNotification: .requestAvailableNotification, object: sut)
 
-            // WHEN
+        // WHEN
+        syncMOC.performAndWait {
             didComplete = self.insert(message, isFresh: true)
         }
         XCTAssertTrue(mockReachability.waitForObserver())
-        wait(for: [didComplete], timeout: 5)
+        wait(for: [didComplete, requestAvailable], timeout: 5)
 
         // THEN
         syncMOC.performAndWait {

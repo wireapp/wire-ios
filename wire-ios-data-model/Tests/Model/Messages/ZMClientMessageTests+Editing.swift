@@ -801,6 +801,69 @@ class ZMClientMessageTests_PendingText: BaseZMClientMessageTests {
         XCTAssertEqual(message.serverTimestamp, serverTimestamp)
     }
 
+    func testThatResendKeepsServerTimestamp_WhenPendingPeriodHasNotPassed() {
+        // GIVEN
+        let message = makePendingMessage()
+        let serverTimestamp = Date(timeIntervalSinceNow: -60)
+        message.serverTimestamp = serverTimestamp
+        message.expire(withReason: .other)
+
+        // WHEN
+        message.resend()
+
+        // THEN
+        XCTAssertEqual(message.serverTimestamp, serverTimestamp)
+        XCTAssertTrue(message.staysPendingWhileOffline)
+    }
+
+    func testThatPendingEditOfOldMessageStaysPendingWhileOffline() {
+        // GIVEN
+        let message = makePendingMessage()
+        message.serverTimestamp = Date(timeIntervalSinceNow: -ZMClientMessage.maxPendingDuration - 1)
+        message.markAsSent()
+
+        // WHEN
+        message.textMessageData?.editText("hi", mentions: [], fetchLinkPreview: false)
+
+        // THEN
+        XCTAssertTrue(message.staysPendingWhileOffline)
+        XCTAssertTrue(message.isEditableInPlace)
+    }
+
+    func testThatPendingEditIsNotEditableInPlace_AfterMaxPendingDuration() {
+        // GIVEN
+        let message = makePendingMessage()
+        message.markAsSent()
+        message.textMessageData?.editText("hi", mentions: [], fetchLinkPreview: false)
+
+        // WHEN
+        message.updatedTimestamp = Date(timeIntervalSinceNow: -ZMClientMessage.maxPendingDuration - 1)
+
+        // THEN
+        XCTAssertFalse(message.staysPendingWhileOffline)
+        XCTAssertFalse(message.isEditableInPlace)
+    }
+
+    func testThatResendingFailedEditKeepsServerTimestampAndStartsANewPendingPeriod() {
+        // GIVEN
+        let message = makePendingMessage()
+        let serverTimestamp = Date(timeIntervalSinceNow: -ZMClientMessage.maxPendingDuration - 1)
+        message.serverTimestamp = serverTimestamp
+        message.markAsSent()
+        message.textMessageData?.editText("hi", mentions: [], fetchLinkPreview: false)
+        message.updatedTimestamp = Date(timeIntervalSinceNow: -ZMClientMessage.maxPendingDuration - 1)
+        message.expire(withReason: .timeout)
+        let timeBeforeResend = Date()
+
+        // WHEN
+        message.resend()
+
+        // THEN
+        XCTAssertEqual(message.serverTimestamp, serverTimestamp)
+        XCTAssertGreaterThanOrEqual(message.updatedTimestamp!, timeBeforeResend)
+        XCTAssertTrue(message.staysPendingWhileOffline)
+    }
+
     func testThatItReplacesPendingTextKeepingNonceWithoutEditedMarker() {
         // GIVEN
         let message = makePendingMessage()

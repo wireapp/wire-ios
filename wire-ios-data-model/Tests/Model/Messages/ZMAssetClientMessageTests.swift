@@ -1833,4 +1833,18 @@ final class ZMAssetClientMessageTests_PendingDeletion: BaseZMAssetClientMessageT
         // THEN
         XCTAssertEqual(message.serverTimestamp, serverTimestamp)
     }
+
+    func testThatResendKeepsServerTimestamp_WhenPendingPeriodHasNotPassed() {
+        // GIVEN
+        let message = makeUploadingAsset()
+        let serverTimestamp = Date(timeIntervalSinceNow: -60)
+        message.serverTimestamp = serverTimestamp
+        message.expire(withReason: .other)
+
+        // WHEN
+        message.resend()
+
+        // THEN
+        XCTAssertEqual(message.serverTimestamp, serverTimestamp)
+    }
 }

@@ -19,6 +19,7 @@
 import Foundation
 import WireDataModel
 import WireLogging
+import WireTransport
 import WireUtilities
 
 /// AssetV3UploadRequestStrategy is responsible for uploading all the assets associated with a asset message
@@ -52,7 +53,10 @@ public final class AssetV3UploadRequestStrategy: AbstractRequestStrategy, ZMCont
         isCloudDomain: Bool
     ) {
         self.preprocessor = AssetsPreprocessor(managedObjectContext: managedObjectContext)
-        self.pendingUploadDeadlineTimer = PendingUploadDeadlineTimer(context: managedObjectContext)
+        self.pendingUploadDeadlineTimer = PendingUploadDeadlineTimer(
+            context: managedObjectContext,
+            applicationStatus: applicationStatus
+        )
         self.localDomain = localDomain
         self.isCloudDomain = isCloudDomain
         self.featureRepository = LegacyFeatureRepository(context: managedObjectContext)
@@ -360,19 +364,27 @@ extension AssetV3UploadRequestStrategy: ZMUpstreamTranscoder {
 /// It waits on the continuous clock, which keeps running while the device sleeps, unlike `ZMMessageTimer`.
 final class PendingUploadDeadlineTimer: NSObject, ZMContextChangeTracker {
 
-    private static let isUploadingPredicate = NSPredicate(
-        format: "version >= 3 && delivered == NO && %K == 0 && transferState == %@",
-        ZMMessageIsExpiredKey,
-        NSNumber(value: AssetTransferState.uploading.rawValue)
-    )
-
     private let context: NSManagedObjectContext
+    private weak var applicationStatus: ApplicationStatus?
 
     /// The waits per uploading message. Only accessed on the context's queue.
     private var waits: [NSManagedObjectID: Task<Void, Never>] = [:]
 
-    init(context: NSManagedObjectContext) {
+    init(context: NSManagedObjectContext, applicationStatus: ApplicationStatus) {
         self.context = context
+        self.applicationStatus = applicationStatus
+    }
+
+    /// Uploads of the self user that haven't finished. Received assets are also in the uploading state until
+    /// the sender's upload finishes, so they're excluded.
+    private var isUploadingPredicate: NSPredicate {
+        NSPredicate(
+            format: "version >= 3 && delivered == NO && %K == 0 && transferState == %@ && %K == %@",
+            ZMMessageIsExpiredKey,
+            NSNumber(value: AssetTransferState.uploading.rawValue),
+            ZMMessageSenderKey,
+            ZMUser.selfUser(in: context)
+        )
     }
 
     func tearDown() {
@@ -382,7 +394,7 @@ final class PendingUploadDeadlineTimer: NSObject, ZMContextChangeTracker {
 
     func fetchRequestForTrackedObjects() -> NSFetchRequest<NSFetchRequestResult>? {
         guard DeveloperFlag.offlinePendingMessages.isOn else { return nil }
-        return ZMAssetClientMessage.sortedFetchRequest(with: Self.isUploadingPredicate)
+        return ZMAssetClientMessage.sortedFetchRequest(with: isUploadingPredicate)
     }
 
     func addTrackedObjects(_ objects: Set<NSManagedObject>) {
@@ -410,15 +422,13 @@ final class PendingUploadDeadlineTimer: NSObject, ZMContextChangeTracker {
                     try? await Task.sleep(for: .seconds(deadline.timeIntervalSinceNow))
                     guard !Task.isCancelled else { return }
                     await context.perform {
-                        // Only fail the upload if it's still waiting in the same period, not after a retry.
                         guard
                             let self,
-                            let message = try? context.existingObject(with: objectID) as? ZMAssetClientMessage,
-                            hasUploadDeadline(message),
-                            message.pendingDeadline == deadline
+                            let message = try? context.existingObject(with: objectID) as? ZMAssetClientMessage
                         else { return }
+                        // Check again, since the upload may have finished, been retried or the clock changed.
                         waits[objectID] = nil
-                        fail(message)
+                        update([message])
                     }
                 }
             }
@@ -426,7 +436,7 @@ final class PendingUploadDeadlineTimer: NSObject, ZMContextChangeTracker {
     }
 
     private func hasUploadDeadline(_ message: ZMAssetClientMessage) -> Bool {
-        !message.isZombieObject && !message.isEphemeral && Self.isUploadingPredicate.evaluate(with: message)
+        !message.isZombieObject && !message.isEphemeral && isUploadingPredicate.evaluate(with: message)
     }
 
     private func fail(_ message: ZMAssetClientMessage) {
@@ -435,7 +445,16 @@ final class PendingUploadDeadlineTimer: NSObject, ZMContextChangeTracker {
             attributes: [.nonce: message.nonce?.safeForLoggingDescription ?? "<nil>"],
             .safePublic
         )
+        // An upload request may still be queued, e.g. in the background session. It must not finish or fail
+        // the message later, e.g. after the user retried it.
+        if let identifier = message.associatedTaskIdentifier {
+            applicationStatus?.requestCancellation.cancelTask(with: identifier)
+            message.associatedTaskIdentifier = nil
+        }
         message.expire(withReason: .timeout)
+        context.zm_fileAssetCache.deleteTransportData(for: message)
         context.enqueueDelayedSave()
+        // Later messages in the conversation may be waiting for this one to stop blocking them.
+        RequestAvailableNotification.notifyNewRequestsAvailable(self)
     }
 }
