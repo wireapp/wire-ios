@@ -16,6 +16,7 @@
 // along with this program. If not, see http://www.gnu.org/licenses/.
 //
 
+import WireTransport
 import WireUtilities
 import XCTest
 @testable import WireRequestStrategy
@@ -389,8 +390,14 @@ extension AssetV3UploadRequestStrategyTests {
             message = self.createFileMessage()
             message.serverTimestamp = Date(timeIntervalSinceNow: -ZMAssetClientMessage.maxPendingDuration + 0.5)
             self.syncMOC.saveOrRollback()
+        }
+        let requestAvailable = expectation(
+            forNotification: .requestAvailableNotification,
+            object: sut.pendingUploadDeadlineTimer
+        )
 
-            // WHEN
+        // WHEN
+        syncMOC.performGroupedAndWait {
             self.sut.pendingUploadDeadlineTimer.objectsDidChange([message])
             XCTAssertFalse(message.isExpired)
         }
@@ -403,6 +410,7 @@ extension AssetV3UploadRequestStrategyTests {
             XCTAssertTrue(message.isExpired)
             XCTAssertEqual(message.transferState, .uploadingFailed)
         }
+        wait(for: [requestAvailable], timeout: 1)
     }
 
     func testThatItDoesNotFailEphemeralUploadAfterMaxPendingDuration_OfflinePendingMessages() {

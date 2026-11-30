@@ -181,6 +181,8 @@ extension ClientMessageRequestStrategy: InsertedObjectSyncTranscoder {
                     object.expire(withReason: .timeout)
                     self.localNotificationDispatcher.didFailToSend(object)
                 }
+                // Later messages in the conversation may be waiting for this one to stop blocking them.
+                RequestAvailableNotification.notifyNewRequestsAvailable(self)
             } catch PendingMessageError.sessionClosed {
                 // The context is being torn down, so leave the message as it is. It's sent after the next login.
                 WireLogger.messaging.info("stopped waiting to send pending message because the session closed")

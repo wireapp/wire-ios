@@ -19,6 +19,7 @@
 import Foundation
 import WireDataModel
 import WireLogging
+import WireTransport
 import WireUtilities
 
 /// AssetV3UploadRequestStrategy is responsible for uploading all the assets associated with a asset message
@@ -437,5 +438,7 @@ final class PendingUploadDeadlineTimer: NSObject, ZMContextChangeTracker {
         )
         message.expire(withReason: .timeout)
         context.enqueueDelayedSave()
+        // Later messages in the conversation may be waiting for this one to stop blocking them.
+        RequestAvailableNotification.notifyNewRequestsAvailable(self)
     }
 }
