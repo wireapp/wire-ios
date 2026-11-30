@@ -43,9 +43,14 @@ final class PersonalUsersTests: WireUITestCase {
             groupName: groupName
         )
 
+        let teamMember = try XCTUnwrap(teamMembers.first)
+        _ = try await testServicesClient.getInstanceId(
+            email: teamMember.email, password: teamMember.password, name: teamMember.name, verificationCode: nil
+        )
+
         return (
             teamOwner,
-            try XCTUnwrap(teamMembers.first),
+            teamMember,
             groupName,
             channelName
         )

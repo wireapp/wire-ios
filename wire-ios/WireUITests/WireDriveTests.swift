@@ -269,7 +269,7 @@ final class WireDriveTests: WireUITestCase {
 
         var sharedDrivePage = try uploadSketchAndOpenSharedDrive(message: message, for: teamOwner)
 
-        let sharedFileName = sharedDrivePage.fileNameText
+        let sharedFileName = try XCTUnwrap(sharedDrivePage.fileNameText.components(separatedBy: ",").first)
 
         sharedDrivePage = try sharedDrivePage
             .openMoreOptionsOnFileAndDelete()
