@@ -319,7 +319,7 @@ public struct SnapshotHelper {
     ///   - value: The `UIViewController` to test.
     ///   - size: An optional `CGSize` to specify a custom size for the snapshot. Defaults to `nil`.
     ///   - name: An optional string to name the snapshot. Defaults to `nil`.
-    ///   - recording: A `Bool` indicating whether to record a new reference snapshot. Defaults to `false`.
+    ///   - recording: Whether to record a new reference snapshot. Defaults to the configured record mode.
     ///   - file: The invoking file name.
     ///   - testName: The name of the reference image.
     ///   - safeArea: safeArea of the snapshot. Defaults to `zero`
@@ -329,7 +329,7 @@ public struct SnapshotHelper {
         matching value: UIViewController,
         size: CGSize? = nil,
         named name: String? = nil,
-        record recording: Bool = false,
+        record recording: Bool? = nil,
         file: StaticString = #filePath,
         testName: String = #function,
         safeArea: UIEdgeInsets = .zero,

@@ -253,7 +253,9 @@ final class ConversationInputBarViewControllerTests: XCTestCase {
     func testUploadFileActionSheet() throws {
         let sut = makeViewController()
 
-        let alert: UIAlertController = sut.createFileUploadActionSheet(sender: .init())
+        let sender = UIButton()
+        sut.view.addSubview(sender)
+        let alert: UIAlertController = sut.createFileUploadActionSheet(sender: sender)
 
         try verify(matching: alert)
     }
