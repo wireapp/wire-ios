@@ -538,6 +538,88 @@ final class BackupLocalStoreMessagesTests: XCTestCase {
         }
     }
 
+    // MARK: - clearedTimeStamp
+
+    func test_AddMessages_ResetsClearedTimeStamp_WhenRestoringMessagesOlderThanClear() async throws {
+        // GIVEN: the conversation content was cleared after the messages were sent
+        let clearedTimeStamp = Date(timeIntervalSince1970: 3_000_000)
+        try await context.perform { [context, conversationID] in
+            let conversation = try XCTUnwrap(ZMConversation.fetch(
+                with: conversationID!.id,
+                domain: conversationID!.domain,
+                in: context!
+            ))
+            conversation.clearedTimeStamp = clearedTimeStamp
+            try context!.save()
+        }
+
+        let messages = [
+            makeValidTextMessage(
+                conversationID: conversationID,
+                senderID: senderID,
+                creationDate: Date(timeIntervalSince1970: 1_000_000)
+            ),
+            makeValidTextMessage(
+                conversationID: conversationID,
+                senderID: senderID,
+                creationDate: Date(timeIntervalSince1970: 2_000_000)
+            )
+        ]
+
+        // WHEN
+        _ = try await sut.addMessages(messages)
+
+        // THEN: the restored messages are visible in the conversation
+        try await context.perform { [context, conversationID] in
+            let conversation = try XCTUnwrap(ZMConversation.fetch(
+                with: conversationID!.id,
+                domain: conversationID!.domain,
+                in: context!
+            ))
+            XCTAssertNil(conversation.clearedTimeStamp)
+            XCTAssertFalse(conversation.hasLocalModifications(forKey: ZMConversationClearedTimeStampKey))
+
+            let fetchRequest = ZMMessage.fetchRequest()
+            fetchRequest.predicate = conversation.visibleMessagesPredicate
+            XCTAssertEqual(try context!.count(for: fetchRequest), 2)
+        }
+    }
+
+    func test_AddMessages_KeepsClearedTimeStamp_WhenRestoringMessagesNewerThanClear() async throws {
+        // GIVEN: the conversation content was cleared before the messages were sent
+        let clearedTimeStamp = Date(timeIntervalSince1970: 500_000)
+        try await context.perform { [context, conversationID] in
+            let conversation = try XCTUnwrap(ZMConversation.fetch(
+                with: conversationID!.id,
+                domain: conversationID!.domain,
+                in: context!
+            ))
+            conversation.clearedTimeStamp = clearedTimeStamp
+            try context!.save()
+        }
+
+        let messages = [
+            makeValidTextMessage(
+                conversationID: conversationID,
+                senderID: senderID,
+                creationDate: Date(timeIntervalSince1970: 1_000_000)
+            )
+        ]
+
+        // WHEN
+        _ = try await sut.addMessages(messages)
+
+        // THEN
+        try await context.perform { [context, conversationID] in
+            let conversation = try XCTUnwrap(ZMConversation.fetch(
+                with: conversationID!.id,
+                domain: conversationID!.domain,
+                in: context!
+            ))
+            XCTAssertEqual(conversation.clearedTimeStamp, clearedTimeStamp)
+        }
+    }
+
     // MARK: - Helper Methods
 
     private func makeValidTextMessage(

@@ -530,6 +530,13 @@ extension BackupLocalStore {
             message.visibleInConversation = conversation
             if let messageServerTimestamp = message.serverTimestamp {
                 conversation.updateLastModified(messageServerTimestamp)
+
+                // Restoring a backup undoes a previous "Clear Content": messages older than
+                // clearedTimeStamp would otherwise be filtered out by visibleMessagesPredicate.
+                if let clearedTimeStamp = conversation.clearedTimeStamp,
+                   messageServerTimestamp <= clearedTimeStamp {
+                    conversation.clearedTimeStamp = nil
+                }
             }
 
             message.markAsSent()
