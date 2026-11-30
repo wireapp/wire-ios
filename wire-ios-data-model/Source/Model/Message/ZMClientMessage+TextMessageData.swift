@@ -154,7 +154,8 @@ extension ZMClientMessage: TextMessageData {
         Text(content: text, mentions: mentions, linkPreviews: [], replyingTo: quote as? ZMOTRMessage)
     }
 
-    /// Replaces the text of a pending message that hasn't been sent yet, keeping its nonce.
+    /// Replaces the text of a pending message that hasn't been sent yet, keeping its nonce and its
+    /// client creation time (see `GenericMessage.keepEarlierClientCreatedAt(from:)`).
     ///
     /// Call it on the sync context, which also marks the message before sending it, so the text can't
     /// change while a send reads it.

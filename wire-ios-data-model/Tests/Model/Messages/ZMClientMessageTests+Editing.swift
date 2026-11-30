@@ -353,6 +353,64 @@ extension ZMClientMessageTests_Editing {
         XCTAssertEqual(message.underlyingMessage?.edited.replacingMessageID, originalNonce?.transportString())
     }
 
+    func testThatWhenResendingAFailedEditItKeepsTheClientCreationTimeOfTheEdit() throws {
+        // given
+        let conversation = ZMConversation.insertNewObject(in: uiMOC)
+        conversation.remoteIdentifier = UUID.create()
+        let message = try XCTUnwrap(conversation.appendText(content: "Hallo") as? ZMClientMessage)
+        message.markAsSent()
+
+        message.textMessageData?.editText("Hello", mentions: [], fetchLinkPreview: false)
+        var edit = try XCTUnwrap(message.underlyingMessage)
+        edit.setClientCreatedAt(Date(timeIntervalSince1970: 1000))
+        try message.setUnderlyingMessage(edit)
+
+        message.expire(withReason: .other)
+
+        // when
+        message.resend()
+
+        // then
+        XCTAssertEqual(message.underlyingMessage?.clientCreatedAtMillis, 1_000_000)
+    }
+
+    func testThatRebuildingAMessageWithTheSameNonceKeepsItsClientCreationTime() throws {
+        // given
+        let conversation = ZMConversation.insertNewObject(in: uiMOC)
+        conversation.remoteIdentifier = UUID.create()
+        let message = try XCTUnwrap(conversation.appendText(content: "Hello") as? ZMClientMessage)
+        var original = try XCTUnwrap(message.underlyingMessage)
+        original.setClientCreatedAt(Date(timeIntervalSince1970: 1000))
+        try message.setUnderlyingMessage(original)
+        let nonce = try XCTUnwrap(message.nonce)
+
+        // when
+        let rebuilt = GenericMessage(content: Text(content: "Hello, with link preview"), nonce: nonce)
+        try message.setUnderlyingMessage(rebuilt)
+
+        // then
+        XCTAssertEqual(message.underlyingMessage?.clientCreatedAtMillis, 1_000_000)
+        XCTAssertEqual(message.textMessageData?.messageText, "Hello, with link preview")
+    }
+
+    func testThatANewEditGetsItsOwnClientCreationTime() throws {
+        // given
+        let conversation = ZMConversation.insertNewObject(in: uiMOC)
+        conversation.remoteIdentifier = UUID.create()
+        let message = try XCTUnwrap(conversation.appendText(content: "Hallo") as? ZMClientMessage)
+        var original = try XCTUnwrap(message.underlyingMessage)
+        original.setClientCreatedAt(Date(timeIntervalSince1970: 1000))
+        try message.setUnderlyingMessage(original)
+        message.markAsSent()
+
+        // when
+        message.textMessageData?.editText("Hello", mentions: [], fetchLinkPreview: false)
+
+        // then
+        let createdAt = try XCTUnwrap(message.underlyingMessage?.clientCreatedAt)
+        XCTAssertGreaterThan(createdAt, Date(timeIntervalSince1970: 1000))
+    }
+
     private func createMessageEditUpdateEvent(
         oldNonce: UUID,
         newNonce: UUID,

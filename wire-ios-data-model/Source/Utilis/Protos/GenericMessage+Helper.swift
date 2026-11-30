@@ -63,6 +63,7 @@ public extension GenericMessage {
     ) {
         self = GenericMessage.with {
             $0.messageID = nonce.transportString()
+            $0.setClientCreatedAt(.now)
             let messageContent: MessageCapable = if let timeout, timeout > 0 {
                 Ephemeral(content: content, expiresAfter: timeout)
             } else {
@@ -75,6 +76,7 @@ public extension GenericMessage {
     init(content: MessageCapable, nonce: UUID = UUID()) {
         self = GenericMessage.with {
             $0.messageID = nonce.transportString()
+            $0.setClientCreatedAt(.now)
             let messageContent = content
             messageContent.setContent(on: &$0)
         }
@@ -83,8 +85,45 @@ public extension GenericMessage {
     init(clientAction action: ClientAction, nonce: UUID = UUID()) {
         self = GenericMessage.with {
             $0.messageID = nonce.transportString()
+            $0.setClientCreatedAt(.now)
             $0.clientAction = action
         }
+    }
+}
+
+// MARK: - Client creation time
+
+public extension GenericMessage {
+
+    /// The time at which the sender's client created the message (`client_created_at_millis`).
+    ///
+    /// The sender claims this value and nobody can verify it. Use it only to tell users that a message was
+    /// written earlier than it was sent, never for ordering, unread state or expiry.
+    var clientCreatedAt: Date? {
+        guard hasClientCreatedAtMillis else { return nil }
+        return Date(timeIntervalSince1970: TimeInterval(clientCreatedAtMillis) / 1000)
+    }
+
+    /// Sets `client_created_at_millis` to the given date.
+    mutating func setClientCreatedAt(_ date: Date) {
+        clientCreatedAtMillis = Int64(date.timeIntervalSince1970 * 1000)
+    }
+
+    /// Keeps the creation time of an earlier version of the same message.
+    ///
+    /// Messages are rebuilt before they are sent, for example to add a link preview, and every rebuild gets a
+    /// new creation time. The value must stay the same across rebuilds and retries, so if `existing` has the
+    /// same message ID and an earlier creation time, this message takes over that time.
+    mutating func keepEarlierClientCreatedAt(from existing: GenericMessage?) {
+        guard
+            let existing,
+            existing.messageID == messageID,
+            existing.hasClientCreatedAtMillis,
+            !hasClientCreatedAtMillis || existing.clientCreatedAtMillis < clientCreatedAtMillis
+        else {
+            return
+        }
+        clientCreatedAtMillis = existing.clientCreatedAtMillis
     }
 }
 
