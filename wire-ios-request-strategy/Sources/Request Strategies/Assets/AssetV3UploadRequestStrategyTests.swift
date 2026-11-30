@@ -531,6 +531,7 @@ extension AssetV3UploadRequestStrategyTests {
         syncMOC.performGroupedAndWait {
             XCTAssertFalse(message.isExpired)
             XCTAssertEqual(message.transferState, .uploading)
+            XCTAssertNotNil(self.sut.nextRequest(for: .v0), "the retried upload should be sent")
         }
     }
 
