@@ -109,21 +109,35 @@ public extension GenericMessage {
         clientCreatedAtMillis = Int64(date.timeIntervalSince1970 * 1000)
     }
 
+    /// Takes over the creation time of `message`, or clears it if `message` has none.
+    ///
+    /// Use it when a message is rebuilt from another one, so the rebuilt message doesn't get the time of the
+    /// rebuild.
+    mutating func copyClientCreatedAt(from message: GenericMessage) {
+        if message.hasClientCreatedAtMillis {
+            clientCreatedAtMillis = message.clientCreatedAtMillis
+        } else {
+            clearClientCreatedAtMillis()
+        }
+    }
+
     /// Keeps the creation time of an earlier version of the same message.
     ///
-    /// Messages are rebuilt before they are sent, for example to add a link preview, and every rebuild gets a
-    /// new creation time. The value must stay the same across rebuilds and retries, so if `existing` has the
-    /// same message ID and an earlier creation time, this message takes over that time.
+    /// Messages are rebuilt, for example to add a link preview, and every rebuild gets a new creation time. The
+    /// value must stay the same across rebuilds and retries, so if `existing` has the same message ID, this
+    /// message takes over the earlier of the two times. If `existing` has no creation time, e.g. because an older
+    /// client sent it, this message doesn't get one either.
     mutating func keepEarlierClientCreatedAt(from existing: GenericMessage?) {
-        guard
-            let existing,
-            existing.messageID == messageID,
-            existing.hasClientCreatedAtMillis,
-            !hasClientCreatedAtMillis || existing.clientCreatedAtMillis < clientCreatedAtMillis
-        else {
+        guard let existing, existing.messageID == messageID else { return }
+
+        guard existing.hasClientCreatedAtMillis else {
+            clearClientCreatedAtMillis()
             return
         }
-        clientCreatedAtMillis = existing.clientCreatedAtMillis
+
+        if !hasClientCreatedAtMillis || existing.clientCreatedAtMillis < clientCreatedAtMillis {
+            clientCreatedAtMillis = existing.clientCreatedAtMillis
+        }
     }
 }
 

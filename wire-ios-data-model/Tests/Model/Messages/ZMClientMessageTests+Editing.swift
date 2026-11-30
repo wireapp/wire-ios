@@ -69,6 +69,70 @@ class ZMClientMessageTests_Editing: BaseZMClientMessageTests {
         // THEN
         XCTAssertEqual(editedMessage?.messageText, "editedText")
     }
+
+    func testThatAReceivedEditKeepsTheClientCreationTimeOfTheOriginalMessage() throws {
+        // GIVEN
+        var original = GenericMessage(content: Text(content: "text"), nonce: UUID.create())
+        original.setClientCreatedAt(Date(timeIntervalSince1970: 1000))
+
+        // WHEN
+        let editedMessage = try applyReceivedEdit(to: original)
+
+        // THEN
+        XCTAssertEqual(editedMessage.messageText, "editedText")
+        XCTAssertEqual(editedMessage.underlyingMessage?.clientCreatedAtMillis, 1_000_000)
+    }
+
+    func testThatAReceivedEditDoesNotAddAClientCreationTime() throws {
+        // GIVEN
+        var original = GenericMessage(content: Text(content: "text"), nonce: UUID.create())
+        original.clearClientCreatedAtMillis()
+
+        // WHEN
+        let editedMessage = try applyReceivedEdit(to: original)
+
+        // THEN
+        XCTAssertEqual(editedMessage.messageText, "editedText")
+        XCTAssertEqual(editedMessage.underlyingMessage?.hasClientCreatedAtMillis, false)
+    }
+
+    private func applyReceivedEdit(to original: GenericMessage) throws -> ZMClientMessage {
+        let conversationID = UUID.create()
+        let conversation = ZMConversation.insertNewObject(in: uiMOC)
+        conversation.remoteIdentifier = conversationID
+
+        let user = ZMUser.insertNewObject(in: uiMOC)
+        user.remoteIdentifier = UUID.create()
+
+        let nonce = try XCTUnwrap(UUID(uuidString: original.messageID))
+        let message = ZMClientMessage(nonce: nonce, managedObjectContext: uiMOC)
+        message.sender = user
+        try message.setUnderlyingMessage(original)
+        conversation.append(message)
+
+        let edited = MessageEdit.with {
+            $0.replacingMessageID = nonce.transportString()
+            $0.text = Text(content: "editedText")
+        }
+        let updateEvent = createUpdateEvent(
+            nonce,
+            conversationID: conversationID,
+            genericMessage: GenericMessage(content: edited),
+            senderID: user.remoteIdentifier
+        )
+
+        var editedMessage: ZMClientMessage?
+        performPretendingUiMocIsSyncMoc {
+            editedMessage = ZMClientMessage.editMessage(
+                withEdit: edited,
+                forConversation: conversation,
+                updateEvent: updateEvent,
+                inContext: self.uiMOC,
+                prefetchResult: ZMFetchRequestBatchResult()
+            )
+        }
+        return try XCTUnwrap(editedMessage)
+    }
 }
 
 class ZMClientMessageTests_TextMessageData: BaseZMClientMessageTests {
