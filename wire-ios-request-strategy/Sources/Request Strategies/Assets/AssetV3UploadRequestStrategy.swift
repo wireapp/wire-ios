@@ -329,7 +329,7 @@ extension AssetV3UploadRequestStrategy: ZMUpstreamTranscoder {
         }
         // The upload already failed when its request was cancelled, and may have been retried since.
         guard !pendingUploadDeadlineTimer.takeResponseOfCancelledUpload(for: message) else {
-            return false
+            return isRetriedUpload(message)
         }
 
         message.expire(withReason: .other)
@@ -346,11 +346,21 @@ extension AssetV3UploadRequestStrategy: ZMUpstreamTranscoder {
         }
         // The upload already failed when its request was cancelled, and may have been retried since.
         guard !pendingUploadDeadlineTimer.takeResponseOfCancelledUpload(for: message) else {
+            if isRetriedUpload(message) {
+                // The failed request reset the modified key the retry set, so the upload has to be synced again.
+                message.setLocallyModifiedKeys([#keyPath(ZMAssetClientMessage.transferState)])
+                upstreamSync.objectsDidChange([message])
+                RequestAvailableNotification.notifyNewRequestsAvailable(self)
+            }
             return
         }
 
         message.expire(withReason: .other)
         managedObjectContext.zm_fileAssetCache.deleteTransportData(for: message)
+    }
+
+    private func isRetriedUpload(_ message: ZMAssetClientMessage) -> Bool {
+        !message.isExpired && message.transferState == .uploading
     }
 
     public func objectToRefetchForFailedUpdate(of managedObject: ZMManagedObject) -> ZMManagedObject? {

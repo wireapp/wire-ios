@@ -142,6 +142,8 @@ extension ClientMessageRequestStrategy: InsertedObjectSyncTranscoder {
             )
             object.expire(withReason: .timeout)
             context.saveOrRollback()
+            // Later messages in the conversation may be waiting for this one to stop blocking them.
+            RequestAvailableNotification.notifyNewRequestsAvailable(self)
             completion()
             return
         }
