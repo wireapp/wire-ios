@@ -50,14 +50,22 @@ public extension ZMConversation {
         return groupType == .group || groupType == .none
     }
 
-    static func predicateForRegularGroups() -> NSPredicate {
+    var supportsRejoinRecovery: Bool {
+        isRegularGroup || isChannel
+    }
+
+    static func predicateForRejoinRecovery() -> NSPredicate {
         NSPredicate(
             format: "%K == %d AND (%K == NIL OR %K IN %@)",
             ZMConversationEffectiveConversationTypeKey,
             ZMConversationType.group.rawValue,
             ZMConversationGroupTypeKey,
             ZMConversationGroupTypeKey,
-            [ConversationGroupType.group.rawValue, ConversationGroupType.none.rawValue] as NSArray
+            [
+                ConversationGroupType.group.rawValue,
+                ConversationGroupType.channel.rawValue,
+                ConversationGroupType.none.rawValue
+            ] as NSArray
         )
     }
 

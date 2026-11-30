@@ -420,13 +420,7 @@ public final class ConversationLocalStore: ConversationLocalStoreProtocol {
         }
 
         await context.perform {
-            localConversation.addParticipantsAndUpdateConversationState(
-                usersAndRoles: usersAndRoles
-            )
-            if localConversation.isDeletedRemotely, localConversation.isRegularGroup,
-               usersAndRoles.contains(where: \.user.isSelfUser) {
-                localConversation.needsToBeUpdatedFromBackend = true
-            }
+            localConversation.applyMemberJoin(usersAndRoles: usersAndRoles)
         }
     }
 
@@ -1170,7 +1164,7 @@ public final class ConversationLocalStore: ConversationLocalStoreProtocol {
         let isInitialFetch: Bool? = await context.perform { [self] in
             guard shouldApply?(localConversation, context) ?? true else { return nil }
             let isInitialFetch = localConversation.isPendingInitialFetch
-            let canRestoreVisibility = localConversation.isDeletedRemotely && localConversation.isRegularGroup
+            let canRestoreVisibility = localConversation.isDeletedRemotely && localConversation.supportsRejoinRecovery
 
             localConversation.conversationType = .group
             localConversation.remoteIdentifier = id
@@ -1230,7 +1224,7 @@ public final class ConversationLocalStore: ConversationLocalStoreProtocol {
                 description: "conversation created remote id: \(localConversation.remoteIdentifier?.safeForLoggingDescription ?? "<nil>")"
             )
             if shouldApply != nil {
-                if canRestoreVisibility, localConversation.isRegularGroup {
+                if canRestoreVisibility, localConversation.supportsRejoinRecovery {
                     localConversation.isDeletedRemotely = false
                 }
                 localConversation.needsToBeUpdatedFromBackend = false

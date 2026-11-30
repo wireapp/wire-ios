@@ -133,6 +133,16 @@ public extension ZMConversation {
         addParticipantsAndUpdateConversationState(usersAndRoles: users.map { ($0, role) })
     }
 
+    func applyMemberJoin(usersAndRoles: [(user: ZMUser, role: Role?)]) {
+        addParticipantsAndUpdateConversationState(usersAndRoles: usersAndRoles)
+
+        guard supportsRejoinRecovery, usersAndRoles.contains(where: \.user.isSelfUser) else { return }
+        selfJoinRevision &+= 1
+        if isDeletedRemotely {
+            needsToBeUpdatedFromBackend = true
+        }
+    }
+
     /// Add participants to the conversation. The method will decide on its own whether
     /// this operation need to be synchronized to the backend or not based on the current context.
     /// If the operation is executed from the UI context, then the operation will be synchronized.
@@ -257,7 +267,8 @@ public extension ZMConversation {
 
         guard let moc = managedObjectContext else { return }
         // Removing self can change how an unnamed team 1:1 is classified.
-        let shouldCancelRefresh = users.contains(where: \.isSelfUser) && isRegularGroup
+        let shouldCancelRefresh = users.contains(where: \.isSelfUser) &&
+            (isRegularGroup || (isDeletedRemotely && isChannel))
         let existingUsers = Set(participantRoles.map(\.user))
 
         let removedUsers = Set(users.compactMap { user -> ZMUser? in

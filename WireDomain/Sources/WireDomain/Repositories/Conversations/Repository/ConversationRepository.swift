@@ -104,9 +104,7 @@ public final class ConversationRepository: ConversationRepositoryProtocol {
             nonisolated(unsafe) var retry = false
             let isCurrent: @Sendable (ZMConversation, NSManagedObjectContext) -> Bool = { localConversation, context in
                 guard localConversation.needsToBeUpdatedFromBackend else { return false }
-                let selfUser = ZMUser.selfUser(in: context)
-                let currentState = RefreshState(conversation: localConversation, selfUser: selfUser)
-                retry = currentState != requestedState
+                retry = !requestedState.matches(localConversation, selfUser: ZMUser.selfUser(in: context))
                 return !retry
             }
 
@@ -143,8 +141,27 @@ public final class ConversationRepository: ConversationRepositoryProtocol {
             if retry { continue }
             if applied {
                 if let missingChannelOrMeeting {
-                    try await wipeMLSGroup(for: missingChannelOrMeeting)
-                    await conversationsLocalStore.deleteConversation(missingChannelOrMeeting)
+                    let cleanupError: (any Error)?
+                    do {
+                        try await wipeMLSGroup(for: missingChannelOrMeeting)
+                        cleanupError = nil
+                    } catch {
+                        cleanupError = error
+                    }
+                    try Task.checkCancellation()
+                    // A join can arrive while MLS cleanup is running.
+                    applied = false
+                    await conversationsLocalStore.execute(conversationID: localID) { localConversation, context in
+                        guard let localConversation, isCurrent(localConversation, context) else { return }
+                        applied = true
+                        guard cleanupError == nil else { return }
+                        localConversation.isDeletedRemotely = true
+                        localConversation.needsToBeUpdatedFromBackend = false
+                        context.enqueueDelayedSave()
+                    }
+                    if retry { continue }
+                    guard applied else { return }
+                    if let cleanupError { throw cleanupError }
                 }
                 guard let conversation else { throw ConversationRepositoryError.conversationNotFound }
                 await storeConversation(conversation.toDomainModel(), timestamp: .now)
@@ -517,13 +534,25 @@ public final class ConversationRepository: ConversationRepositoryProtocol {
         }
     }
 
-    private struct RefreshState: Equatable {
-        let selfRoleID: NSManagedObjectID?
+    private struct RefreshState: Sendable {
+        // Retain the managed object so its in-memory revision survives the lookup.
+        private nonisolated(unsafe) let conversation: ZMConversation
+        private let selfRoleID: NSManagedObjectID?
+        private let selfJoinRevision: UInt
         let isDeletedRemotely: Bool
 
         init(conversation: ZMConversation, selfUser: ZMUser) {
+            self.conversation = conversation
             self.selfRoleID = selfUser.participantRole(in: conversation)?.objectID
+            self.selfJoinRevision = conversation.selfJoinRevision
             self.isDeletedRemotely = conversation.isDeletedRemotely
+        }
+
+        func matches(_ current: ZMConversation, selfUser: ZMUser) -> Bool {
+            conversation === current &&
+                selfRoleID == selfUser.participantRole(in: current)?.objectID &&
+                selfJoinRevision == current.selfJoinRevision &&
+                isDeletedRemotely == current.isDeletedRemotely
         }
     }
 

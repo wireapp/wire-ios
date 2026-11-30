@@ -286,6 +286,40 @@ final class ConversationRepositoryTests: XCTestCase {
         XCTAssertTrue(mlsService.wipeGroup_Invocations.isEmpty)
     }
 
+    func testRefreshConversation_WhenHiddenChannelIsReaddedDuringFailedCleanup_RestoresAfterRefresh() async throws {
+        enum CleanupError: Error { case failed }
+        let conversation = try await makeConversationForRefresh(
+            isSelfMember: true,
+            isDeletedRemotely: true,
+            groupType: .channel
+        )
+        let id = Scaffolding.qualifiedID
+        let context = context
+        let api = try XCTUnwrap(conversationsAPI)
+        api.getConversationsFor_MockValue = .init(found: [], notFound: [id], failed: [])
+        mlsService.wipeGroup_MockMethod = { _ in
+            await context.perform {
+                conversation.applyMemberJoin(usersAndRoles: [(ZMUser.selfUser(in: context), nil)])
+                XCTAssertTrue(conversation.isDeletedRemotely)
+            }
+            var channel = Scaffolding.conversation
+            channel.groupType = .channel
+            api.getConversationsFor_MockValue = .init(found: [channel], notFound: [], failed: [])
+            throw CleanupError.failed
+        }
+
+        try await sut.refreshConversation(id: id.id, domain: id.domain)
+
+        await context.perform {
+            XCTAssertTrue(conversation.isChannel)
+            XCTAssertTrue(conversation.isSelfAnActiveMember)
+            XCTAssertFalse(conversation.isDeletedRemotely)
+            XCTAssertFalse(conversation.needsToBeUpdatedFromBackend)
+        }
+        XCTAssertEqual(api.getConversationsFor_Invocations, [[id], [id]])
+        XCTAssertEqual(mlsService.wipeGroup_Invocations.count, 1)
+    }
+
     func testRefreshConversation_WhenSelfRejoinsDuringRequest_PreservesNewMembership() async throws {
         let conversation = try await makeConversationForRefresh(isSelfMember: false)
         let id = Scaffolding.qualifiedID
@@ -310,6 +344,41 @@ final class ConversationRepositoryTests: XCTestCase {
         }
         XCTAssertEqual(conversationsAPI.getConversationsFor_Invocations, [[id], [id]])
         XCTAssertTrue(mlsService.wipeGroup_Invocations.isEmpty)
+    }
+
+    func testRefreshConversation_WhenSelfJoinReusesRole_RetriesStaleNotFound() async throws {
+        let conversation = try await makeConversationForRefresh(isSelfMember: true, isDeletedRemotely: true)
+        let id = Scaffolding.qualifiedID
+        let context = context
+        let roleID = try await context.perform {
+            try XCTUnwrap(ZMUser.selfUser(in: context).participantRole(in: conversation)?.objectID)
+        }
+        var shouldReplayJoin = true
+        conversationsAPI.getConversationsFor_MockMethod = { _ in
+            if shouldReplayJoin {
+                shouldReplayJoin = false
+                await context.perform {
+                    conversation.applyMemberJoin(usersAndRoles: [(ZMUser.selfUser(in: context), nil)])
+                }
+                return .init(found: [], notFound: [id], failed: [])
+            }
+
+            await context.perform {
+                let currentRole = ZMUser.selfUser(in: context).participantRole(in: conversation)
+                XCTAssertEqual(currentRole?.objectID, roleID)
+                XCTAssertTrue(conversation.needsToBeUpdatedFromBackend)
+            }
+            return .init(found: [Scaffolding.conversation], notFound: [], failed: [])
+        }
+
+        try await sut.refreshConversation(id: id.id, domain: id.domain)
+
+        await context.perform {
+            XCTAssertTrue(conversation.isSelfAnActiveMember)
+            XCTAssertFalse(conversation.isDeletedRemotely)
+            XCTAssertFalse(conversation.needsToBeUpdatedFromBackend)
+        }
+        XCTAssertEqual(conversationsAPI.getConversationsFor_Invocations, [[id], [id]])
     }
 
     func testRefreshConversation_WhenSelfLeavesBeforeGroupIsStored_DiscardsResponse() async throws {

@@ -74,10 +74,10 @@ public final class ConversationUpdatesGenerator: NSObject, IncrementalGeneratorP
         let request = NSFetchRequest<ZMConversation>(entityName: ZMConversation.entityName())
         request.predicate = NSPredicate.all(of: [
             ZMConversation.predicateForNeedingToBeUpdatedFromBackend(),
-            // Hidden regular groups can refresh when a rejoin requests it.
+            // Hidden groups and channels can refresh when a rejoin requests it.
             NSCompoundPredicate(orPredicateWithSubpredicates: [
                 NSPredicate(format: "%K == NO", #keyPath(ZMConversation.isDeletedRemotely)),
-                ZMConversation.predicateForRegularGroups()
+                ZMConversation.predicateForRejoinRecovery()
             ])
         ])
 

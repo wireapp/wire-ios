@@ -147,7 +147,7 @@ class ConversationUpdatesGeneratorTests {
         #expect(updateConversationItems.isEmpty)
     }
 
-    @Test("It refreshes visible conversations and rechecks hidden regular groups with pending refreshes")
+    @Test("It refreshes visible conversations and rechecks hidden regular groups and channels with pending refreshes")
     func refreshEligibility() async throws {
         let diskStackHelper = CoreDataStackHelper()
         defer { try? diskStackHelper.cleanupDirectory() }
@@ -158,7 +158,8 @@ class ConversationUpdatesGeneratorTests {
             (.group, true, true, true),
             (.some(.none), true, true, true),
             (nil, true, true, true),
-            (.channel, true, true, false),
+            (.channel, true, true, true),
+            (.channel, true, false, false),
             (.meeting, true, true, false),
             (.group, true, false, false)
         ]

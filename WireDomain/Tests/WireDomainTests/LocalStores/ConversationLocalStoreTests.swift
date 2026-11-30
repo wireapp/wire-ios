@@ -433,9 +433,13 @@ final class ConversationLocalStoreTests: XCTestCase {
         }
     }
 
-    func testReplayedSelfJoin_RefreshesOnlyHiddenRegularGroups() async throws {
-        let types: [WireDataModel.ConversationGroupType] = [.none, .channel]
-        for type in types {
+    func testReplayedSelfJoin_RequestsRefreshForHiddenRegularGroupsAndChannels() async throws {
+        let cases: [(type: WireDataModel.ConversationGroupType, shouldRefresh: Bool)] = [
+            (.none, true),
+            (.channel, true),
+            (.meeting, false)
+        ]
+        for (type, shouldRefresh) in cases {
             let id = UUID()
             let conversation = await context.perform { [self] in
                 let selfUser = modelHelper.createSelfUser(
@@ -463,7 +467,8 @@ final class ConversationLocalStoreTests: XCTestCase {
             )
 
             await context.perform {
-                XCTAssertEqual(conversation.needsToBeUpdatedFromBackend, type == .none)
+                XCTAssertTrue(conversation.isDeletedRemotely)
+                XCTAssertEqual(conversation.needsToBeUpdatedFromBackend, shouldRefresh)
             }
         }
     }

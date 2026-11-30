@@ -321,6 +321,18 @@ final class ConversationParticipantsTests: ZMConversationTestsBase {
         }
     }
 
+    func testThatRemovingSelfFromHiddenChannelCancelsPendingRefresh() {
+        let selfUser = ZMUser.selfUser(in: uiMOC)
+        let conversation = createConversation(in: uiMOC, with: [selfUser])
+        conversation.groupType = .channel
+        conversation.isDeletedRemotely = true
+        conversation.needsToBeUpdatedFromBackend = true
+
+        conversation.removeParticipantAndUpdateConversationState(user: selfUser)
+
+        XCTAssertFalse(conversation.needsToBeUpdatedFromBackend)
+    }
+
     func testThatItDoesNothingForUnknownParticipants() {
         // given
         let conversation = ZMConversation.insertNewObject(in: uiMOC)
