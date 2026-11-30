@@ -391,10 +391,8 @@ extension AssetV3UploadRequestStrategyTests {
             message.serverTimestamp = Date(timeIntervalSinceNow: -ZMAssetClientMessage.maxPendingDuration + 0.5)
             self.syncMOC.saveOrRollback()
         }
-        let requestAvailable = expectation(
-            forNotification: .requestAvailableNotification,
-            object: sut.pendingUploadDeadlineTimer
-        )
+        // It's always posted without an object.
+        let requestAvailable = expectation(forNotification: .requestAvailableNotification, object: nil)
 
         // WHEN
         syncMOC.performGroupedAndWait {
