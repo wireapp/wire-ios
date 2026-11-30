@@ -456,4 +456,19 @@ class SharedDriveFilesPage: PageModel {
     var searchTextField: XCUIElement {
         app.searchFields.firstMatch
     }
+
+    var noSearchResults: XCUIElement {
+        app.staticTexts[Locators.WireDrive.FilesInfoPage.noFilesSearchTitle.rawValue]
+    }
+
+    @discardableResult
+    func searchFiles(named text: String) -> Self {
+        XCTAssertTrue(searchTextField.waitAndTap(), "File search field did not become hittable")
+        let clearButton = searchTextField.buttons.firstMatch
+        if clearButton.exists {
+            XCTAssertTrue(clearButton.waitAndTap(), "File search could not be cleared")
+        }
+        searchTextField.typeText(text)
+        return self
+    }
 }
