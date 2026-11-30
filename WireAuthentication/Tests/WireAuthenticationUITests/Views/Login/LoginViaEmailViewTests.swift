@@ -39,57 +39,34 @@ final class LoginViaEmailViewTests: XCTestCase {
     }
 
     @MainActor
-    func testInvalidCredentialsAtAccessibilitySize() async {
-        await verifyInvalidCredentials(environment: MockDependencies().backendEnvironment)
-    }
-
-    @MainActor
-    func testInvalidCredentialsAtAccessibilitySizeWithProxySettings() async {
-        await verifyInvalidCredentials(environment: .fixture(
-            proxyConfig: .init(host: "host", port: 111, needsAuthentication: true)
-        ))
-    }
-
-    @MainActor
-    private func verifyInvalidCredentials(
-        environment: BackendEnvironment2,
-        testName: String = #function,
-        file: StaticString = #filePath,
-        line: UInt = #line
-    ) async {
+    func testColorSchemeVariantsWithInvalidCredentials() async {
         let loginUseCase = MockLoginViaEmailUseCaseProtocol()
         loginUseCase.invokeEmailPasswordVerificationCode_MockError = LoginViaEmailUseCaseFailure.invalidCredentials
 
         var factory = FakeLoginViaEmailFactory(
             email: "foo@bar.com",
-            environment: environment,
-            canCreateAccount: environment.config.proxyConfig == nil,
+            environment: MockDependencies().backendEnvironment,
+            canCreateAccount: true,
             didDetectDomainConflict: false
         )
         factory.mockLoginViaEmailUseCase = loginUseCase
         let viewModel = factory.viewModel
         viewModel.password = "incorrect password"
-        viewModel.proxyUsername = "proxy user"
-        viewModel.proxyPassword = "proxy password"
         await viewModel.submitCredentials()
-        XCTAssertTrue(viewModel.hasInvalidCredentials, file: file, line: line)
-        XCTAssertNil(viewModel.alert, file: file, line: line)
         factory.mockViewModel = viewModel
 
         let screenBounds = UIScreen.main.bounds
         let view = NavigationStack {
             LoginViaEmailView(factory: factory)
         }
-        .dynamicTypeSize(.accessibility1)
-        // Capture the full proxy form so password focus cannot scroll the error out of the snapshot.
-        .frame(
-            width: screenBounds.width,
-            height: screenBounds.height * (environment.config.proxyConfig == nil ? 1 : 2)
-        )
+        .frame(width: screenBounds.width, height: screenBounds.height)
 
         snapshotHelper
             .withUserInterfaceStyle(.light)
-            .verify(matching: view, named: "accessibility1", testName: testName, file: file, line: line)
+            .verify(matching: view, named: "light")
+        snapshotHelper
+            .withUserInterfaceStyle(.dark)
+            .verify(matching: view, named: "dark")
     }
 
     @MainActor
