@@ -138,34 +138,16 @@ public class ZMClientMessage: ZMOTRMessage {
     public override func resend() {
         if let genericMessage = underlyingMessage,
            case .edited? = genericMessage.content {
-            // Re-apply the edit since we've restored the orignal nonce when the message expired
+            // Re-apply the edit since we've restored the orignal nonce when the message expired.
+            // The re-applied edit gets a new nonce, but it's still the same edit, so it keeps its creation time.
             editText(
                 textMessageData?.messageText ?? "",
                 mentions: textMessageData?.mentions ?? [],
-                fetchLinkPreview: true
+                fetchLinkPreview: true,
+                keepingClientCreatedAtOf: genericMessage
             )
-            // The re-applied edit gets a new nonce and creation time, but it's still the same edit
-            restoreClientCreatedAt(from: genericMessage)
         }
         super.resend()
-    }
-
-    private func restoreClientCreatedAt(from originalMessage: GenericMessage) {
-        guard
-            let originalCreatedAt = originalMessage.clientCreatedAt,
-            var message = underlyingMessage
-        else {
-            return
-        }
-
-        message.setClientCreatedAt(originalCreatedAt)
-        do {
-            try setUnderlyingMessage(message)
-        } catch {
-            WireLogger.messaging.warn(
-                "Failed to restore the creation time of a resent edit. Reason: \(error.localizedDescription)"
-            )
-        }
     }
 
     public override func update(withPostPayload payload: [AnyHashable: Any], updatedKeys: Set<AnyHashable>?) {

@@ -123,21 +123,13 @@ public extension GenericMessage {
 
     /// Keeps the creation time of an earlier version of the same message.
     ///
-    /// Messages are rebuilt, for example to add a link preview, and every rebuild gets a new creation time. The
-    /// value must stay the same across rebuilds and retries, so if `existing` has the same message ID, this
-    /// message takes over the earlier of the two times. If `existing` has no creation time, e.g. because an older
-    /// client sent it, this message doesn't get one either.
-    mutating func keepEarlierClientCreatedAt(from existing: GenericMessage?) {
+    /// Messages are rebuilt, for example to add a link preview, and every rebuild gets the current time of the
+    /// device that rebuilds it, which may be a recipient. The value must stay the same, so if `existing` has the
+    /// same message ID, this message takes over its creation time, or none if `existing` has none, e.g. because an
+    /// older client sent it.
+    mutating func keepClientCreatedAt(of existing: GenericMessage?) {
         guard let existing, existing.messageID == messageID else { return }
-
-        guard existing.hasClientCreatedAtMillis else {
-            clearClientCreatedAtMillis()
-            return
-        }
-
-        if !hasClientCreatedAtMillis || existing.clientCreatedAtMillis < clientCreatedAtMillis {
-            clientCreatedAtMillis = existing.clientCreatedAtMillis
-        }
+        copyClientCreatedAt(from: existing)
     }
 }
 

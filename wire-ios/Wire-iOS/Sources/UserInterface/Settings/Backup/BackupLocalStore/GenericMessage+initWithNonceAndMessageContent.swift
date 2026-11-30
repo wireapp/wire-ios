@@ -38,6 +38,9 @@ extension GenericMessage {
         case let .asset(assetContent):
             self = GenericMessage(content: Asset(assetContent), nonce: nonce)
         }
+
+        // The backup doesn't contain when the message was written, and the time of the import would be wrong.
+        clearClientCreatedAtMillis()
     }
 
 }
