@@ -751,7 +751,7 @@ extension ClientMessageRequestStrategyTests {
             message.serverTimestamp = Date(timeIntervalSinceNow: -ZMClientMessage.maxPendingDuration - 1)
             self.syncMOC.saveOrRollback()
         }
-        let requestAvailable = expectation(forNotification: .requestAvailableNotification, object: sut)
+        let requestAvailable = expectation(forNotification: .requestAvailableNotification, object: nil)
 
         // WHEN
         syncMOC.performAndWait {
@@ -778,7 +778,7 @@ extension ClientMessageRequestStrategyTests {
             message.serverTimestamp = Date(timeIntervalSinceNow: -ZMClientMessage.maxPendingDuration + 1)
             self.syncMOC.saveOrRollback()
         }
-        let requestAvailable = expectation(forNotification: .requestAvailableNotification, object: sut)
+        let requestAvailable = expectation(forNotification: .requestAvailableNotification, object: nil)
 
         // WHEN
         syncMOC.performAndWait {

@@ -246,6 +246,11 @@ extension AssetV3UploadRequestStrategy: ZMUpstreamTranscoder {
             message.associatedTaskIdentifier = identifier
         })
 
+        // So the identifier is only set while the request is in flight. It's set again for the next attempt.
+        request.add(ZMCompletionHandler(on: managedObjectContext) { _ in
+            message.associatedTaskIdentifier = nil
+        })
+
         request.add(ZMTaskProgressHandler(on: managedObjectContext) { progress in
             message.progress = progress
             self.managedObjectContext.enqueueDelayedSave()
@@ -261,7 +266,8 @@ extension AssetV3UploadRequestStrategy: ZMUpstreamTranscoder {
         keysToParse: Set<String>
     ) -> Bool {
         if let message = managedObject as? ZMAssetClientMessage {
-            // The upload may have finished before it could be cancelled. That's fine, it's no longer pending.
+            // The upload may have finished before it could be cancelled. Then it's processed as usual: a retry
+            // sends the message without uploading the asset again.
             _ = pendingUploadDeadlineTimer.takeResponseOfCancelledUpload(for: message)
         }
         guard
@@ -426,14 +432,17 @@ final class PendingUploadDeadlineTimer: NSObject, ZMContextChangeTracker {
     }
 
     func addTrackedObjects(_ objects: Set<NSManagedObject>) {
-        update(objects)
+        // The uploads were started before the app was launched, so the responses of their requests won't arrive.
+        update(objects, requestsCanRespond: false)
     }
 
     func objectsDidChange(_ objects: Set<NSManagedObject>) {
-        update(objects)
+        update(objects, requestsCanRespond: true)
     }
 
-    private func update(_ objects: Set<NSManagedObject>) {
+    /// - Parameter requestsCanRespond: Whether the upload requests of the messages were started by this process,
+    ///   so their responses can still arrive after failing the messages.
+    private func update(_ objects: Set<NSManagedObject>, requestsCanRespond: Bool) {
         guard DeveloperFlag.offlinePendingMessages.isOn else { return }
 
         for case let message as ZMAssetClientMessage in objects {
@@ -444,7 +453,7 @@ final class PendingUploadDeadlineTimer: NSObject, ZMContextChangeTracker {
             }
             if deadline <= .now {
                 waits.removeValue(forKey: objectID)?.cancel()
-                fail(message)
+                fail(message, requestCanRespond: requestsCanRespond)
             } else if waits[objectID] == nil {
                 waits[objectID] = Task { [weak self, context] in
                     try? await Task.sleep(for: .seconds(deadline.timeIntervalSinceNow))
@@ -456,7 +465,7 @@ final class PendingUploadDeadlineTimer: NSObject, ZMContextChangeTracker {
                         else { return }
                         // Check again, since the upload may have finished, been retried or the clock changed.
                         self.waits[objectID] = nil
-                        self.update([message])
+                        self.update([message], requestsCanRespond: true)
                     }
                 }
             }
@@ -467,7 +476,7 @@ final class PendingUploadDeadlineTimer: NSObject, ZMContextChangeTracker {
         !message.isZombieObject && !message.isEphemeral && isUploadingPredicate.evaluate(with: message)
     }
 
-    private func fail(_ message: ZMAssetClientMessage) {
+    private func fail(_ message: ZMAssetClientMessage, requestCanRespond: Bool) {
         WireLogger.assets.info(
             "failing upload that waited too long for the network",
             attributes: [.nonce: message.nonce?.safeForLoggingDescription ?? "<nil>"],
@@ -478,7 +487,9 @@ final class PendingUploadDeadlineTimer: NSObject, ZMContextChangeTracker {
         if let identifier = message.associatedTaskIdentifier {
             applicationStatus?.requestCancellation.cancelTask(with: identifier)
             message.associatedTaskIdentifier = nil
-            cancelledUploads.insert(message.objectID)
+            if requestCanRespond {
+                cancelledUploads.insert(message.objectID)
+            }
         }
         message.expire(withReason: .timeout)
         context.zm_fileAssetCache.deleteTransportData(for: message)
