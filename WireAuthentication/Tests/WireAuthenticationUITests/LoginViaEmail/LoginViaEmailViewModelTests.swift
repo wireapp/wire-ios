@@ -295,7 +295,7 @@ final class LoginViaEmailViewModelTests: XCTestCase, LoginViaEmailViewModel.Fact
     }
 
     @MainActor
-    func testInvalidCredentials_doNotReappearWhenPasswordIsEditedAndRestoredDuringLogin() async {
+    func testInvalidCredentials_appearWhenSubmittedPasswordIsRestoredDuringLogin() async {
         sut.password = "original password"
         mockLoginViaEmailUseCase.invokeEmailPasswordVerificationCode_MockMethod = { [self] _, _, _ in
             await MainActor.run {
@@ -307,8 +307,48 @@ final class LoginViaEmailViewModelTests: XCTestCase, LoginViaEmailViewModel.Fact
 
         await sut.submitCredentials()
 
+        XCTAssertTrue(sut.hasInvalidCredentials)
+        XCTAssertNil(sut.alert)
+    }
+
+    @MainActor
+    func testInvalidCredentials_doNotAppearWhenPasswordChangesDuringLogin() async {
+        sut.password = "original password"
+        mockLoginViaEmailUseCase.invokeEmailPasswordVerificationCode_MockMethod = { [self] _, _, _ in
+            await MainActor.run {
+                sut.password = "corrected password"
+            }
+            throw LoginViaEmailUseCaseFailure.invalidCredentials
+        }
+
+        await sut.submitCredentials()
+
         XCTAssertFalse(sut.hasInvalidCredentials)
         XCTAssertNil(sut.alert)
+    }
+
+    @MainActor
+    func testSubmitPassword_ignoresOverlappingSubmissions() async {
+        mockLoginViaEmailUseCase.invokeEmailPasswordVerificationCode_MockMethod = { [self] _, _, _ in
+            let invocationCount = await MainActor.run {
+                mockLoginViaEmailUseCase.invokeEmailPasswordVerificationCode_Invocations.count
+            }
+            if invocationCount == 1 {
+                await sut.submitCredentials()
+                await MainActor.run {
+                    XCTAssertTrue(sut.isLoading)
+                    XCTAssertFalse(sut.canSubmitCredentials)
+                }
+            }
+            throw LoginViaEmailUseCaseFailure.invalidCredentials
+        }
+
+        await sut.submitCredentials()
+
+        XCTAssertEqual(mockLoginViaEmailUseCase.invokeEmailPasswordVerificationCode_Invocations.count, 1)
+        XCTAssertEqual(isLoadingCalls, [true, false])
+        XCTAssertTrue(sut.hasInvalidCredentials)
+        XCTAssertFalse(sut.isLoading)
     }
 
     @MainActor

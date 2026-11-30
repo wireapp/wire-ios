@@ -38,7 +38,7 @@ package final class LoginViaEmailViewModel: ObservableObject {
     @Published var email: String {
         didSet {
             if email != oldValue {
-                accountCredentialsDidChange()
+                hasInvalidCredentials = false
             }
         }
     }
@@ -46,7 +46,7 @@ package final class LoginViaEmailViewModel: ObservableObject {
     @Published var password: String = "" {
         didSet {
             if password != oldValue {
-                accountCredentialsDidChange()
+                hasInvalidCredentials = false
             }
         }
     }
@@ -81,10 +81,12 @@ package final class LoginViaEmailViewModel: ObservableObject {
     }
 
     var canSubmitCredentials: Bool {
+        guard !isLoading else { return false }
+
         if areProxyCredentialsRequired {
-            areAccountCredentialsValid && areProxyCredentialsValid
+            return areAccountCredentialsValid && areProxyCredentialsValid
         } else {
-            areAccountCredentialsValid
+            return areAccountCredentialsValid
         }
     }
 
@@ -111,7 +113,6 @@ package final class LoginViaEmailViewModel: ObservableObject {
     package let factory: any Factory
     private let router: any Router
     private let didDetectDomainConflict: Bool
-    private var credentialsErrorRevision = 0
 
     // MARK: - Life cycle
 
@@ -135,10 +136,11 @@ package final class LoginViaEmailViewModel: ObservableObject {
     // MARK: - Actions
 
     func submitCredentials() async {
+        guard !isLoading else { return }
+
         hasInvalidCredentials = false
-        credentialsErrorRevision += 1
-        let submittedCredentialsRevision = credentialsErrorRevision
         isLoading = true
+        defer { isLoading = false }
 
         let sanitizedEmail = email.trimmingCharacters(in: .whitespacesAndNewlines)
         let sanitizedPassword = password.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -176,7 +178,8 @@ package final class LoginViaEmailViewModel: ObservableObject {
 
             switch error {
             case LoginViaEmailUseCaseFailure.invalidCredentials:
-                if submittedCredentialsRevision == credentialsErrorRevision {
+                if email.trimmingCharacters(in: .whitespacesAndNewlines) == sanitizedEmail,
+                   password.trimmingCharacters(in: .whitespacesAndNewlines) == sanitizedPassword {
                     hasInvalidCredentials = true
                 }
             case LoginViaEmailUseCaseFailure.twoFactorAuthenticationRequired:
@@ -196,8 +199,6 @@ package final class LoginViaEmailViewModel: ObservableObject {
                 router.presentAlert(for: error)
             }
         }
-
-        isLoading = false
     }
 
     func recoverPassword() {
@@ -235,11 +236,6 @@ package final class LoginViaEmailViewModel: ObservableObject {
     }
 
     // MARK: - Private
-
-    private func accountCredentialsDidChange() {
-        credentialsErrorRevision += 1
-        hasInvalidCredentials = false
-    }
 
     private var proxyCredentials: ProxyCredentials? {
         guard areProxyCredentialsRequired else {
