@@ -116,7 +116,7 @@ class GenericMessageHelperTests: XCTestCase {
         XCTAssertEqual(sut.clientCreatedAtMillis, 2_000_000)
     }
 
-    func testThatItIgnoresAnExistingMessageWithoutClientCreationTime() {
+    func testThatItClearsTheClientCreationTimeIfTheSameMessageHadNone() {
         // Given
         let nonce = UUID.create()
         var existing = GenericMessage(content: Text(content: "Hello"), nonce: nonce)
@@ -128,7 +128,49 @@ class GenericMessageHelperTests: XCTestCase {
         sut.keepEarlierClientCreatedAt(from: existing)
 
         // Then
-        XCTAssertEqual(sut.clientCreatedAtMillis, 2_000_000)
+        XCTAssertFalse(sut.hasClientCreatedAtMillis)
+    }
+
+    func testThatCopyingTheClientCreationTimeTakesOverTheTime() {
+        // Given
+        var original = GenericMessage(content: Text(content: "Hello"), nonce: UUID.create())
+        original.setClientCreatedAt(Date(timeIntervalSince1970: 1000))
+        var sut = GenericMessage(content: Text(content: "Hello"), nonce: UUID.create())
+
+        // When
+        sut.copyClientCreatedAt(from: original)
+
+        // Then
+        XCTAssertEqual(sut.clientCreatedAtMillis, 1_000_000)
+    }
+
+    func testThatCopyingTheClientCreationTimeClearsItIfTheOriginalHasNone() {
+        // Given
+        var original = GenericMessage(content: Text(content: "Hello"), nonce: UUID.create())
+        original.clearClientCreatedAtMillis()
+        var sut = GenericMessage(content: Text(content: "Hello"), nonce: UUID.create())
+
+        // When
+        sut.copyClientCreatedAt(from: original)
+
+        // Then
+        XCTAssertFalse(sut.hasClientCreatedAtMillis)
+    }
+
+    func testThatAnObfuscatedMessageKeepsTheClientCreationTime() throws {
+        // Given
+        var sut = GenericMessage(
+            content: Text(content: "Hello"),
+            nonce: UUID.create(),
+            expiresAfterTimeInterval: 10
+        )
+        sut.setClientCreatedAt(Date(timeIntervalSince1970: 1000))
+
+        // When
+        let obfuscated = try XCTUnwrap(sut.obfuscatedMessage())
+
+        // Then
+        XCTAssertEqual(obfuscated.clientCreatedAtMillis, 1_000_000)
     }
 
 }
