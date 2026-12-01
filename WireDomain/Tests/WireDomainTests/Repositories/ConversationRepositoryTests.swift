@@ -321,21 +321,43 @@ final class ConversationRepositoryTests: XCTestCase {
         try await checkRemovingMember(isGroupConversation: false, reason: .userLeft)
     }
 
-    func testRemoveDeletedMemberFromUnlinkedOneOnOne_ItInsertsRemovalMessage() async throws {
+    func testRemoveDeletedMemberFromUnlinkedOneOnOne_ItInsertsDeletionMessage() async throws {
         try await checkRemovingMember(isGroupConversation: false, linkedOneOnOne: false)
+    }
+
+    func testRemoveDeletedConnectedUser_GivenNoTeamMembership_ItHandlesDeletion() async throws {
+        try await checkRemovingMember(
+            isGroupConversation: false,
+            missingTeamMembership: true,
+            deletedUserDomain: "example.com"
+        )
+    }
+
+    func testRemoveDeletedFederatedUser_GivenNoTeamMembership_ItHandlesDeletion() async throws {
+        try await checkRemovingMember(
+            isGroupConversation: false,
+            missingTeamMembership: true,
+            deletedUserDomain: "remote.example.com"
+        )
     }
 
     private func checkRemovingMember(
         isGroupConversation: Bool,
         reason: ConversationMemberLeaveReason = .userDeleted,
-        linkedOneOnOne: Bool = true
+        linkedOneOnOne: Bool = true,
+        missingTeamMembership: Bool = false,
+        deletedUserDomain: String = Scaffolding.domain
     ) async throws {
         // Mock
 
         let (conversation, selfUser, senderUser, removedUser) = await context.perform { [self] in
-            let selfUser = modelHelper.createSelfUser(id: Scaffolding.id, in: context)
-            let senderUser = modelHelper.createUser(id: Scaffolding.id, in: context)
-            let removedUser = modelHelper.createUser(id: Scaffolding.id, in: context)
+            let selfUser = modelHelper.createSelfUser(in: context)
+            let senderUser = modelHelper.createUser(in: context)
+            let removedUser = modelHelper.createUser(
+                id: Scaffolding.id,
+                domain: deletedUserDomain,
+                in: context
+            )
             let mlsGroupID = MLSGroupID(base64Encoded: Scaffolding.base64EncodedString)
 
             let mlsConversation = modelHelper.createMLSConversation(
@@ -346,7 +368,11 @@ final class ConversationRepositoryTests: XCTestCase {
             )
 
             if !isGroupConversation {
-                mlsConversation.team = modelHelper.createTeam(in: context)
+                if missingTeamMembership {
+                    mlsConversation.conversationType = .oneOnOne
+                } else {
+                    mlsConversation.team = modelHelper.createTeam(in: context)
+                }
                 XCTAssertEqual(mlsConversation.conversationType, .oneOnOne)
                 if linkedOneOnOne {
                     mlsConversation.oneOnOneUser = removedUser
@@ -356,7 +382,6 @@ final class ConversationRepositoryTests: XCTestCase {
         }
 
         conversationsLocalStore.messageProtocolFor_MockValue = .mls
-        conversationsLocalStore.isGroupConversation_MockValue = isGroupConversation
         conversationsLocalStore.executeConversationIDBlock_MockMethod = { [context] _, block in
             await context.perform { block(conversation, context) }
         }
@@ -372,16 +397,31 @@ final class ConversationRepositoryTests: XCTestCase {
         )
         userLocalStore.fetchOrCreateUserIdDomain_MockValue = removedUser
         userLocalStore.fetchUserIdDomain_MockValue = senderUser
-        userLocalStore.isSelfUserIdDomain_MockValue = (user: selfUser, isSelfUser: true)
+        userLocalStore.isSelfUserIdDomain_MockValue = (user: selfUser, isSelfUser: isGroupConversation)
+        let realUserLocalStore = UserLocalStore(
+            context: context,
+            messageLocalStore: MessageLocalStore(context: context),
+            userDefaults: .standard
+        )
+        userLocalStore.markAccountAsDeletedFor_MockMethod = { user in
+            await realUserLocalStore.markAccountAsDeleted(for: user)
+        }
+        userLocalStore.removeUserFromAllConversationsIdDomainDate_MockMethod = { id, domain, date in
+            await realUserLocalStore.removeUserFromAllConversations(id: id, domain: domain, date: date)
+        }
         mlsService.wipeGroup_MockMethod = { _ in }
         messageRepository
             .addSystemMessageMessageTypeConversationIDConversationDomain_MockMethod = { _, _, _ in }
-        teamRepository.deleteMembershipUserIDDomainDate_MockMethod = { _, _, _ in }
+        teamRepository.deleteMembershipUserIDDomainDate_MockMethod = { id, _, _ in
+            if missingTeamMembership {
+                throw TeamRepositoryError.userNotAMemberInTeam(user: id)
+            }
+        }
 
         // When
 
         try await sut.removeMembers(
-            Set([.init(id: Scaffolding.id, domain: Scaffolding.domain)]),
+            Set([.init(id: Scaffolding.id, domain: deletedUserDomain)]),
             from: .init(id: Scaffolding.id, domain: Scaffolding.domain),
             initiatedBy: .init(id: Scaffolding.id, domain: Scaffolding.domain),
             at: .now,
@@ -393,9 +433,9 @@ final class ConversationRepositoryTests: XCTestCase {
         XCTAssertEqual(conversationsLocalStore.messageProtocolFor_Invocations.count, 1)
         XCTAssertEqual(
             messageRepository.addSystemMessageMessageTypeConversationIDConversationDomain_Invocations.count,
-            isGroupConversation || !linkedOneOnOne || reason != .userDeleted ? 1 : 0
+            isGroupConversation || reason != .userDeleted ? 1 : 0
         )
-        if isGroupConversation || !linkedOneOnOne || reason != .userDeleted {
+        if isGroupConversation || reason != .userDeleted {
             let message = try XCTUnwrap(
                 messageRepository.addSystemMessageMessageTypeConversationIDConversationDomain_Invocations.first
             )
@@ -414,7 +454,7 @@ final class ConversationRepositoryTests: XCTestCase {
             1
         )
         XCTAssertEqual(conversationsLocalStore.mlsConversationInfoConversation_Invocations.count, 1)
-        XCTAssertEqual(mlsService.wipeGroup_Invocations.count, 1)
+        XCTAssertEqual(mlsService.wipeGroup_Invocations.count, isGroupConversation ? 1 : 0)
         XCTAssertEqual(userLocalStore.fetchOrCreateUserIdDomain_Invocations.count, 1)
         XCTAssertEqual(userLocalStore.fetchUserIdDomain_Invocations.count, 1)
         XCTAssertEqual(userLocalStore.isSelfUserIdDomain_Invocations.count, 1)
@@ -422,6 +462,31 @@ final class ConversationRepositoryTests: XCTestCase {
             teamRepository.deleteMembershipUserIDDomainDate_Invocations.count,
             reason == .userDeleted ? 1 : 0
         )
+
+        let handlesOneOnOneDeletion = !isGroupConversation && reason == .userDeleted
+        XCTAssertEqual(userLocalStore.markAccountAsDeletedFor_Invocations.count, handlesOneOnOneDeletion ? 1 : 0)
+        XCTAssertEqual(
+            userLocalStore.removeUserFromAllConversationsIdDomainDate_Invocations.count,
+            handlesOneOnOneDeletion ? 1 : 0
+        )
+        if handlesOneOnOneDeletion {
+            // A later user.delete must not duplicate the notice inserted by member-leave.
+            await realUserLocalStore.removeUserFromAllConversations(
+                id: Scaffolding.id,
+                domain: deletedUserDomain,
+                date: .now
+            )
+            await context.perform {
+                XCTAssertTrue(removedUser.isAccountDeleted)
+                XCTAssertTrue(conversation.isForcedReadOnly)
+                XCTAssertTrue(conversation.isReadOnly)
+                XCTAssertEqual(conversation.mlsStatus, .invalid)
+                let notices = conversation.allMessages.compactMap { $0 as? ZMSystemMessage }
+                    .filter { $0.systemMessageType == .userRemovedFromTeam }
+                XCTAssertEqual(notices.count, 1)
+                XCTAssertEqual(notices.first?.sender, removedUser)
+            }
+        }
     }
 
     func testAddOrUpdateParticipant_It_Invokes_Local_Store_And_User_Repo_Methods() async {

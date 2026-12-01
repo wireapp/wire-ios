@@ -404,19 +404,28 @@ public final class ConversationRepository: ConversationRepositoryProtocol {
             domain: senderDomain
         )
 
-        nonisolated(unsafe) var shouldInsertRemovalMessage = true
+        nonisolated(unsafe) var deletedOneOnOneUsers: [(user: ZMUser, id: UUID, domain: String?)] = []
         if reason == .userDeleted {
             await conversationsLocalStore.execute(
                 conversationID: .init(uuid: conversationID, domain: conversationDomain)
             ) { conversation, _ in
-                guard let conversation else { return }
-                // Only linked 1:1s remain discoverable by user.delete after membership removal.
-                shouldInsertRemovalMessage = conversation.conversationType != .oneOnOne ||
-                    !removedUsers.contains { $0.oneOnOneConversation == conversation }
+                guard conversation?.conversationType == .oneOnOne else { return }
+                deletedOneOnOneUsers = removedUsers.filter { !$0.isSelfUser }.map {
+                    (user: $0, id: $0.remoteIdentifier, domain: $0.domain)
+                }
+            }
+            // Handle deletion while membership still identifies unlinked 1:1s, even without user.delete.
+            for deletedUser in deletedOneOnOneUsers {
+                await userLocalStore.markAccountAsDeleted(for: deletedUser.user)
+                await userLocalStore.removeUserFromAllConversations(
+                    id: deletedUser.id,
+                    domain: deletedUser.domain,
+                    date: date
+                )
             }
         }
 
-        if shouldInsertRemovalMessage, !participants.isDisjoint(with: removedUsers) {
+        if deletedOneOnOneUsers.isEmpty, !participants.isDisjoint(with: removedUsers) {
             await addSystemMessage(
                 conversationID: conversationID,
                 conversationDomain: conversationDomain,
