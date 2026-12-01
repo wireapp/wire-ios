@@ -746,10 +746,12 @@ class ActiveConversationPage: PageModel {
             "Image attachment preview did not appear"
         )
 
-        XCTAssertTrue(
-            sendButton.waitAndTap(timeout: 10),
-            "Send button did not become hittable for attachment"
-        )
+        guard sendButton.wait(for: \.isEnabled, toEqual: true, timeout: 30) else {
+            throw RuntimeError("Send stayed disabled while waiting for the Drive image upload")
+        }
+        guard sendButton.waitAndTap(timeout: 10) else {
+            throw RuntimeError("Send was enabled but could not be tapped for the Drive image")
+        }
         return self
     }
 
