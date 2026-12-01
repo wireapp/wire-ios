@@ -692,6 +692,7 @@ public enum Locators {
             case createFolderPageHeader = "Create folder"
             case cancelButton
             case createButton
+            case requestFailurePrefix = "Wire Drive request failed: "
         }
 
         public enum FileRenamePage: String {
