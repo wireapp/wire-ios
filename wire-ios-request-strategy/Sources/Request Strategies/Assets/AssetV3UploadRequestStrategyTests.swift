@@ -239,6 +239,28 @@ class AssetV3UploadRequestStrategyTests: MessagingTestBase {
         }
     }
 
+    func testThatItCancelsUploadRequestOfEarlierRuntime_WhenExpiringStaleUpload_WhenBootstrapping() throws {
+        let identifier = try XCTUnwrap(ZMTaskIdentifier(identifier: 42, sessionIdentifier: name))
+
+        syncMOC.performGroupedAndWait {
+            // given
+            let message = self.createImageMessage()
+            message.associatedTaskIdentifier = identifier
+            message.serverTimestamp = Date(
+                timeIntervalSinceNow: -AssetV3UploadRequestStrategy.maximumAgeOfResumableUpload - 60
+            )
+            self.syncMOC.saveOrRollback()
+
+            // when
+            ZMChangeTrackerBootstrap.bootStrapChangeTrackers(self.sut.contextChangeTrackers, on: self.syncMOC)
+
+            // then
+            XCTAssertEqual(self.mockApplicationStatus.cancelledIdentifiers, [identifier])
+            XCTAssertNil(message.associatedTaskIdentifier)
+            XCTAssertTrue(message.isExpired)
+        }
+    }
+
     func testThatItDoesNotExpireStaleReceivedAsset_WhenBootstrapping() {
         syncMOC.performGroupedAndWait {
             // given
