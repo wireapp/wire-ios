@@ -27,6 +27,7 @@ import Foundation
 public actor NonReentrantTaskManager<Success, Failure> where Success: Sendable, Failure: Error {
 
     private var state: TaskState = .idle
+    private var isShutDown = false
 
     public init() {}
 
@@ -46,6 +47,15 @@ public actor NonReentrantTaskManager<Success, Failure> where Success: Sendable, 
 
 public extension NonReentrantTaskManager where Failure == any Error {
 
+    /// Rejects future work and waits for the current task to finish cancelling.
+    func shutDown() async {
+        isShutDown = true
+        if case let .inFlight(task) = state {
+            task.cancel()
+            _ = try? await task.value
+        }
+    }
+
     /// Perform a non-reentrant async block that cannot throw.
     ///
     /// - Parameter block: The async block to perform.
@@ -53,10 +63,7 @@ public extension NonReentrantTaskManager where Failure == any Error {
     /// - Throws: Rethrows any error thrown by the async block.
 
     func performIfNeeded(block: @escaping @Sendable () async throws -> Success) async throws -> Success {
-        defer {
-            state = .idle
-        }
-
+        guard !isShutDown else { throw CancellationError() }
         switch state {
         case let .inFlight(task):
             // Wait for existing task.
@@ -68,6 +75,8 @@ public extension NonReentrantTaskManager where Failure == any Error {
             }
 
             state = .inFlight(task)
+            // Only the creator may clear the tracked task; another waiter may resume later.
+            defer { state = .idle }
 
             return try await performWithTaskCancellationHandler(task: task)
         }

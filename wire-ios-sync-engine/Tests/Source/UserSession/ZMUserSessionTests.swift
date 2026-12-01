@@ -49,6 +49,36 @@ final class ZMUserSessionTests: ZMUserSessionTestsBase {
         wait(for: [first, second], timeout: 10)
     }
 
+    @MainActor
+    func testTearDownCancelsGroupedMLSRequestBeforeClosingStore() async {
+        mockFetchBackendMLSPublicKeysActionHandler = nil
+        let context = sut.notificationContext
+        let requested = expectation(description: "MLS request submitted")
+        let cancelled = expectation(description: "MLS request cancelled")
+        let completed = expectation(description: "teardown completed")
+        let token = NotificationInContext.addObserver(
+            name: FetchBackendMLSPublicKeysAction.notificationName,
+            context: context
+        ) { _ in requested.fulfill() }
+        defer { withExtendedLifetime(token) {} }
+
+        WaitingGroupTask(context: syncMOC) {
+            var action = FetchBackendMLSPublicKeysAction()
+            do {
+                _ = try await action.perform(in: context)
+                XCTFail("Expected cancellation")
+            } catch is CancellationError {
+                cancelled.fulfill()
+            } catch {
+                XCTFail("Unexpected error: \(error)")
+            }
+        }
+        await fulfillment(of: [requested], timeout: 2)
+        sut.tearDown { completed.fulfill() }
+        await fulfillment(of: [cancelled, completed], timeout: 10)
+        XCTAssertTrue(sut.isTornDown)
+    }
+
     func testThatMeetingsAvailabilityFollowsBackendFeatureStatus() {
         let testCases: [(status: Feature.Status, isEnabled: Bool)] = [
             (.enabled, true),

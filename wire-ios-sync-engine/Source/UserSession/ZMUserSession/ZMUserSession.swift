@@ -838,6 +838,7 @@ public final class ZMUserSession: NSObject {
             return
         }
 
+        notificationContext.cancelPendingEntityActions()
         let workAgentStopTask = Task { [clientSessionComponent] in
             await clientSessionComponent?.workAgent.stopAndWait()
             await clientSessionComponent?.workAgent.clearSchedulerQueue()
@@ -853,7 +854,7 @@ public final class ZMUserSession: NSObject {
         appLockController.delegate = nil
         applicationStatusDirectory.clientRegistrationStatus.registrationStatusDelegate = nil
 
-        syncAgent?.tearDown()
+        let syncAgentStopTask = syncAgent?.tearDown()
         syncAgent = nil
         syncStrategy?.tearDown()
         syncStrategy = nil
@@ -874,6 +875,7 @@ public final class ZMUserSession: NSObject {
             // Don't close the stores before the work that was in flight has finished using them.
             Task {
                 await workAgentStopTask.value
+                await syncAgentStopTask?.value
                 syncManagedObjectContext.performGroupedBlock { [self] in
                     completeTearDown(callCenter: callCenterToTearDown)
                 }

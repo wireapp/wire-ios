@@ -129,10 +129,7 @@ extension ZMUserSession {
         request.add(ZMCompletionHandler(on: managedObjectContext, block: { [weak self] response in
             guard let self else { return }
 
-            // If the client is already gone on the backend, the user is effectively logged out.
-            let isClientAlreadyDeleted = response.payload?.asDictionary()?["label"] as? String == "client-not-found"
-
-            if response.httpStatus == 200 || isClientAlreadyDeleted {
+            if response.httpStatus == 200 {
                 // Notify the caller first, so it can clean up before the session is torn down.
                 completion(.success(()))
                 delegate?.userDidLogout(accountId: accountID)

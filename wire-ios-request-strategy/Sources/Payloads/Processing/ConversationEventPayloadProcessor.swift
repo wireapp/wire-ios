@@ -555,8 +555,7 @@ struct ConversationEventPayloadProcessor {
 
         var isInitialFetch = false
         let conversation: ZMConversation? = await context.perform {
-            // The account may have been deleted (logout) while this payload was being processed,
-            // in which case the store file is gone and any fetch would assert.
+            // A continuation may resume after logout has invalidated its context.
             guard context.isAvailableForConversationProcessing else {
                 WireLogger.eventProcessing.warn(
                     "Context or persistent store is unavailable, skipping group conversation update",
@@ -1248,17 +1247,6 @@ private extension PrivateChannelPermission {
 extension NSManagedObjectContext {
 
     var isAvailableForConversationProcessing: Bool {
-        zm_isValidContext && isPersistentStoreAvailable
-    }
-
-    /// Whether the persistent store is attached and its file still exists on disk.
-    private var isPersistentStoreAvailable: Bool {
-        guard let stores = persistentStoreCoordinator?.persistentStores, !stores.isEmpty else {
-            return false
-        }
-        return stores.allSatisfy { store in
-            guard let url = store.url, url.isFileURL else { return true }
-            return FileManager.default.fileExists(atPath: url.path)
-        }
+        zm_isValidContext && persistentStoreCoordinator?.persistentStores.isEmpty == false
     }
 }
