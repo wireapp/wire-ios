@@ -271,14 +271,21 @@ public final class UserLocalStore: UserLocalStoreProtocol {
                 conversationDomain,
                 conversationType
             ) = await context.perform {
-                (
+                // A member-leave can leave a linked team 1:1 with only self as a participant.
+                let isResidualOneOnOne = conversation == user.oneOnOneConversation &&
+                    conversation.conversationType == .group &&
+                    conversation.team != nil &&
+                    conversation.groupType != .meeting &&
+                    (conversation.userDefinedName?.isEmpty ?? true) &&
+                    conversation.localParticipantsExcludingSelf.allSatisfy { $0 == user }
+
+                return (
                     user.team,
                     user.isTeamMember,
                     conversation.team,
                     conversation.remoteIdentifier as UUID,
                     conversation.domain,
-                    // A preceding member-leave event can change the inferred conversation type.
-                    conversation == user.oneOnOneConversation ? .oneOnOne : conversation.conversationType
+                    isResidualOneOnOne ? .oneOnOne : conversation.conversationType
                 )
             }
 

@@ -321,9 +321,14 @@ final class ConversationRepositoryTests: XCTestCase {
         try await checkRemovingMember(isGroupConversation: false, reason: .userLeft)
     }
 
+    func testRemoveDeletedMemberFromUnlinkedOneOnOne_ItInsertsRemovalMessage() async throws {
+        try await checkRemovingMember(isGroupConversation: false, linkedOneOnOne: false)
+    }
+
     private func checkRemovingMember(
         isGroupConversation: Bool,
-        reason: ConversationMemberLeaveReason = .userDeleted
+        reason: ConversationMemberLeaveReason = .userDeleted,
+        linkedOneOnOne: Bool = true
     ) async throws {
         // Mock
 
@@ -336,15 +341,25 @@ final class ConversationRepositoryTests: XCTestCase {
             let mlsConversation = modelHelper.createMLSConversation(
                 id: Scaffolding.id,
                 mlsGroupID: mlsGroupID,
-                with: [senderUser, selfUser, removedUser],
+                with: isGroupConversation ? [senderUser, selfUser, removedUser] : [selfUser, removedUser],
                 in: context
             )
 
+            if !isGroupConversation {
+                mlsConversation.team = modelHelper.createTeam(in: context)
+                XCTAssertEqual(mlsConversation.conversationType, .oneOnOne)
+                if linkedOneOnOne {
+                    mlsConversation.oneOnOneUser = removedUser
+                }
+            }
             return (mlsConversation, selfUser, senderUser, removedUser)
         }
 
         conversationsLocalStore.messageProtocolFor_MockValue = .mls
         conversationsLocalStore.isGroupConversation_MockValue = isGroupConversation
+        conversationsLocalStore.executeConversationIDBlock_MockMethod = { [context] _, block in
+            await context.perform { block(conversation, context) }
+        }
         messageRepository
             .addSystemMessageMessageTypeConversationIDConversationDomain_MockMethod = { _, _, _ in }
         conversationsLocalStore.fetchOrCreateConversationIdDomain_MockValue = conversation
@@ -378,9 +393,9 @@ final class ConversationRepositoryTests: XCTestCase {
         XCTAssertEqual(conversationsLocalStore.messageProtocolFor_Invocations.count, 1)
         XCTAssertEqual(
             messageRepository.addSystemMessageMessageTypeConversationIDConversationDomain_Invocations.count,
-            isGroupConversation || reason != .userDeleted ? 1 : 0
+            isGroupConversation || !linkedOneOnOne || reason != .userDeleted ? 1 : 0
         )
-        if isGroupConversation || reason != .userDeleted {
+        if isGroupConversation || !linkedOneOnOne || reason != .userDeleted {
             let message = try XCTUnwrap(
                 messageRepository.addSystemMessageMessageTypeConversationIDConversationDomain_Invocations.first
             )

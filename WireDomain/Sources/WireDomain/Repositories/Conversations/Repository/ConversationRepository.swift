@@ -404,11 +404,16 @@ public final class ConversationRepository: ConversationRepositoryProtocol {
             domain: senderDomain
         )
 
-        let shouldInsertRemovalMessage: Bool = if reason == .userDeleted {
-            // One-to-one conversations receive their unavailable-user message from user.delete.
-            await conversationsLocalStore.isGroupConversation(conversation)
-        } else {
-            true
+        nonisolated(unsafe) var shouldInsertRemovalMessage = true
+        if reason == .userDeleted {
+            await conversationsLocalStore.execute(
+                conversationID: .init(uuid: conversationID, domain: conversationDomain)
+            ) { conversation, _ in
+                guard let conversation else { return }
+                // Only linked 1:1s remain discoverable by user.delete after membership removal.
+                shouldInsertRemovalMessage = conversation.conversationType != .oneOnOne ||
+                    !removedUsers.contains { $0.oneOnOneConversation == conversation }
+            }
         }
 
         if shouldInsertRemovalMessage, !participants.isDisjoint(with: removedUsers) {

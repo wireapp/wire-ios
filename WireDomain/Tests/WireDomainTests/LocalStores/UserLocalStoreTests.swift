@@ -274,6 +274,62 @@ final class UserLocalStoreTests: XCTestCase {
         try await checkRemovingDeletedUserFromLinkedOneOnOne(removeMembershipFirst: true, repeatDeletion: true)
     }
 
+    func testRemoveDeletedUser_GivenRenamedTeamOneOnOne_ItPreservesGroup() async throws {
+        try await checkRemovingDeletedUserFromConvertedGroup(name: "Group", additionalMember: false)
+    }
+
+    func testRemoveDeletedUser_GivenExpandedTeamOneOnOne_ItPreservesGroup() async throws {
+        try await checkRemovingDeletedUserFromConvertedGroup(name: nil, additionalMember: true)
+    }
+
+    func testRemoveDeletedUser_GivenPendingConnection_ItDoesNotInvalidateMLS() async throws {
+        try await checkRemovingDeletedUserFromConvertedGroup(name: nil, additionalMember: false, type: .connection)
+    }
+
+    private func checkRemovingDeletedUserFromConvertedGroup(
+        name: String?,
+        additionalMember: Bool,
+        type: ZMConversationType = .group
+    ) async throws {
+        let userID = UUID()
+        let conversation = await context.perform { [self] in
+            let selfUser = modelHelper.createSelfUser(in: context)
+            let user = modelHelper.createUser(id: userID, domain: Scaffolding.domain, in: context)
+            let conversation = modelHelper.createMLSConversation(
+                conversationType: type,
+                with: [selfUser, user],
+                in: context
+            )
+            conversation.team = modelHelper.createTeam(in: context)
+            conversation.oneOnOneUser = user
+            conversation.userDefinedName = name
+            if additionalMember {
+                let otherUser = modelHelper.createUser(in: context)
+                conversation.addParticipantAndUpdateConversationState(user: otherUser)
+            }
+            user.isAccountDeleted = true
+            return conversation
+        }
+        messageLocalStore.addSystemMessageMessageTypeConversationIDConversationDomain_MockMethod = { _, _, _ in }
+
+        await sut.removeUserFromAllConversations(id: userID, domain: Scaffolding.domain, date: .now)
+
+        await context.perform {
+            XCTAssertFalse(conversation.isForcedReadOnly)
+            XCTAssertEqual(conversation.mlsStatus, .ready)
+            if type == .group {
+                XCTAssertFalse(conversation.isReadOnly)
+            }
+        }
+        let messages = messageLocalStore.addSystemMessageMessageTypeConversationIDConversationDomain_Invocations
+        XCTAssertEqual(messages.count, type == .connection ? 0 : 1)
+        if let message = messages.first {
+            guard case .participantsRemoved = message.messageType else {
+                return XCTFail("Expected group participant removal")
+            }
+        }
+    }
+
     private func checkRemovingDeletedUserFromLinkedOneOnOne(
         removeMembershipFirst: Bool,
         conversationType: ZMConversationType = .oneOnOne,
@@ -289,6 +345,9 @@ final class UserLocalStoreTests: XCTestCase {
                 in: context
             )
             conversation.oneOnOneUser = user
+            if conversationType == .group {
+                conversation.team = modelHelper.createTeam(in: context)
+            }
             if removeMembershipFirst {
                 conversation.removeParticipantAndUpdateConversationState(user: user, initiatingUser: user)
             }
