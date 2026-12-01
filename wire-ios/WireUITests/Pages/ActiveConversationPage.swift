@@ -419,12 +419,6 @@ class ActiveConversationPage: PageModel {
         return self
     }
 
-    /// Photos grid sorts newest-first; 3 seeded videos always occupy indices 0-2,
-    /// so the first real image sits at index 3.
-    func imageToChoose(at index: Int = 3) -> XCUIElement {
-        app.images.element(boundBy: index).firstMatch
-    }
-
     func videoToChoose(at index: Int = 0) -> XCUIElement {
         app.collectionViews.containing(
             .button,
@@ -725,15 +719,27 @@ class ActiveConversationPage: PageModel {
         return self
     }
 
-    func selectImageAndSendInDriveEnabledConversation(at index: Int = 3) throws -> ActiveConversationPage {
-        if !imageToChoose(at: index).waitForExistence(timeout: 5) {
+    func selectImageAndSendInDriveEnabledConversation() throws -> ActiveConversationPage {
+        if !cameraRollButton.waitForExistence(timeout: 3) {
             photoButton.waitAndTap()
         }
         XCTAssertTrue(
-            imageToChoose(at: index).waitForExistence(timeout: 5),
-            "No image found in simulator photo library"
+            cameraRollButton.waitAndTap(),
+            "cameraRollButton did not show up"
         )
-        imageToChoose(at: index).waitAndTap()
+
+        let image = app.images.matching(NSPredicate(
+            format: "identifier == %@ AND NOT (label BEGINSWITH %@)",
+            Locators.PhotosAppPage.imageTile.rawValue,
+            "Video"
+        )).firstMatch
+        XCTAssertTrue(image.waitForExistence(timeout: 10), "No image found in camera roll")
+        image.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+
+        XCTAssertTrue(
+            addButton.waitAndTap(),
+            "Not able to add media after selecting"
+        )
 
         XCTAssertTrue(
             attachmentImagePreview.waitForExistence(timeout: 10),

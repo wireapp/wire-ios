@@ -467,8 +467,11 @@ class SharedDriveFilesPage: PageModel {
         let clearButton = searchTextField.buttons.firstMatch
         if clearButton.exists {
             XCTAssertTrue(clearButton.waitAndTap(), "File search could not be cleared")
+            XCTAssertTrue(clearButton.waitForNonExistence(timeout: 3), "File search did not finish clearing")
+            XCTAssertTrue(searchTextField.waitAndTap(), "File search field did not regain focus")
         }
-        searchTextField.typeText(text)
+        searchTextField.typeText(text + "\n")
+        XCTAssertEqual(searchTextField.value as? String, text, "File search did not retain the entered query")
         return self
     }
 }
