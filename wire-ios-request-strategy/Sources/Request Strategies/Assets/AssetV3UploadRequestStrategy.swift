@@ -66,8 +66,14 @@ public final class AssetV3UploadRequestStrategy: AbstractRequestStrategy, ZMCont
         )
     }
 
+    /// Uploads interrupted in an earlier runtime are only resumed if the message is younger than this,
+    /// older ones are expired so that nothing the user gave up on long ago is sent without user action.
+    static let maximumAgeOfResumableUpload: TimeInterval = 7 * 24 * 60 * 60
+
+    /// `self` comes first, so that the initial fetch expires stale uploads before the other trackers
+    /// pick them up for preprocessing or uploading.
     public var contextChangeTrackers: [ZMContextChangeTracker] {
-        [preprocessor, upstreamSync, self]
+        [self, preprocessor, upstreamSync]
     }
 
     public override func nextRequestIfAllowed(for apiVersion: APIVersion) -> ZMTransportRequest? {
@@ -102,12 +108,38 @@ extension AssetV3UploadRequestStrategy: ZMContextChangeTracker {
         assetClientMessages.forEach(cancelOutstandingUploadRequests)
     }
 
+    /// Fetches the uploads of the self user interrupted in an earlier runtime that are too old to be resumed.
+    /// Received assets are also in the uploading state until the sender's upload finishes, so they're excluded.
     public func fetchRequestForTrackedObjects() -> NSFetchRequest<NSFetchRequestResult>? {
-        nil
+        let cutoffDate = Date(timeIntervalSinceNow: -Self.maximumAgeOfResumableUpload)
+        let isStaleUploadOfSelfUser = NSPredicate(
+            format: "%K == 0 && %K == %@ && %K < %@",
+            ZMMessageIsExpiredKey,
+            ZMMessageSenderKey,
+            ZMUser.selfUser(in: managedObjectContext),
+            ZMMessageServerTimestampKey,
+            cutoffDate as NSDate
+        )
+        let predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
+            Self.updatePredicate,
+            isStaleUploadOfSelfUser
+        ])
+        return ZMAssetClientMessage.sortedFetchRequest(with: predicate)
     }
 
     public func addTrackedObjects(_ objects: Set<NSManagedObject>) {
-        // no op
+        for case let message as ZMAssetClientMessage in objects {
+            // Rather than send it after such a delay, expire it so the user can retry.
+            WireLogger.messaging.info(
+                "expiring stale asset upload",
+                attributes: [.nonce: message.nonce?.safeForLoggingDescription ?? "<nil>"],
+                .safePublic
+            )
+            // An upload request of the earlier runtime may still be queued in the background session.
+            cancelOutstandingUploadRequests(forMessage: message)
+            message.expire(withReason: .timeout)
+        }
+        managedObjectContext.enqueueDelayedSave()
     }
 
     fileprivate func cancelOutstandingUploadRequests(forMessage message: ZMAssetClientMessage) {

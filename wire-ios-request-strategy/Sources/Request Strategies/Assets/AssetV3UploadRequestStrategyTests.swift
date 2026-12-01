@@ -199,6 +199,65 @@ class AssetV3UploadRequestStrategyTests: MessagingTestBase {
         }
     }
 
+    // MARK: - Uploads interrupted in an earlier runtime
+
+    func testThatItResumesRecentUpload_WhenBootstrapping() {
+        syncMOC.performGroupedAndWait {
+            // given
+            let message = self.createImageMessage()
+            message.serverTimestamp = Date(timeIntervalSinceNow: -60 * 60)
+            self.syncMOC.saveOrRollback()
+
+            // when
+            ZMChangeTrackerBootstrap.bootStrapChangeTrackers(self.sut.contextChangeTrackers, on: self.syncMOC)
+            let request = self.sut.nextRequest(for: .v0)
+
+            // then
+            XCTAssertNotNil(request)
+            XCTAssertEqual(message.transferState, .uploading)
+            XCTAssertFalse(message.isExpired)
+        }
+    }
+
+    func testThatItExpiresStaleUpload_WhenBootstrapping() {
+        syncMOC.performGroupedAndWait {
+            // given
+            let message = self.createImageMessage()
+            message.serverTimestamp = Date(
+                timeIntervalSinceNow: -AssetV3UploadRequestStrategy.maximumAgeOfResumableUpload - 60
+            )
+            self.syncMOC.saveOrRollback()
+
+            // when
+            ZMChangeTrackerBootstrap.bootStrapChangeTrackers(self.sut.contextChangeTrackers, on: self.syncMOC)
+            let request = self.sut.nextRequest(for: .v0)
+
+            // then
+            XCTAssertNil(request)
+            XCTAssertEqual(message.transferState, .uploadingFailed)
+            XCTAssertTrue(message.isExpired)
+        }
+    }
+
+    func testThatItDoesNotExpireStaleReceivedAsset_WhenBootstrapping() {
+        syncMOC.performGroupedAndWait {
+            // given
+            let message = self.createImageMessage()
+            message.sender = self.otherUser
+            message.serverTimestamp = Date(
+                timeIntervalSinceNow: -AssetV3UploadRequestStrategy.maximumAgeOfResumableUpload - 60
+            )
+            self.syncMOC.saveOrRollback()
+
+            // when
+            ZMChangeTrackerBootstrap.bootStrapChangeTrackers(self.sut.contextChangeTrackers, on: self.syncMOC)
+
+            // then
+            XCTAssertEqual(message.transferState, .uploading)
+            XCTAssertFalse(message.isExpired)
+        }
+    }
+
     // MARK: - Request cancellation
 
     func testThatItCancelsRequest_WhenTransferStateChangesToUploadingCancelled() {
