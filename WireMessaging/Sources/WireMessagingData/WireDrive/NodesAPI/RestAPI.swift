@@ -287,7 +287,12 @@ final class RestAPI: Sendable {
             #if DEBUG
                 let host = URL(string: configuration.basePath)?.host ?? "unknown host"
                 let endpoint = "POST \(host)/v2/n/nodes/create"
-                if let status = error.httpStatusCode, !(200 ... 299).contains(status) {
+                let response: URLResponse?
+                switch error {
+                case let .error(_, _, urlResponse, _):
+                    response = urlResponse
+                }
+                if let status = (response as? HTTPURLResponse)?.statusCode, !(200 ... 299).contains(status) {
                     let context = (500 ... 599).contains(status) ? " (server error)" : ""
                     throw WireDriveCreateFileUseCaseError.requestFailed(
                         "\(endpoint) returned HTTP \(status)\(context)"
