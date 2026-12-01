@@ -74,8 +74,10 @@ public final class AssetV3UploadRequestStrategy: AbstractRequestStrategy, ZMCont
         )
     }
 
+    /// `pendingUploadDeadlineTimer` comes first, so that the initial fetch fails uploads that waited too long
+    /// before the other trackers pick them up for preprocessing or uploading.
     public var contextChangeTrackers: [ZMContextChangeTracker] {
-        [preprocessor, upstreamSync, pendingUploadDeadlineTimer, self]
+        [pendingUploadDeadlineTimer, preprocessor, upstreamSync, self]
     }
 
     public override func nextRequestIfAllowed(for apiVersion: APIVersion) -> ZMTransportRequest? {
@@ -385,6 +387,13 @@ extension AssetV3UploadRequestStrategy: ZMUpstreamTranscoder {
 /// can retry them. Uploads otherwise wait for the network indefinitely. Only applies with the offline pending
 /// messages flag enabled, and not to self-deleting messages, like for text messages.
 ///
+/// The exception are uploads interrupted in an earlier runtime, which are resumed at launch since all change
+/// trackers take part in the initial fetch (WPB-29555). The ones that passed their deadline are failed at launch
+/// also without the flag and for self-deleting messages, so that nothing the user gave up on long ago is sent
+/// without user action (WPB-30213). Release 4.33 got a separate fix for this in `AssetV3UploadRequestStrategy`
+/// ("fix: expire stale asset uploads instead of resuming them at startup - WPB-30213"), which wasn't cherry-picked
+/// to develop in favor of this one.
+///
 /// It waits on the continuous clock, which keeps running while the device sleeps, unlike `ZMMessageTimer`.
 final class PendingUploadDeadlineTimer: NSObject, ZMContextChangeTracker {
 
@@ -426,14 +435,27 @@ final class PendingUploadDeadlineTimer: NSObject, ZMContextChangeTracker {
         cancelledUploads.remove(message.objectID) != nil
     }
 
+    /// Not limited to the offline pending messages flag, see `failUploadsThatPassedPendingDeadline(_:)`.
     func fetchRequestForTrackedObjects() -> NSFetchRequest<NSFetchRequestResult>? {
-        guard DeveloperFlag.offlinePendingMessages.isOn else { return nil }
-        return ZMAssetClientMessage.sortedFetchRequest(with: isUploadingPredicate)
+        ZMAssetClientMessage.sortedFetchRequest(with: isUploadingPredicate)
     }
 
     func addTrackedObjects(_ objects: Set<NSManagedObject>) {
+        failUploadsThatPassedPendingDeadline(objects)
         // The uploads were started before the app was launched, so the responses of their requests won't arrive.
         update(objects, requestsCanRespond: false)
+    }
+
+    /// Fails the uploads interrupted in an earlier runtime that passed their deadline, instead of resuming them.
+    /// Also applies without the offline pending messages flag and to self-deleting messages - WPB-30213.
+    private func failUploadsThatPassedPendingDeadline(_ objects: Set<NSManagedObject>) {
+        for case let message as ZMAssetClientMessage in objects
+            where !message.isZombieObject
+            && isUploadingPredicate.evaluate(with: message)
+            && message.hasPassedPendingDeadline {
+            // The uploads were started before the app was launched, so the responses of their requests won't arrive.
+            fail(message, requestCanRespond: false)
+        }
     }
 
     func objectsDidChange(_ objects: Set<NSManagedObject>) {

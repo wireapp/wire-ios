@@ -1819,19 +1819,41 @@ final class ZMAssetClientMessageTests_PendingDeletion: BaseZMAssetClientMessageT
         XCTAssertEqual(message.transferState, .uploading)
     }
 
-    func testThatResendKeepsServerTimestamp_WhenFlagIsDisabled() {
+    // Uploads that passed their deadline are failed at launch also without the flag - WPB-30213.
+    func testThatResendStartsANewPendingPeriod_WhenFlagIsDisabled() {
         // GIVEN
         DeveloperFlag.offlinePendingMessages.enable(false)
         let message = makeUploadingAsset()
-        let serverTimestamp = Date(timeIntervalSinceNow: -ZMAssetClientMessage.maxPendingDuration - 1)
-        message.serverTimestamp = serverTimestamp
+        message.serverTimestamp = Date(timeIntervalSinceNow: -ZMAssetClientMessage.maxPendingDuration - 1)
         message.expire(withReason: .timeout)
+        let timeBeforeResend = Date()
 
         // WHEN
         message.resend()
 
         // THEN
-        XCTAssertEqual(message.serverTimestamp, serverTimestamp)
+        XCTAssertGreaterThanOrEqual(message.serverTimestamp!, timeBeforeResend)
+        XCTAssertFalse(message.hasPassedPendingDeadline)
+    }
+
+    // Uploads that passed their deadline are failed at launch also for self-deleting messages - WPB-30213.
+    func testThatResendStartsANewPendingPeriod_ForSelfDeletingMessage() {
+        // GIVEN
+        let conversation = ZMConversation.insertNewObject(in: uiMOC)
+        conversation.remoteIdentifier = UUID.create()
+        conversation.setMessageDestructionTimeoutValue(.custom(15), for: .selfUser)
+        let message = appendFileMessage(to: conversation)!
+        XCTAssertTrue(message.isEphemeral)
+        message.serverTimestamp = Date(timeIntervalSinceNow: -ZMAssetClientMessage.maxPendingDuration - 1)
+        message.expire(withReason: .timeout)
+        let timeBeforeResend = Date()
+
+        // WHEN
+        message.resend()
+
+        // THEN
+        XCTAssertGreaterThanOrEqual(message.serverTimestamp!, timeBeforeResend)
+        XCTAssertFalse(message.hasPassedPendingDeadline)
     }
 
     func testThatResendKeepsServerTimestamp_WhenPendingPeriodHasNotPassed() {
