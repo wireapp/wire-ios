@@ -279,33 +279,10 @@ final class RestAPI: Sendable {
             )
         ])
 
-        let configuration = try await makeConfiguration()
-        let response: RestNodeCollection
-        do {
-            response = try await NodeServiceAPI.create(body: request, apiConfiguration: configuration)
-        } catch {
-            #if DEBUG
-                let host = URL(string: configuration.basePath)?.host ?? "unknown host"
-                let endpoint = "POST \(host)/v2/n/nodes/create"
-                let response: URLResponse?
-                switch error {
-                case let .error(_, _, urlResponse, _):
-                    response = urlResponse
-                }
-                if let status = (response as? HTTPURLResponse)?.statusCode, !(200 ... 299).contains(status) {
-                    let context = (500 ... 599).contains(status) ? " (server error)" : ""
-                    throw WireDriveCreateFileUseCaseError.requestFailed(
-                        "\(endpoint) returned HTTP \(status)\(context)"
-                    )
-                }
-                if let transportError = error.underlyingError as? URLError {
-                    throw WireDriveCreateFileUseCaseError.requestFailed(
-                        "\(endpoint) failed with URL error \(transportError.code.rawValue)"
-                    )
-                }
-            #endif
-            throw error
-        }
+        let response = try await NodeServiceAPI.create(
+            body: request,
+            apiConfiguration: makeConfiguration()
+        )
 
         guard let dto = response.nodes?.first?.toDTO() else {
             throw WireDriveNodesAPIError.failedToDecodeNode

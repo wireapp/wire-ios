@@ -20,9 +20,6 @@ import Foundation
 
 package enum WireDriveCreateFileUseCaseError: Error {
     case serverFailedToCreate
-    #if DEBUG
-        case requestFailed(String)
-    #endif
     case alreadyExists
     case invalidPath
 }
@@ -91,11 +88,6 @@ package struct WireDriveCreateFileUseCase: WireDriveCreateFileUseCaseProtocol {
             }
 
         } catch {
-            #if DEBUG
-                if let failure = error as? WireDriveCreateFileUseCaseError, case .requestFailed = failure {
-                    throw failure
-                }
-            #endif
             throw WireDriveCreateFileUseCaseError.serverFailedToCreate
         }
     }

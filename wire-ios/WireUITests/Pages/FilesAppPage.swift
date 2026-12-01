@@ -143,7 +143,9 @@ class FilesAppPage: PageModel {
             throw RuntimeError("Could not tap Share in iOS Files for '\(fileName)'")
         }
         guard shareToWireApp.waitAndTap(timeout: timeout) else {
-            throw RuntimeError("Could not open the Wire share extension after tapping Share in iOS Files for '\(fileName)'")
+            throw RuntimeError(
+                "Could not open the Wire share extension after tapping Share in iOS Files for '\(fileName)'"
+            )
         }
 
         return self

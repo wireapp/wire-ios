@@ -18,8 +18,6 @@
 
 import Foundation
 import SwiftUI
-import WireFoundation
-import WireLocators
 import WireLogging
 import WireMessagingDomain
 
@@ -144,13 +142,6 @@ final class CreateFileViewModel: ObservableObject {
             switch error {
             case .serverFailedToCreate, .invalidPath:
                 errorMessage = L10n.Localizable.General.failure
-            #if DEBUG
-                case let .requestFailed(details):
-                    errorMessage = L10n.Localizable.General.failure
-                    if UITestConfig.environment != nil {
-                        errorMessage = Locators.WireDrive.CreateFilePage.requestFailurePrefix.rawValue + details
-                    }
-            #endif
             case .alreadyExists:
                 errorMessage = alreadyExistsErrorMessage
             }

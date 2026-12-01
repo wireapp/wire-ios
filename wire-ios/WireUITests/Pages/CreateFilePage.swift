@@ -61,13 +61,6 @@ final class CreateFilePage: PageModel {
         fileNameInputField.typeText(name)
         createButton.tap()
         guard closeEditorButton.waitAndTap(timeout: 10) else {
-            let requestFailure = app.staticTexts.matching(NSPredicate(
-                format: "label BEGINSWITH %@",
-                Locators.WireDrive.CreateFilePage.requestFailurePrefix.rawValue
-            )).firstMatch
-            if requestFailure.exists {
-                throw RuntimeError(requestFailure.label)
-            }
             throw RuntimeError(
                 "Drive setup could not finish creating '\(name)': the editor did not open. " +
                     "Check the Drive app log for the create request outcome."
