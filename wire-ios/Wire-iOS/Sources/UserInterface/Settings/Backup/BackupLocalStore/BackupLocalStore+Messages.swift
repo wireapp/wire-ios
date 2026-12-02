@@ -34,34 +34,61 @@ extension BackupLocalStore {
     }
 
     func deleteMessagesHiddenByClearedTimestamp() async throws {
-        try await backupContext.perform { [backupContext] in
+        let conversationIDs = try await backupContext.perform { [backupContext] in
             // Drop objects cached while creating a backup, they may hold an outdated clearedTimeStamp.
             backupContext.reset()
 
-            let conversationsRequest = ZMConversation.fetchRequest()
+            let conversationsRequest = NSFetchRequest<NSManagedObjectID>(entityName: ZMConversation.entityName())
+            conversationsRequest.resultType = .managedObjectIDResultType
             conversationsRequest.predicate = NSPredicate(
                 format: "%K != nil",
                 #keyPath(ZMConversation.clearedTimeStamp)
             )
-            let conversations = try backupContext.fetch(conversationsRequest) as! [ZMConversation]
+            return try backupContext.fetch(conversationsRequest)
+        }
 
-            for conversation in conversations {
-                guard let visibleMessagesPredicate = conversation.visibleMessagesPredicate else { continue }
-
-                // Messages in the conversation which are hidden by the clearedTimeStamp.
-                // Hidden "delete for everyone" tombstones aren't part of the conversation and are kept.
-                let messagesRequest = ZMMessage.fetchRequest()
-                messagesRequest.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
-                    NSPredicate(format: "%K == %@", #keyPath(ZMMessage.visibleInConversation), conversation),
-                    NSCompoundPredicate(notPredicateWithSubpredicate: visibleMessagesPredicate)
-                ])
-                let messages = try backupContext.fetch(messagesRequest) as! [ZMMessage]
-                messages.forEach(backupContext.delete)
+        for conversationID in conversationIDs {
+            var hasMoreMessages = true
+            while hasMoreMessages {
+                hasMoreMessages = try await deleteNextBatchOfMessagesHiddenByClearedTimestamp(
+                    conversationID: conversationID
+                )
             }
-
-            try backupContext.save()
         }
     }
+
+    /// Deletes a bounded batch, then saves and resets the context, to keep memory usage low for long histories.
+    ///
+    /// - Returns: `true` if there may be more messages to delete.
+    private func deleteNextBatchOfMessagesHiddenByClearedTimestamp(
+        conversationID: NSManagedObjectID
+    ) async throws -> Bool {
+        try await backupContext.perform { [backupContext] in
+            guard
+                let conversation = try backupContext.existingObject(with: conversationID) as? ZMConversation,
+                let visibleMessagesPredicate = conversation.visibleMessagesPredicate
+            else { return false }
+
+            // Messages in the conversation which are hidden by the clearedTimeStamp.
+            // Hidden "delete for everyone" tombstones aren't part of the conversation and are kept.
+            let messagesRequest = ZMMessage.fetchRequest()
+            messagesRequest.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
+                NSPredicate(format: "%K == %@", #keyPath(ZMMessage.visibleInConversation), conversation),
+                NSCompoundPredicate(notPredicateWithSubpredicate: visibleMessagesPredicate)
+            ])
+            messagesRequest.fetchLimit = Self.deletionBatchSize
+
+            let messages = try backupContext.fetch(messagesRequest) as! [ZMMessage]
+            messages.forEach(backupContext.delete)
+
+            try backupContext.save()
+            backupContext.reset()
+
+            return messages.count == Self.deletionBatchSize
+        }
+    }
+
+    static let deletionBatchSize = 500
 
     func fetchAllMessageIDs() async throws -> Set<UUID> {
         try await backupContext.perform { [backupContext] in

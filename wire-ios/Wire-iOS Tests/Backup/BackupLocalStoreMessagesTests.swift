@@ -724,6 +724,38 @@ final class BackupLocalStoreMessagesTests: XCTestCase {
         XCTAssertTrue(storedMessageIDs.contains(nonces.tombstone))
     }
 
+    func test_DeleteMessagesHiddenByClearedTimestamp_DeletesMoreMessagesThanBatchSize() async throws {
+        // GIVEN
+        let messageCount = BackupLocalStore.deletionBatchSize + 1
+        let nonces = try await context.perform { [context, conversationID, senderID] in
+            let conversation = try XCTUnwrap(ZMConversation.fetch(
+                with: conversationID!.id,
+                domain: conversationID!.domain,
+                in: context!
+            ))
+            var nonces = Set<UUID>()
+            for index in 0 ..< messageCount {
+                let message = try Self.insertSentTextMessage(
+                    senderID: senderID!,
+                    serverTimestamp: Date(timeIntervalSince1970: TimeInterval(1_000_000 + index)),
+                    in: conversation
+                )
+                try nonces.insert(XCTUnwrap(message.nonce))
+            }
+            conversation.clearedTimeStamp = Date(timeIntervalSince1970: 3_000_000)
+            try context!.save()
+            return nonces
+        }
+        XCTAssertEqual(nonces.count, messageCount)
+
+        // WHEN
+        try await sut.deleteMessagesHiddenByClearedTimestamp()
+
+        // THEN
+        let storedMessageIDs = try await sut.fetchAllMessageIDs()
+        XCTAssertTrue(storedMessageIDs.isDisjoint(with: nonces))
+    }
+
     func test_AddMessages_KeepsClearedTimeStamp_WhenRestoringMessagesNewerThanClear() async throws {
         // GIVEN: the conversation content was cleared before the messages were sent
         let clearedTimeStamp = Date(timeIntervalSince1970: 500_000)
