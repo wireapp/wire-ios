@@ -488,7 +488,10 @@ public extension ZMConversation {
         syncMOC.performGroupedBlock {
             guard let conversation = (try? syncMOC.existingObject(with: self.objectID)) as? ZMConversation
             else { return }
-            conversation.messagesThatCausedSecurityLevelDegradation.forEach(block)
+            // In the order they were sent, since resending them can give them a new server timestamp.
+            conversation.messagesThatCausedSecurityLevelDegradation
+                .sorted { ($0.serverTimestamp ?? .distantPast) < ($1.serverTimestamp ?? .distantPast) }
+                .forEach(block)
             syncMOC.saveOrRollback()
         }
     }
