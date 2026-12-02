@@ -127,7 +127,10 @@ final class MessageToolboxViewTests: CoreDataSnapshotTestCase {
         let sentTime = try XCTUnwrap(message.formattedReceivedTime())
         XCTAssertEqual(
             sut.detailsLabel.text,
-            L10n.Localizable.Content.Message.timestampWrittenEarlier(sentTime, message.formattedDate(writtenDate))
+            L10n.Localizable.Content.Message.timestampWrittenEarlier(
+                sentTime,
+                Message.shortTimeFormatter.string(from: writtenDate)
+            )
         )
         XCTAssertEqual(
             sut.detailsLabel.accessibilityLabel,
@@ -135,6 +138,24 @@ final class MessageToolboxViewTests: CoreDataSnapshotTestCase {
                 + "\n"
                 + L10n.Localizable.MessageDetails
                 .subtitleWrittenDate(Message.spellOutDateTimeFormatter.string(from: writtenDate))
+        )
+    }
+
+    func testTimestampShowsWrittenDateWhenMessageWasWrittenOnAnotherDay() throws {
+        let sentDate = Date(timeIntervalSince1970: 1_729_600_740)
+        let writtenDate = try XCTUnwrap(Calendar.current.date(byAdding: .day, value: -2, to: sentDate))
+        message.serverTimestamp = sentDate
+        message.clientCreatedAt = writtenDate
+
+        sut.configureForMessage(message)
+
+        let sentTime = try XCTUnwrap(message.formattedReceivedTime())
+        XCTAssertEqual(
+            sut.detailsLabel.text,
+            L10n.Localizable.Content.Message.timestampWrittenEarlier(
+                sentTime,
+                Message.shortDateTimeFormatter.string(from: writtenDate)
+            )
         )
     }
 

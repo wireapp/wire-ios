@@ -44,8 +44,17 @@ extension ZMConversationMessage {
         return writtenDate
     }
 
+    /// The time the message was written, plus a short date if it was written on another day than it was sent.
     func formattedWrittenEarlierDate() -> String? {
-        writtenEarlierDate.map(formattedDate)
+        guard let writtenDate = writtenEarlierDate, let serverTimestamp else {
+            return nil
+        }
+
+        if Calendar.current.isDate(writtenDate, inSameDayAs: serverTimestamp) {
+            return Message.shortTimeFormatter.string(from: writtenDate)
+        } else {
+            return Message.shortDateTimeFormatter.string(from: writtenDate)
+        }
     }
 
     func formattedOriginalReceivedDate() -> String? {
