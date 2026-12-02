@@ -105,6 +105,11 @@ class AuthenticationAPIV0: AuthenticationAPI, VersionedAPI {
                     label: "invalid-credentials",
                     error: AuthenticationAPIError.invalidCredentials
                 )
+                .failure(
+                    code: .badRequest,
+                    label: "bad-request",
+                    error: AuthenticationAPIError.invalidCredentials
+                )
                 .failure(code: .tooManyRequests, decodableError: FailureResponseV0.self)
                 .parse(
                     code: response.statusCode,
