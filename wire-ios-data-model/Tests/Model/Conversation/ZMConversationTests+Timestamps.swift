@@ -466,4 +466,36 @@ final class ZMConversationTests_Timestamps: ZMConversationTestsBase {
         }
     }
 
+    // MARK: - Cleared
+
+    func testThatDeleteOlderMessagesKeepsDeletedForEveryoneTombstones() throws {
+        try syncMOC.performGroupedAndWait {
+            // given
+            let conversation = ZMConversation.insertNewObject(in: self.syncMOC)
+            conversation.remoteIdentifier = UUID()
+
+            let message = try XCTUnwrap(conversation.appendText(content: "message") as? ZMClientMessage)
+            message.serverTimestamp = Date(timeIntervalSince1970: 1000)
+            let messageNonce = try XCTUnwrap(message.nonce)
+
+            let tombstone = try XCTUnwrap(conversation.appendText(content: "deleted") as? ZMClientMessage)
+            tombstone.serverTimestamp = Date(timeIntervalSince1970: 2000)
+            tombstone.removeClearingSender(true)
+            let tombstoneNonce = try XCTUnwrap(tombstone.nonce)
+
+            conversation.clearedTimeStamp = Date(timeIntervalSince1970: 3000)
+
+            // when
+            conversation.deleteOlderMessages()
+            self.syncMOC.saveOrRollback()
+
+            // then
+            XCTAssertNil(ZMMessage.fetch(withNonce: messageNonce, for: conversation, in: self.syncMOC))
+            let fetchedTombstone = try XCTUnwrap(
+                ZMMessage.fetch(withNonce: tombstoneNonce, for: conversation, in: self.syncMOC)
+            )
+            XCTAssertTrue(fetchedTombstone.hasBeenDeleted)
+        }
+    }
+
 }
