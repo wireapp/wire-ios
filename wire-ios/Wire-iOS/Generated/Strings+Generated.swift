@@ -4311,8 +4311,8 @@ internal enum L10n {
             internal static let title = L10n.tr("Localizable", "join.meeting.alert.joinAction.title", fallback: "Join Meeting")
           }
           internal enum Textfield {
-            /// Enter Meeting password
-            internal static let placeholder = L10n.tr("Localizable", "join.meeting.alert.textfield.placeholder", fallback: "Enter Meeting password")
+            /// Enter meeting password
+            internal static let placeholder = L10n.tr("Localizable", "join.meeting.alert.textfield.placeholder", fallback: "Enter meeting password")
           }
         }
       }
