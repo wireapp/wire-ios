@@ -98,6 +98,11 @@ final class ShareExtensionTests: WireUITestCase {
             }
 
         let member = try XCTUnwrap(teamMembers.first)
+        if conversation == nil {
+            _ = try await testServicesClient.getInstanceId(
+                email: member.email, password: member.password, name: member.name, verificationCode: nil
+            )
+        }
         let conversationName =
             if let conversation {
                 switch conversation {
