@@ -379,7 +379,8 @@ extension AssetV3UploadRequestStrategyTests {
         }
     }
 
-    func testThatItFailsUploadThatWaitedLongerThanMaxPendingDurationBeforeSyncingIt_WhenBootstrapping_OfflinePendingMessages() {
+    func testThatItFailsUploadThatWaitedLongerThanMaxPendingDurationBeforeSyncingIt_WhenBootstrapping_OfflinePendingMessages(
+    ) {
         // GIVEN
         DeveloperFlag.storage = .temporary()
         DeveloperFlag.offlinePendingMessages.enable(true)
