@@ -33,6 +33,36 @@ extension BackupLocalStore {
         }
     }
 
+    func deleteMessagesHiddenByClearedTimestamp() async throws {
+        try await backupContext.perform { [backupContext] in
+            // Drop objects cached while creating a backup, they may hold an outdated clearedTimeStamp.
+            backupContext.reset()
+
+            let conversationsRequest = ZMConversation.fetchRequest()
+            conversationsRequest.predicate = NSPredicate(
+                format: "%K != nil",
+                #keyPath(ZMConversation.clearedTimeStamp)
+            )
+            let conversations = try backupContext.fetch(conversationsRequest) as! [ZMConversation]
+
+            for conversation in conversations {
+                guard let visibleMessagesPredicate = conversation.visibleMessagesPredicate else { continue }
+
+                // Messages in the conversation which are hidden by the clearedTimeStamp.
+                // Hidden "delete for everyone" tombstones aren't part of the conversation and are kept.
+                let messagesRequest = ZMMessage.fetchRequest()
+                messagesRequest.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
+                    NSPredicate(format: "%K == %@", #keyPath(ZMMessage.visibleInConversation), conversation),
+                    NSCompoundPredicate(notPredicateWithSubpredicate: visibleMessagesPredicate)
+                ])
+                let messages = try backupContext.fetch(messagesRequest) as! [ZMMessage]
+                messages.forEach(backupContext.delete)
+            }
+
+            try backupContext.save()
+        }
+    }
+
     func fetchAllMessageIDs() async throws -> Set<UUID> {
         try await backupContext.perform { [backupContext] in
             let fetchRequest = ZMMessage.fetchRequest()
