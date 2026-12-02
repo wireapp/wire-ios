@@ -59,6 +59,6 @@ private extension ZMMessage {
             let message = self as? ZMOTRMessage
         else { return false }
 
-        return message.dataSet.isEmpty
+        return message.dataSet.array.isEmpty
     }
 }
