@@ -161,6 +161,12 @@ class MeetingFormPage: PageModel {
     }
 
     func selectStartDate(_ date: Date) throws {
+        if app.keyboards.firstMatch.exists {
+            titleField.typeText("\n")
+            guard app.keyboards.firstMatch.waitForNonExistence(timeout: 5) else {
+                throw RuntimeError("Keyboard did not close before selecting a date")
+            }
+        }
         guard startDateButton.waitAndTap() else {
             throw RuntimeError("Start date button was not available")
         }

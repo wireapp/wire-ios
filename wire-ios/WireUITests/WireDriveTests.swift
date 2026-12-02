@@ -269,7 +269,7 @@ final class WireDriveTests: WireUITestCase {
 
         var sharedDrivePage = try uploadSketchAndOpenSharedDrive(message: message, for: teamOwner)
 
-        let sharedFileName = sharedDrivePage.fileNameText
+        let sharedFileName = try XCTUnwrap(sharedDrivePage.fileNameText.components(separatedBy: ",").first)
 
         sharedDrivePage = try sharedDrivePage
             .openMoreOptionsOnFileAndDelete()
@@ -772,23 +772,22 @@ final class WireDriveTests: WireUITestCase {
         // WHEN
         let sharedDrivePage = try uploadSketchAndOpenSharedDrive(message: message, for: teamOwner)
 
-        let sharedFileName = sharedDrivePage.fileNameText
+        let sharedFileName = try XCTUnwrap(sharedDrivePage.fileNameText.components(separatedBy: ",").first)
 
         let positiveSearchTerm = sharedFileName.prefix(3).lowercased()
         let negativeSearchTerm = "my precious"
 
-        let searchTextField = sharedDrivePage.searchTextField
-        searchTextField.tap()
-
-        searchTextField.typeText(positiveSearchTerm)
+        sharedDrivePage.searchFiles(named: positiveSearchTerm)
         XCTAssertTrue(
-            sharedDrivePage.fileIcon.waitForExistence(timeout: 5)
+            sharedDrivePage.fileRow(named: sharedFileName).waitForExistence(timeout: 10),
+            "Matching file did not appear in search results"
         )
         let positiveSearchResults = sharedDrivePage.numberOfFilesInList
 
-        searchTextField.typeText(negativeSearchTerm)
+        sharedDrivePage.searchFiles(named: negativeSearchTerm)
         XCTAssertTrue(
-            sharedDrivePage.fileIcon.waitForNonExistence(timeout: 2)
+            sharedDrivePage.noSearchResults.waitForExistence(timeout: 10),
+            "Empty search results did not appear for a non-matching name"
         )
         let negativeSearchResults = sharedDrivePage.numberOfFilesInList
 
