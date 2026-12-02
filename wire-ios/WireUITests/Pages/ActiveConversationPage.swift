@@ -838,21 +838,18 @@ class ActiveConversationPage: PageModel {
     @MainActor
     @discardableResult
     func recordAudioAndSend() async throws -> ActiveConversationPage {
-        audioButton.waitAndTap()
-        app.dismissAllowIfPresent()
-
-        if !startRecording.waitForExistence(timeout: 1) || !startRecording.isHittable {
-            if audioButton.waitForExistence(timeout: 2), audioButton.isHittable {
-                audioButton.tap()
-            }
+        guard audioButton.waitAndTap() else {
+            throw RuntimeError("Audio button could not be tapped")
         }
-        startRecording.waitAndTap()
-        XCTAssertTrue(
-            stopRecording.waitForExistence(timeout: 5),
-            "Audio recording not started"
-        )
+        app.dismissAllowIfPresent(timeout: 5)
 
-        stopRecording.waitAndTap()
+        guard startRecording.waitAndTap(timeout: 10) else {
+            throw RuntimeError("Record button did not become tappable after opening the audio recorder")
+        }
+        guard stopRecording.waitAndTap() else {
+            throw RuntimeError("Stop button did not become tappable after starting audio recording")
+        }
+
         heliumButton.waitAndTap()
         sendAudioButton.waitAndTap()
         return self
