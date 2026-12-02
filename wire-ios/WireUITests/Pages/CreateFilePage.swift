@@ -60,7 +60,12 @@ final class CreateFilePage: PageModel {
         fileNameInputField.tap()
         fileNameInputField.typeText(name)
         createButton.tap()
-        closeEditorButton.waitAndTap(timeout: 10)
+        guard closeEditorButton.waitAndTap(timeout: 10) else {
+            throw RuntimeError(
+                "Drive setup could not finish creating '\(name)': the editor did not open. " +
+                    "Check the Drive app log for the create request outcome."
+            )
+        }
         return try SharedDriveFilesPage()
     }
 }

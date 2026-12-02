@@ -19,6 +19,8 @@
 import Foundation
 import WireDataModel
 import WireLogging
+import WireTransport
+import WireUtilities
 
 /// AssetV3UploadRequestStrategy is responsible for uploading all the assets associated with a asset message
 /// after they've been preprocessed (downscaled & encrypted). After all the assets have been uploaded
@@ -28,6 +30,7 @@ public final class AssetV3UploadRequestStrategy: AbstractRequestStrategy, ZMCont
     let requestFactory = AssetRequestFactory()
     var upstreamSync: ZMUpstreamModifiedObjectSync!
     var preprocessor: AssetsPreprocessor
+    let pendingUploadDeadlineTimer: PendingUploadDeadlineTimer
 
     private let featureRepository: LegacyFeatureRepository
 
@@ -50,6 +53,10 @@ public final class AssetV3UploadRequestStrategy: AbstractRequestStrategy, ZMCont
         isCloudDomain: Bool
     ) {
         self.preprocessor = AssetsPreprocessor(managedObjectContext: managedObjectContext)
+        self.pendingUploadDeadlineTimer = PendingUploadDeadlineTimer(
+            context: managedObjectContext,
+            applicationStatus: applicationStatus
+        )
         self.localDomain = localDomain
         self.isCloudDomain = isCloudDomain
         self.featureRepository = LegacyFeatureRepository(context: managedObjectContext)
@@ -67,8 +74,10 @@ public final class AssetV3UploadRequestStrategy: AbstractRequestStrategy, ZMCont
         )
     }
 
+    /// `pendingUploadDeadlineTimer` comes first, so that the initial fetch fails uploads that waited too long
+    /// before the other trackers pick them up for preprocessing or uploading.
     public var contextChangeTrackers: [ZMContextChangeTracker] {
-        [preprocessor, upstreamSync, self]
+        [pendingUploadDeadlineTimer, preprocessor, upstreamSync, self]
     }
 
     public override func nextRequestIfAllowed(for apiVersion: APIVersion) -> ZMTransportRequest? {
@@ -239,6 +248,11 @@ extension AssetV3UploadRequestStrategy: ZMUpstreamTranscoder {
             message.associatedTaskIdentifier = identifier
         })
 
+        // So the identifier is only set while the request is in flight. It's set again for the next attempt.
+        request.add(ZMCompletionHandler(on: managedObjectContext) { _ in
+            message.associatedTaskIdentifier = nil
+        })
+
         request.add(ZMTaskProgressHandler(on: managedObjectContext) { progress in
             message.progress = progress
             self.managedObjectContext.enqueueDelayedSave()
@@ -253,6 +267,11 @@ extension AssetV3UploadRequestStrategy: ZMUpstreamTranscoder {
         response: ZMTransportResponse,
         keysToParse: Set<String>
     ) -> Bool {
+        if let message = managedObject as? ZMAssetClientMessage {
+            // The upload may have finished before it could be cancelled. Then it's processed as usual: a retry
+            // sends the message without uploading the asset again.
+            _ = pendingUploadDeadlineTimer.takeResponseOfCancelledUpload(for: message)
+        }
         guard
             response.result == .success,
             let message = managedObject as? ZMAssetClientMessage,
@@ -316,6 +335,10 @@ extension AssetV3UploadRequestStrategy: ZMUpstreamTranscoder {
         guard let message = managedObject as? ZMAssetClientMessage else {
             return false
         }
+        // The upload already failed when its request was cancelled, and may have been retried since.
+        guard !pendingUploadDeadlineTimer.takeResponseOfCancelledUpload(for: message) else {
+            return isRetriedUpload(message)
+        }
 
         message.expire(withReason: .other)
         managedObjectContext.zm_fileAssetCache.deleteTransportData(for: message)
@@ -329,9 +352,23 @@ extension AssetV3UploadRequestStrategy: ZMUpstreamTranscoder {
         guard let message = managedObject as? ZMAssetClientMessage else {
             return
         }
+        // The upload already failed when its request was cancelled, and may have been retried since.
+        guard !pendingUploadDeadlineTimer.takeResponseOfCancelledUpload(for: message) else {
+            if isRetriedUpload(message) {
+                // The failed request reset the modified key the retry set, so the upload has to be synced again.
+                message.setLocallyModifiedKeys([#keyPath(ZMAssetClientMessage.transferState)])
+                upstreamSync.objectsDidChange([message])
+                RequestAvailableNotification.notifyNewRequestsAvailable(self)
+            }
+            return
+        }
 
         message.expire(withReason: .other)
         managedObjectContext.zm_fileAssetCache.deleteTransportData(for: message)
+    }
+
+    private func isRetriedUpload(_ message: ZMAssetClientMessage) -> Bool {
+        !message.isExpired && message.transferState == .uploading
     }
 
     public func objectToRefetchForFailedUpdate(of managedObject: ZMManagedObject) -> ZMManagedObject? {

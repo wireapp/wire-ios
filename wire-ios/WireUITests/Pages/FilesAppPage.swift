@@ -139,14 +139,14 @@ class FilesAppPage: PageModel {
         )
         file.tap()
 
-        XCTAssertTrue(
-            shareButton.waitAndTap(timeout: timeout),
-            "Share button didn't show up or wasn't tappable"
-        )
-        XCTAssertTrue(
-            shareToWireApp.waitAndTap(timeout: timeout),
-            "Wire share extension didn't show up or wasn't tappable"
-        )
+        guard shareButton.waitAndTap(timeout: timeout) else {
+            throw RuntimeError("Could not tap Share in iOS Files for '\(fileName)'")
+        }
+        guard shareToWireApp.waitAndTap(timeout: timeout) else {
+            throw RuntimeError(
+                "Could not open the Wire share extension after tapping Share in iOS Files for '\(fileName)'"
+            )
+        }
 
         return self
     }
