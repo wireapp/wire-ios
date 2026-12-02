@@ -27,7 +27,7 @@ final class LogoutMemoryLeakUITests: WireUITestCase {
     }
 
     @MainActor
-    func testUserSessionDeallocatedAfterLogout() async throws {
+    func testUserSessionDeallocatedAfterLogout_TC_13089() async throws {
         // Given
         let user = try await UserHelper.default.createPersonalUser()
         _ = try app.loginUser(email: user.email, password: user.password)
