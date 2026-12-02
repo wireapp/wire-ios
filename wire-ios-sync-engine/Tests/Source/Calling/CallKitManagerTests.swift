@@ -16,6 +16,7 @@
 // along with this program. If not, see http://www.gnu.org/licenses/.
 //
 
+import AVFoundation
 import CallKit
 import Foundation
 import Intents
@@ -75,9 +76,11 @@ class MockCallKitProvider: CXProvider {
 class MockCallObserver: CXCallObserver {
 
     public var mockCalls: [CXCall] = []
+    var onReadCalls: (() -> Void)?
 
     override var calls: [CXCall] {
-        mockCalls
+        onReadCalls?()
+        return mockCalls
     }
 
 }
@@ -173,6 +176,14 @@ class MockProvider: CXProvider {
 class MockCallKitManagerDelegate: WireSyncEngine.CallKitManagerDelegate {
 
     var mockConversations: [WireSyncEngine.CallHandle: ZMConversation] = [:]
+    var isVideoUpgradeReady = true
+    var videoUpgradeLookupCount = 0
+
+    func voiceChannelForVideoUpgrade(by handle: WireSyncEngine.CallHandle) -> VoiceChannel? {
+        videoUpgradeLookupCount += 1
+        return isVideoUpgradeReady ? mockConversations[handle]?.voiceChannel : nil
+    }
+
     func lookupConversation(
         by handle: WireSyncEngine.CallHandle,
         completionHandler: @escaping (Result<ZMConversation, Error>) -> Void
@@ -215,6 +226,10 @@ class CallKitManagerTest: DatabaseTest {
     var mockWireCallCenterV3: WireCallCenterV3Mock!
     var mockTransportSession: MockTransportSession!
     var mockCallKitManagerDelegate: MockCallKitManagerDelegate!
+    var application: ApplicationMock!
+    var cameraAuthorizationStatus: AVAuthorizationStatus = .authorized
+    var cameraAccessRequestCount = 0
+    var cameraAccessCompletion: ((Bool) -> Void)?
 
     func otherUser(moc: NSManagedObjectContext) -> ZMUser {
         let otherUser = ZMUser(context: moc)
@@ -272,14 +287,20 @@ class CallKitManagerTest: DatabaseTest {
         )
         mockCallKitManagerDelegate = MockCallKitManagerDelegate()
         mockTransportSession = MockTransportSession(dispatchGroup: dispatchGroup)
+        application = ApplicationMock()
 
         sut = CallKitManager(
             isEnabled: true,
-            application: ApplicationMock(),
+            application: application,
             provider: callKitProvider,
             callController: callKitController,
             mediaManager: nil,
-            delegate: mockCallKitManagerDelegate
+            delegate: mockCallKitManagerDelegate,
+            cameraAuthorizationStatus: { [unowned self] in cameraAuthorizationStatus },
+            requestCameraAccess: { [unowned self] completion in
+                cameraAccessRequestCount += 1
+                cameraAccessCompletion = completion
+            }
         )
 
         uiMOC.zm_callCenter = mockWireCallCenterV3
@@ -288,6 +309,7 @@ class CallKitManagerTest: DatabaseTest {
     override func tearDown() {
         _ = waitForAllGroupsToBeEmpty(withTimeout: 0.5)
 
+        cameraAccessCompletion = nil
         sut = nil
         mockWireCallCenterV3 = nil
         mockCallKitManagerDelegate = nil
@@ -749,6 +771,100 @@ class CallKitManagerTest: DatabaseTest {
         XCTAssertEqual(action.callUUID, callUUID)
     }
 
+    func testEndCallCompletionWaitsForProviderAndSystemCallRemoval() throws {
+        let conversation = conversation(type: .group)
+        let handle = try XCTUnwrap(conversation.callHandle)
+        let call = sut.callRegister.registerNewCall(with: handle)
+        mockCallKitManagerDelegate.mockConversations[handle] = conversation
+
+        let observer = callKitController.mockCallObserver
+        let systemCall = CallKitDelegateTestsMocking.mockConnectedCall(with: call.id)
+        observer.mockCalls = [systemCall]
+        defer { CallKitDelegateTestsMocking.stopMock(systemCall) }
+
+        var didComplete = false
+        let completed = expectation(description: "End call completion")
+        sut.requestEndCall(in: conversation) { didEndCall in
+            XCTAssertTrue(didEndCall)
+            didComplete = true
+            completed.fulfill()
+        }
+
+        XCTAssertFalse(didComplete)
+        let request = try XCTUnwrap(callKitController.requestedTransactions.first?.actions.first as? CXEndCallAction)
+        XCTAssertEqual(request.callUUID, call.id)
+
+        let endAction = MockEndCallAction(call: request.callUUID)
+        sut.provider(callKitProvider, perform: endAction)
+        XCTAssertTrue(endAction.isFulfilled)
+        XCTAssertFalse(sut.callRegister.callExists(for: call.id))
+
+        let checkedSystemCall = expectation(description: "Checked the system call after the provider ended the call")
+        observer.onReadCalls = {
+            observer.onReadCalls = nil
+            checkedSystemCall.fulfill()
+        }
+        wait(for: [checkedSystemCall], timeout: 1)
+        XCTAssertFalse(didComplete)
+
+        observer.mockCalls = []
+        wait(for: [completed], timeout: 1)
+        XCTAssertTrue(didComplete)
+    }
+
+    func testEndCallCompletionLeavesAnActiveWireCallWithoutACallKitEntry() throws {
+        let conversation = conversation(type: .group)
+        let conversationID = try XCTUnwrap(conversation.avsIdentifier)
+        mockWireCallCenterV3.setMockCallState(
+            .established,
+            conversationId: conversationID,
+            callerId: otherUser(moc: uiMOC).avsIdentifier,
+            isVideo: false
+        )
+
+        var didComplete = false
+        sut.requestEndCall(in: conversation) { didEndCall in
+            XCTAssertTrue(didEndCall)
+            XCTAssertTrue(self.mockWireCallCenterV3.mockAVSWrapper.didCallEndCall)
+            didComplete = true
+        }
+
+        XCTAssertTrue(didComplete)
+        XCTAssertTrue(callKitController.requestedTransactions.isEmpty)
+    }
+
+    func testEndCallCompletionReportsFailureWhenCallDoesNotEnd() throws {
+        let conversation = conversation(type: .group)
+        let handle = try XCTUnwrap(conversation.callHandle)
+        let call = sut.callRegister.registerNewCall(with: handle)
+
+        let completed = expectation(description: "End call timed out")
+        sut.requestEndCall(in: conversation) { didEndCall in
+            XCTAssertFalse(didEndCall)
+            completed.fulfill()
+        }
+
+        wait(for: [completed], timeout: 7)
+        XCTAssertTrue(sut.callRegister.callExists(for: call.id))
+    }
+
+    func testEndCallCompletionReportsFailureWhenManagerIsReleased() throws {
+        let conversation = conversation(type: .group)
+        let handle = try XCTUnwrap(conversation.callHandle)
+        sut.callRegister.registerNewCall(with: handle)
+        weak var manager = sut
+
+        let completed = expectation(description: "End call manager released")
+        sut.requestEndCall(in: conversation) { didEndCall in
+            XCTAssertFalse(didEndCall)
+            completed.fulfill()
+        }
+        sut = nil
+
+        XCTAssertNil(manager)
+        wait(for: [completed], timeout: 1)
+    }
+
     func testThatReportsMutingOfCall() {
         // given
         let conversation = conversation(type: .group)
@@ -832,6 +948,295 @@ class CallKitManagerTest: DatabaseTest {
         let action = callKitController.requestedTransactions.first!.actions.first! as! CXStartCallAction
         XCTAssertEqual(action.callUUID, sut.callRegister.lookupCall(by: conversation)?.id)
         XCTAssertFalse(action.isVideo)
+    }
+
+    func testVideoUpgradeWaitsForAppActivation() throws {
+        let (activity, handle) = try prepareVideoUpgrade()
+        application.applicationState = .inactive
+
+        XCTAssertTrue(sut.continueUserActivity(activity))
+        XCTAssertNil(mockWireCallCenterV3.mockAVSWrapper.setVideoStateArguments)
+
+        application.applicationState = .active
+        application.simulateApplicationDidBecomeActive()
+
+        XCTAssertEqual(mockCallKitManagerDelegate.mockConversations[handle]?.voiceChannel?.videoState, .started)
+        XCTAssertEqual(mockWireCallCenterV3.mockAVSWrapper.setVideoStateArguments?.videoState, .started)
+        XCTAssertEqual(callKitController.timesRequestTransactionCalled, 0)
+    }
+
+    func testVideoUpgradeDoesNotAffectReplacementCall() throws {
+        let (activity, handle) = try prepareVideoUpgrade()
+        application.applicationState = .inactive
+        XCTAssertTrue(sut.continueUserActivity(activity))
+
+        let original = try XCTUnwrap(sut.callRegister.lookupCall(by: handle))
+        sut.callRegister.unregisterCall(original)
+        let replacement = sut.callRegister.registerNewCall(with: handle)
+        callKitController.mockCallObserver
+            .mockCalls = [CallKitDelegateTestsMocking.mockConnectedCall(with: replacement.id)]
+
+        application.applicationState = .active
+        application.simulateApplicationDidBecomeActive()
+
+        XCTAssertNil(mockWireCallCenterV3.mockAVSWrapper.setVideoStateArguments)
+        XCTAssertEqual(callKitController.timesRequestTransactionCalled, 0)
+    }
+
+    func testVideoUpgradeWaitsForSessionUnlockAfterAppActivation() throws {
+        let (activity, _) = try prepareVideoUpgrade()
+        application.applicationState = .inactive
+        mockCallKitManagerDelegate.isVideoUpgradeReady = false
+        XCTAssertTrue(sut.continueUserActivity(activity))
+
+        application.applicationState = .active
+        application.simulateApplicationDidBecomeActive()
+        sut.applyPendingVideoUpgrade()
+        XCTAssertNil(mockWireCallCenterV3.mockAVSWrapper.setVideoStateArguments)
+
+        mockCallKitManagerDelegate.isVideoUpgradeReady = true
+        sut.applyPendingVideoUpgrade()
+
+        XCTAssertEqual(mockWireCallCenterV3.mockAVSWrapper.setVideoStateArguments?.videoState, .started)
+        let lookupCount = mockCallKitManagerDelegate.videoUpgradeLookupCount
+        sut.applyPendingVideoUpgrade()
+        XCTAssertEqual(mockCallKitManagerDelegate.videoUpgradeLookupCount, lookupCount)
+        XCTAssertEqual(callKitController.timesRequestTransactionCalled, 0)
+    }
+
+    func testVideoUpgradeIsCancelledWhenBackgroundedBeforeUnlock() throws {
+        let (activity, _) = try prepareVideoUpgrade()
+        application.applicationState = .active
+        mockCallKitManagerDelegate.isVideoUpgradeReady = false
+        XCTAssertTrue(sut.continueUserActivity(activity))
+
+        application.applicationState = .background
+        application.simulateApplicationDidEnterBackground()
+        mockCallKitManagerDelegate.isVideoUpgradeReady = true
+        application.applicationState = .active
+        application.simulateApplicationDidBecomeActive()
+        sut.applyPendingVideoUpgrade()
+
+        XCTAssertNil(mockWireCallCenterV3.mockAVSWrapper.setVideoStateArguments)
+    }
+
+    func testVideoUpgradeIsCancelledWhenCallEndsBeforeUnlock() throws {
+        let (activity, handle) = try prepareVideoUpgrade()
+        application.applicationState = .active
+        mockCallKitManagerDelegate.isVideoUpgradeReady = false
+        XCTAssertTrue(sut.continueUserActivity(activity))
+
+        sut.reportCallEnded(
+            in: try XCTUnwrap(mockCallKitManagerDelegate.mockConversations[handle]),
+            atTime: nil,
+            reason: .remoteEnded
+        )
+        mockCallKitManagerDelegate.isVideoUpgradeReady = true
+        sut.applyPendingVideoUpgrade()
+
+        XCTAssertNil(mockWireCallCenterV3.mockAVSWrapper.setVideoStateArguments)
+    }
+
+    func testVideoUpgradeRechecksCallIdentityAfterUnlock() throws {
+        let (activity, handle) = try prepareVideoUpgrade()
+        application.applicationState = .active
+        mockCallKitManagerDelegate.isVideoUpgradeReady = false
+        XCTAssertTrue(sut.continueUserActivity(activity))
+
+        sut.callRegister.unregisterCall(try XCTUnwrap(sut.callRegister.lookupCall(by: handle)))
+        let replacement = sut.callRegister.registerNewCall(with: handle)
+        callKitController.mockCallObserver
+            .mockCalls = [CallKitDelegateTestsMocking.mockConnectedCall(with: replacement.id)]
+        mockCallKitManagerDelegate.isVideoUpgradeReady = true
+        sut.applyPendingVideoUpgrade()
+
+        XCTAssertNil(mockWireCallCenterV3.mockAVSWrapper.setVideoStateArguments)
+    }
+
+    func testVideoUpgradeRequestsCameraAccessOnlyAfterUnlockAndResumesAfterActivation() throws {
+        let (activity, _) = try prepareVideoUpgrade()
+        cameraAuthorizationStatus = .notDetermined
+        application.applicationState = .inactive
+        mockCallKitManagerDelegate.isVideoUpgradeReady = false
+        XCTAssertTrue(sut.continueUserActivity(activity))
+        XCTAssertEqual(cameraAccessRequestCount, 0)
+
+        application.applicationState = .active
+        application.simulateApplicationDidBecomeActive()
+        XCTAssertEqual(cameraAccessRequestCount, 0)
+
+        mockCallKitManagerDelegate.isVideoUpgradeReady = true
+        sut.applyPendingVideoUpgrade()
+        sut.applyPendingVideoUpgrade()
+        XCTAssertEqual(cameraAccessRequestCount, 1)
+        XCTAssertNil(mockWireCallCenterV3.mockAVSWrapper.setVideoStateArguments)
+
+        application.applicationState = .inactive
+        try respondToCameraPermission(granted: true)
+        XCTAssertNil(mockWireCallCenterV3.mockAVSWrapper.setVideoStateArguments)
+
+        application.applicationState = .active
+        application.simulateApplicationDidBecomeActive()
+        XCTAssertEqual(mockWireCallCenterV3.mockAVSWrapper.setVideoStateArguments?.videoState, .started)
+        XCTAssertEqual(cameraAccessRequestCount, 1)
+        XCTAssertEqual(callKitController.timesRequestTransactionCalled, 0)
+    }
+
+    func testVideoUpgradeDoesNotRequestCameraAccessWhenAlreadyAuthorized() throws {
+        let (activity, _) = try prepareVideoUpgrade()
+        application.applicationState = .active
+
+        XCTAssertTrue(sut.continueUserActivity(activity))
+
+        XCTAssertEqual(cameraAccessRequestCount, 0)
+        XCTAssertEqual(mockWireCallCenterV3.mockAVSWrapper.setVideoStateArguments?.videoState, .started)
+    }
+
+    func testVideoUpgradeDoesNotRequestCameraAccessWhenDeniedOrRestricted() throws {
+        application.applicationState = .active
+        for status: AVAuthorizationStatus in [.denied, .restricted] {
+            let (activity, _) = try prepareVideoUpgrade()
+            cameraAuthorizationStatus = status
+
+            XCTAssertTrue(sut.continueUserActivity(activity))
+
+            XCTAssertEqual(cameraAccessRequestCount, 0)
+            XCTAssertNil(mockWireCallCenterV3.mockAVSWrapper.setVideoStateArguments)
+        }
+    }
+
+    func testVideoUpgradeIsCancelledWhenCameraAccessIsDenied() throws {
+        let (activity, _) = try prepareVideoUpgrade()
+        application.applicationState = .active
+        cameraAuthorizationStatus = .notDetermined
+        XCTAssertTrue(sut.continueUserActivity(activity))
+
+        try respondToCameraPermission(granted: false)
+        cameraAuthorizationStatus = .authorized
+        sut.applyPendingVideoUpgrade()
+
+        XCTAssertNil(mockWireCallCenterV3.mockAVSWrapper.setVideoStateArguments)
+    }
+
+    func testVideoUpgradeIsCancelledWhenBackgroundedDuringCameraPermission() throws {
+        let (activity, _) = try prepareVideoUpgrade()
+        application.applicationState = .active
+        cameraAuthorizationStatus = .notDetermined
+        XCTAssertTrue(sut.continueUserActivity(activity))
+
+        application.applicationState = .background
+        application.simulateApplicationDidEnterBackground()
+        try respondToCameraPermission(granted: true)
+        application.applicationState = .active
+        application.simulateApplicationDidBecomeActive()
+
+        XCTAssertNil(mockWireCallCenterV3.mockAVSWrapper.setVideoStateArguments)
+    }
+
+    func testVideoUpgradeIsCancelledWhenCallEndsDuringCameraPermission() throws {
+        let (activity, handle) = try prepareVideoUpgrade()
+        application.applicationState = .active
+        cameraAuthorizationStatus = .notDetermined
+        XCTAssertTrue(sut.continueUserActivity(activity))
+
+        sut.reportCallEnded(
+            in: try XCTUnwrap(mockCallKitManagerDelegate.mockConversations[handle]),
+            atTime: nil,
+            reason: .remoteEnded
+        )
+        try respondToCameraPermission(granted: true)
+
+        XCTAssertNil(mockWireCallCenterV3.mockAVSWrapper.setVideoStateArguments)
+    }
+
+    func testVideoUpgradeDoesNotAffectReplacementCallAfterCameraPermission() throws {
+        let (activity, handle) = try prepareVideoUpgrade()
+        application.applicationState = .active
+        cameraAuthorizationStatus = .notDetermined
+        XCTAssertTrue(sut.continueUserActivity(activity))
+
+        sut.callRegister.unregisterCall(try XCTUnwrap(sut.callRegister.lookupCall(by: handle)))
+        let replacement = sut.callRegister.registerNewCall(with: handle)
+        callKitController.mockCallObserver
+            .mockCalls = [CallKitDelegateTestsMocking.mockConnectedCall(with: replacement.id)]
+        try respondToCameraPermission(granted: true)
+
+        XCTAssertNil(mockWireCallCenterV3.mockAVSWrapper.setVideoStateArguments)
+    }
+
+    func testVideoUpgradeRechecksSessionUnlockAfterCameraPermission() throws {
+        let (activity, _) = try prepareVideoUpgrade()
+        application.applicationState = .active
+        cameraAuthorizationStatus = .notDetermined
+        XCTAssertTrue(sut.continueUserActivity(activity))
+
+        mockCallKitManagerDelegate.isVideoUpgradeReady = false
+        try respondToCameraPermission(granted: true)
+        XCTAssertNil(mockWireCallCenterV3.mockAVSWrapper.setVideoStateArguments)
+
+        mockCallKitManagerDelegate.isVideoUpgradeReady = true
+        sut.applyPendingVideoUpgrade()
+        XCTAssertEqual(mockWireCallCenterV3.mockAVSWrapper.setVideoStateArguments?.videoState, .started)
+    }
+
+    func testNewVideoUpgradeResumesWhenEarlierCameraPermissionCompletes() throws {
+        let (firstActivity, firstHandle) = try prepareVideoUpgrade()
+        application.applicationState = .active
+        cameraAuthorizationStatus = .notDetermined
+        XCTAssertTrue(sut.continueUserActivity(firstActivity))
+
+        sut.reportCallEnded(
+            in: try XCTUnwrap(mockCallKitManagerDelegate.mockConversations[firstHandle]),
+            atTime: nil,
+            reason: .remoteEnded
+        )
+        let (nextActivity, nextHandle) = try prepareVideoUpgrade()
+        XCTAssertTrue(sut.continueUserActivity(nextActivity))
+        application.simulateApplicationDidBecomeActive()
+        XCTAssertEqual(cameraAccessRequestCount, 1)
+        XCTAssertNil(mockWireCallCenterV3.mockAVSWrapper.setVideoStateArguments)
+
+        try respondToCameraPermission(granted: true)
+
+        XCTAssertEqual(mockCallKitManagerDelegate.mockConversations[nextHandle]?.voiceChannel?.videoState, .started)
+        XCTAssertEqual(cameraAccessRequestCount, 1)
+    }
+
+    private func respondToCameraPermission(granted: Bool) throws {
+        cameraAuthorizationStatus = granted ? .authorized : .denied
+        let completion = try XCTUnwrap(cameraAccessCompletion)
+        cameraAccessCompletion = nil
+        completion(granted)
+        let processed = expectation(description: "Camera permission response processed")
+        DispatchQueue.main.async { processed.fulfill() }
+        wait(for: [processed], timeout: 0.5)
+    }
+
+    private func prepareVideoUpgrade() throws -> (NSUserActivity, WireSyncEngine.CallHandle) {
+        let conversation = conversation(type: .group)
+        let handle = try XCTUnwrap(conversation.callHandle)
+        let call = sut.callRegister.registerNewCall(with: handle)
+        callKitController.mockCallObserver.mockCalls = [CallKitDelegateTestsMocking.mockConnectedCall(with: call.id)]
+        mockCallKitManagerDelegate.mockConversations[handle] = conversation
+        mockWireCallCenterV3.setMockCallState(
+            .established,
+            conversationId: try XCTUnwrap(conversation.avsIdentifier),
+            callerId: ZMUser.selfUser(in: uiMOC).avsIdentifier,
+            isVideo: false
+        )
+
+        let person = INPerson(
+            personHandle: INPersonHandle(value: handle.encodedString, type: .unknown),
+            nameComponents: nil,
+            displayName: nil,
+            image: nil,
+            contactIdentifier: nil,
+            customIdentifier: nil
+        )
+        let intent = INStartVideoCallIntent(contacts: [person])
+        let activity = NSUserActivity(activityType: "INStartVideoCallIntent")
+        activity.setValue(INInteraction(intent: intent, response: nil), forKey: "interaction")
+        return (activity, handle)
     }
 
     func testThatItIgnoresUnknownActivity() {
@@ -1043,6 +1448,103 @@ class CallKitManagerTest: DatabaseTest {
         XCTAssertEqual(callKitProvider.timesReportOutgoingCallConnectedAtCalled, 0)
         XCTAssertEqual(callKitProvider.timesReportOutgoingCallStartedConnectingCalled, 0)
         XCTAssertEqual(callKitProvider.timesReportCallEndedAtCalled, 0)
+    }
+
+    func testEarlierEndDoesNotDismissPreemptiveIncomingCall() throws {
+        let conversation = conversation(type: .group)
+        let caller = otherUser(moc: uiMOC)
+        let handle = try XCTUnwrap(conversation.callHandle)
+        let startSecond: TimeInterval = 1_795_079_179
+        sut.reportIncomingCallPreemptively(
+            handle: handle,
+            callerName: "Caller",
+            hasVideo: false,
+            eventTimestamp: Date(timeIntervalSince1970: startSecond + 0.25)
+        )
+        let callID = try XCTUnwrap(sut.callRegister.lookupCall(by: handle)?.id)
+
+        sut.callCenterDidChange(
+            callState: .terminating(reason: .answeredElsewhere),
+            conversation: conversation,
+            caller: caller,
+            timestamp: Date(timeIntervalSince1970: 1_795_079_128),
+            previousCallState: nil,
+            callEndReason: nil
+        )
+
+        XCTAssertEqual(sut.callRegister.lookupCall(by: handle)?.id, callID)
+        XCTAssertEqual(callKitProvider.timesReportCallEndedAtCalled, 0)
+
+        sut.callCenterDidChange(
+            callState: .terminating(reason: .normal),
+            conversation: conversation,
+            caller: caller,
+            timestamp: Date(timeIntervalSince1970: startSecond),
+            previousCallState: nil,
+            callEndReason: nil
+        )
+
+        XCTAssertFalse(sut.callRegister.callExists(for: callID))
+        XCTAssertEqual(callKitProvider.timesReportCallEndedAtCalled, 1)
+    }
+
+    func testPreemptiveIncomingCallCanEndWithMissingEventTime() throws {
+        let conversation = conversation(type: .group)
+        let handle = try XCTUnwrap(conversation.callHandle)
+        let time = Date()
+        let eventTimes: [(incoming: Date?, end: Date?)] = [(nil, time), (time, nil)]
+
+        for times in eventTimes {
+            sut.reportIncomingCallPreemptively(
+                handle: handle,
+                callerName: "Caller",
+                hasVideo: false,
+                eventTimestamp: times.incoming
+            )
+            sut.reportCallEnded(in: conversation, atTime: times.end, reason: .remoteEnded)
+            XCTAssertNil(sut.callRegister.lookupCall(by: handle))
+        }
+
+        XCTAssertEqual(callKitProvider.timesReportCallEndedAtCalled, 2)
+    }
+
+    func testRereportedIncomingCallIgnoresEndsBeforeLatestRing() throws {
+        let conversation = conversation(type: .group)
+        let handle = try XCTUnwrap(conversation.callHandle)
+        let latestStartSecond: TimeInterval = 1_795_079_179
+        let earlierStart = Date(timeIntervalSince1970: latestStartSecond - 5)
+        let latestStart = Date(timeIntervalSince1970: latestStartSecond + 0.25)
+        sut.reportIncomingCallPreemptively(handle: handle, callerName: "Caller", hasVideo: false, eventTimestamp: nil)
+        let call = try XCTUnwrap(sut.callRegister.lookupCall(by: handle))
+
+        let rereportedTimestamps: [Date?] = [earlierStart, latestStart, earlierStart, nil]
+        for timestamp in rereportedTimestamps {
+            sut.reportIncomingCallPreemptively(
+                handle: handle,
+                callerName: "Caller",
+                hasVideo: false,
+                eventTimestamp: timestamp
+            )
+        }
+        XCTAssertEqual(callKitProvider.timesReportNewIncomingCallCalled, 5)
+
+        sut.reportCallEnded(
+            in: conversation,
+            atTime: Date(timeIntervalSince1970: latestStartSecond - 1),
+            reason: .remoteEnded
+        )
+
+        XCTAssertEqual(sut.callRegister.lookupCalls(by: handle).map(\.id), [call.id])
+        XCTAssertEqual(callKitProvider.timesReportCallEndedAtCalled, 0)
+
+        sut.reportCallEnded(
+            in: conversation,
+            atTime: Date(timeIntervalSince1970: latestStartSecond),
+            reason: .remoteEnded
+        )
+
+        XCTAssertFalse(sut.callRegister.callExists(for: call.id))
+        XCTAssertEqual(callKitProvider.timesReportCallEndedAtCalled, 1)
     }
 
     func testThatItReportCallEndedAt_v3_Terminating_normal() {

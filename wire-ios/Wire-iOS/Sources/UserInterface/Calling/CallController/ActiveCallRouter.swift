@@ -86,9 +86,8 @@ final class ActiveCallRouter<TopOverlayPresenter>
     private let callQualityController: CallQualityController
     private var transitioningDelegate: CallQualityAnimator
 
-    private var pendingMeetingInvitation: (conversationID: QualifiedID, link: URL)?
     private var isCallQualityShown = false
-    private var isCallTopOverlayShown = false
+    private var callTopOverlayConversation: ZMConversation?
     private(set) var scheduledPostCallAction: PostCallAction?
     private(set) weak var presentedDegradedAlert: UIAlertController?
     private weak var presentedActiveCallViewController: UIViewController?
@@ -118,27 +117,18 @@ final class ActiveCallRouter<TopOverlayPresenter>
 
     // MARK: - Public Implementation
 
-    private func takeMeetingInvitation(for conversationID: QualifiedID) -> URL? {
-        guard pendingMeetingInvitation?.conversationID == conversationID else { return nil }
-        defer { pendingMeetingInvitation = nil }
-        return pendingMeetingInvitation?.link
-    }
-
-    func prepareMeetingInvitation(conversationID: QualifiedID, link: URL?) {
-        pendingMeetingInvitation = link.map { (conversationID, $0) }
-    }
-
     func updateActiveCallPresentationState() {
         callController.updateActiveCallPresentationState()
     }
 
     func prepareForRootReplacement() {
-        pendingMeetingInvitation = nil
         // Do not rely on dismiss completion during root swap
         presentedActiveCallViewController?.dismiss(animated: false)
         isPresentingActiveCall = false
         isActiveCallShown = false
         presentedActiveCallViewController = nil
+        topOverlayPresenter.dismissTopOverlay(animated: false)
+        callTopOverlayConversation = nil
     }
 }
 
@@ -178,10 +168,7 @@ extension ActiveCallRouter: ActiveCallRouterProtocol {
         var activeCallViewController: UIViewController!
         let bottomSheetActiveCallViewController = CallingBottomSheetViewController(
             voiceChannel: voiceChannel,
-            userSession: userSession,
-            takeMeetingInvitation: { [weak self] conversationID in
-                self?.takeMeetingInvitation(for: conversationID)
-            }
+            userSession: userSession
         )
         bottomSheetActiveCallViewController.delegate = callController
         activeCallViewController = bottomSheetActiveCallViewController
@@ -199,21 +186,31 @@ extension ActiveCallRouter: ActiveCallRouterProtocol {
     }
 
     func dismissActiveCall(animated: Bool = true, completion: Completion? = nil) {
-        if let presented = presentedActiveCallViewController {
-            presented.dismiss(animated: animated) { [weak self] in
-                guard let self else { completion?(); return }
+        guard let presented = presentedActiveCallViewController else {
+            activeCallDidDismiss(nil, completion: completion)
+            return
+        }
 
-                presentedActiveCallViewController = nil
-                isActiveCallShown = false
-                isPresentingActiveCall = false
+        presented.dismiss(animated: animated) { [weak self] in
+            guard let self else { completion?(); return }
+            activeCallDidDismiss(presented, completion: completion)
+        }
+    }
 
-                if let action = scheduledPostCallAction {
-                    action { completion?() }
-                } else {
-                    completion?()
-                }
-                scheduledPostCallAction = nil
-            }
+    func activeCallDidDismiss(_ dismissed: UIViewController?, completion: Completion?) {
+        guard presentedActiveCallViewController === dismissed else {
+            completion?()
+            return
+        }
+
+        presentedActiveCallViewController = nil
+        isActiveCallShown = false
+        isPresentingActiveCall = false
+
+        let action = scheduledPostCallAction
+        scheduledPostCallAction = nil
+        if let action {
+            action { completion?() }
         } else {
             completion?()
         }
@@ -230,16 +227,20 @@ extension ActiveCallRouter: ActiveCallRouterProtocol {
     // MARK: - CallTopOverlay
 
     func showCallTopOverlay(for conversation: ZMConversation) {
-        guard !isCallTopOverlayShown else { return }
+        guard callTopOverlayConversation != conversation else { return }
+        hideCallTopOverlay()
+
         let callTopOverlayController = CallTopOverlayController(conversation: conversation, userSession: userSession)
         callTopOverlayController.delegate = self
+        callTopOverlayConversation = conversation
         topOverlayPresenter.presentTopOverlay(callTopOverlayController, animated: true)
-        isCallTopOverlayShown = true
     }
 
     func hideCallTopOverlay() {
-        topOverlayPresenter.dismissTopOverlay(animated: true)
-        isCallTopOverlayShown = false
+        guard callTopOverlayConversation != nil else { return }
+        callTopOverlayConversation = nil
+        // Detach the old banner before the next call can attach its banner.
+        topOverlayPresenter.dismissTopOverlay(animated: false)
     }
 
     // MARK: - Alerts
@@ -441,9 +442,7 @@ extension ActiveCallRouter: CallQualityRouterProtocol {
 // MARK: - CallTopOverlayControllerDelegate
 
 extension ActiveCallRouter: CallTopOverlayControllerDelegate {
-    func voiceChannelTopOverlayWantsToRestoreCall(voiceChannel: VoiceChannel?) {
-        guard let voiceChannel else { return }
-        isActiveCallShown = false
-        presentActiveCall(for: voiceChannel, animated: true)
+    func callTopOverlayWantsToRestoreCall() {
+        callController.restoreActiveCall()
     }
 }

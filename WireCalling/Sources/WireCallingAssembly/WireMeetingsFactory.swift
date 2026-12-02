@@ -32,21 +32,18 @@ public struct WireMeetingsFactory {
     private let supportsMeetingLinks: Bool
     private let isClipboardEnabled: Bool
     private let makeMemberAvatar: @MainActor (QualifiedID) -> AnyView?
-    private let onInstantMeetingCreated: @MainActor (MeetingCreationResult) -> Void
 
     @MainActor
     public init(
         selfUserID: UUID,
         supportsMeetingLinks: Bool = false,
         isClipboardEnabled: Bool = true,
-        makeMemberAvatar: @escaping @MainActor (QualifiedID) -> AnyView? = { _ in nil },
-        onInstantMeetingCreated: @escaping @MainActor (MeetingCreationResult) -> Void = { _ in }
+        makeMemberAvatar: @escaping @MainActor (QualifiedID) -> AnyView? = { _ in nil }
     ) {
         self.selfUserID = selfUserID
         self.supportsMeetingLinks = supportsMeetingLinks
         self.isClipboardEnabled = isClipboardEnabled
         self.makeMemberAvatar = makeMemberAvatar
-        self.onInstantMeetingCreated = onInstantMeetingCreated
     }
 
     @MainActor
@@ -72,13 +69,9 @@ public struct WireMeetingsFactory {
             currentDateProvider: currentDateProvider
         )
         let observeMeetingChangesUseCase = ObserveMeetingChangesUseCase(repository: meetingRepository)
-        let deleteMeetingUseCase = DeleteMeetingUseCase(
+        let deleteMeetingUseCase = makeDeleteMeetingUseCase(
             meetingRepository: meetingRepository,
-            conversationRepository: conversationRepository,
-            cancelReminders: { accountID, meetingID in
-                await MeetingReminderScheduler().cancelAll(accountID: accountID, meetingID: meetingID)
-            },
-            selfUserID: selfUserID
+            conversationRepository: conversationRepository
         )
         let observeAttendedMeetingsUseCase = ObserveAttendedMeetingsUseCase(repository: callRepository)
         let joinMeetingCallUseCase = JoinMeetingCallUseCase(repository: callRepository)
@@ -99,7 +92,6 @@ public struct WireMeetingsFactory {
             joinMeetingCallUseCase: joinMeetingCallUseCase,
             fetchMeetingLink: supportsMeetingLinks ? fetchMeetingLink : nil,
             refreshMeetingLink: supportsMeetingLinks ? refreshMeetingLink : nil,
-            onInstantMeetingCreated: onInstantMeetingCreated,
             makeFormViewModel: { mode, onSuccess in
                 MeetingFormViewModel(
                     mode: mode,
@@ -124,18 +116,6 @@ public struct WireMeetingsFactory {
                 .environment(\.supportsMeetingEmailInvitations, supportsMeetingLinks)
                 .environment(\.meetingMemberAvatarProvider, MeetingMemberAvatarProvider(makeMemberAvatar))
             )
-        )
-    }
-
-    @MainActor
-    public static func makeMeetingInvitationView(
-        link: URL,
-        isClipboardEnabled: Bool,
-        onClose: @escaping () -> Void
-    ) -> UIViewController {
-        UIHostingController(
-            rootView: MeetingCreationConfirmationView(link: link, isInstant: true, onClose: onClose)
-                .environment(\.isClipboardEnabled, isClipboardEnabled)
         )
     }
 
@@ -178,6 +158,26 @@ public struct WireMeetingsFactory {
             }
         #endif
         return updateUseCase
+    }
+
+    private func makeDeleteMeetingUseCase(
+        meetingRepository: any MeetingRepositoryProtocol,
+        conversationRepository: any MeetingConversationRepositoryProtocol
+    ) -> any DeleteMeetingUseCaseProtocol {
+        let deleteUseCase = DeleteMeetingUseCase(
+            meetingRepository: meetingRepository,
+            conversationRepository: conversationRepository,
+            cancelReminders: { accountID, meetingID in
+                await MeetingReminderScheduler().cancelAll(accountID: accountID, meetingID: meetingID)
+            },
+            selfUserID: selfUserID
+        )
+        #if DEBUG
+            if let failureID = UITestConfig.environment?.meetingsDeleteFailureID {
+                return MeetingsUITestDeleteUseCase(wrapping: deleteUseCase, failureID: failureID)
+            }
+        #endif
+        return deleteUseCase
     }
 
     private func makeFetchUpcomingMeetingsUseCase(
