@@ -181,19 +181,23 @@ class SharedDriveFilesPage: PageModel {
     }
 
     func verifyFileMovedToSharedDrive(fileName: String) -> Bool {
-        while !fileMetadataText.exists {
-            pullToRefresh()
+        for attempt in 0 ..< 3 {
+            if fileMetadataText.waitForExistence(timeout: 5) {
+                return fileMetadataText.label.contains(fileName)
+            }
+            if attempt < 2 {
+                pullToRefresh()
+            }
         }
-
-        return fileMetadataText.label.contains(fileName)
+        return false
     }
 
     private func pullToRefresh() {
-        let table = app.tables.firstMatch
-        XCTAssertTrue(table.waitForExistence(timeout: 3))
+        let list = app.collectionViews.firstMatch
+        XCTAssertTrue(list.waitForExistence(timeout: 3))
 
-        let start = table.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2))
-        let end = table.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
+        let start = list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2))
+        let end = list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
 
         start.press(forDuration: 0.1, thenDragTo: end)
     }
@@ -223,10 +227,7 @@ class SharedDriveFilesPage: PageModel {
     }
 
     func verifyFolderIsCreated(folderName: String) -> Bool {
-        app.staticTexts
-            .matching(identifier: folderName)
-            .element
-            .waitForExistence(timeout: 2)
+        fileRow(named: folderName).waitForExistence(timeout: 15)
     }
 
     // MARK: - Sort and filter
@@ -454,5 +455,23 @@ class SharedDriveFilesPage: PageModel {
 
     var searchTextField: XCUIElement {
         app.searchFields.firstMatch
+    }
+
+    var noSearchResults: XCUIElement {
+        app.staticTexts[Locators.WireDrive.FilesInfoPage.noFilesSearchTitle.rawValue]
+    }
+
+    @discardableResult
+    func searchFiles(named text: String) -> Self {
+        XCTAssertTrue(searchTextField.waitAndTap(), "File search field did not become hittable")
+        let clearButton = searchTextField.buttons.firstMatch
+        if clearButton.exists {
+            XCTAssertTrue(clearButton.waitAndTap(), "File search could not be cleared")
+            XCTAssertTrue(clearButton.waitForNonExistence(timeout: 3), "File search did not finish clearing")
+            XCTAssertTrue(searchTextField.waitAndTap(), "File search field did not regain focus")
+        }
+        searchTextField.typeText(text + "\n")
+        XCTAssertEqual(searchTextField.value as? String, text, "File search did not retain the entered query")
+        return self
     }
 }
