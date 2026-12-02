@@ -38,6 +38,7 @@ struct ShareDebugBannerView: View {
                         message
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
                 }
                 Image(systemName: "chevron.right")
                     .font(for: .h3)

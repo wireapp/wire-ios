@@ -90,6 +90,8 @@ final class SettingsViewControllerBuilder: MainSettingsUIBuilderProtocol, MainSe
             presenter.present(from: UIApplication.shared.topmostViewController(onlyFullScreen: false))
         })
         bannerVC.view.backgroundColor = .clear
+        // Keep the hosting view's intrinsic size in sync with the SwiftUI content, e.g. when Dynamic Type changes.
+        bannerVC.sizingOptions = .intrinsicContentSize
         return bannerVC
     }
 
