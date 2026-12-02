@@ -21,9 +21,9 @@ import WireDesign
 
 struct MeetingsEmptyStateView: View {
     let title: String
-    let subtitle: String
+    let subtitle: String?
 
-    init(title: String, subtitle: String) {
+    init(title: String, subtitle: String?) {
         self.title = title
         self.subtitle = subtitle
     }
@@ -35,10 +35,12 @@ struct MeetingsEmptyStateView: View {
                 .foregroundColor(ColorTheme.Backgrounds.onSurfaceVariant.color)
                 .multilineTextAlignment(.center)
 
-            Text(subtitle)
-                .font(for: .body1)
-                .foregroundColor(ColorTheme.Backgrounds.onSurfaceVariant.color)
-                .multilineTextAlignment(.center)
+            if let subtitle {
+                Text(subtitle)
+                    .font(for: .body1)
+                    .foregroundColor(ColorTheme.Backgrounds.onSurfaceVariant.color)
+                    .multilineTextAlignment(.center)
+            }
         }
         .padding(.horizontal, 40)
         .frame(maxWidth: .infinity, maxHeight: .infinity)

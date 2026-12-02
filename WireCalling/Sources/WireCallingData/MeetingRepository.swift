@@ -252,14 +252,16 @@ public final class MeetingRepository: MeetingRepositoryProtocol {
     // MARK: - Private
 
     /// Refreshes the local store with the latest snapshot of meetings from the backend.
-    /// When the backend is unreachable, previously stored meetings are kept and served;
-    /// the error is only rethrown if there are no stored meetings to fall back to.
+    /// Older API versions have no Meetings endpoint. For other errors, use stored meetings
+    /// if available.
     private func refreshStoredMeetings() async throws {
         do {
             let meetings = try await meetingsAPI.listMeetings().map { $0.toDomainMeeting() }
             await localStore.replaceAllMeetings(with: meetings)
             await resolveConversations(for: meetings)
             await onMeetingsRefreshed?(meetings)
+        } catch MeetingsAPIError.unsupportedEndpointForAPIVersion {
+            return
         } catch {
             guard await !localStore.storedMeetings().isEmpty else { throw error }
         }

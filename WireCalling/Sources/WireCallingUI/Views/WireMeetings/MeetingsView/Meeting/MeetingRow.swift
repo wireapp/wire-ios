@@ -36,11 +36,13 @@ struct MeetingRow: View {
     var isAttending: Bool = false
     var isLive: Bool = false
     var hasEnded: Bool = false
+    var isToday: Bool = false
     let onEdit: () -> Void
     let onDelete: () -> Void
     var onJoin: () -> Void = {}
     var onMeetingLink: (() -> Void)?
 
+    @Environment(\.canManageMeetings) private var canManageMeetings
     @Environment(\.wireAccentColor) private var wireAccentColor
     @Environment(\.supportsMeetingEmailInvitations) private var supportsMeetingEmailInvitations
 
@@ -78,64 +80,9 @@ struct MeetingRow: View {
 
                     Spacer()
 
-                    Menu {
-                        Button {
-                            onJoin()
-                        } label: {
-                            Label {
-                                Text(Strings.Actions.joinNow)
-                            } icon: {
-                                Image(.videoCall)
-                                    .renderingMode(.template)
-                            }
-                        }
-                        .disabled(meeting.conversation == nil)
-
-                        if isOrganizer {
-                            if !hasEnded {
-                                Button {
-                                    onEdit()
-                                } label: {
-                                    Label(Strings.Actions.edit, systemImage: "pencil")
-                                }
-                                .disabled(meeting.conversation == nil)
-                            }
-
-                            if let onMeetingLink {
-                                Button(action: onMeetingLink) {
-                                    Label(L10n.Localizable.WireMeetings.Link.title, systemImage: "link")
-                                }
-                                .accessibilityIdentifier(Locators.WireMeetings.MeetingRow.meetingLink)
-                            }
-
-                            Button(role: .destructive) {
-                                onDelete()
-                            } label: {
-                                Label(Strings.Actions.delete, systemImage: "trash")
-                            }
-                            .tint(ColorTheme.Base.error.color)
-                        } else {
-                            Button(role: .destructive) {
-                                onDelete()
-                            } label: {
-                                Label(Strings.Actions.deleteForMe, systemImage: "trash")
-                            }
-                            .tint(ColorTheme.Base.error.color)
-                            .disabled(meeting.conversation == nil)
-                            .accessibilityIdentifier(Locators.WireMeetings.MeetingRow.deleteForMeButton)
-                        }
-                    } label: {
-                        Image(systemName: "ellipsis")
-                            .rotationEffect(.degrees(90))
-                            .foregroundStyle(ColorTheme.Buttons.Secondary.onEnabled.color)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 20)
-                            .contentShape(Rectangle())
+                    if canManageMeetings || (isToday && meeting.conversation != nil) {
+                        actionsMenu
                     }
-                    .tint(ColorTheme.Backgrounds.onSurface.color)
-                    .menuOrder(.fixed)
-                    .accessibilityIdentifier(Locators.WireMeetings.MeetingRow.menu)
-                    .padding(.vertical, -12)
                 }
 
                 HStack(spacing: 8) {
@@ -207,6 +154,73 @@ struct MeetingRow: View {
                 start: occurrence.start
             )
         )
+    }
+
+    private var actionsMenu: some View {
+        Menu {
+            Button {
+                onJoin()
+            } label: {
+                Label {
+                    Text(Strings.Actions.joinNow)
+                } icon: {
+                    Image(.videoCall)
+                        .renderingMode(.template)
+                }
+            }
+            .disabled(meeting.conversation == nil)
+
+            if canManageMeetings {
+                managementActions
+            }
+        } label: {
+            Image(systemName: "ellipsis")
+                .rotationEffect(.degrees(90))
+                .foregroundStyle(ColorTheme.Buttons.Secondary.onEnabled.color)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 20)
+                .contentShape(Rectangle())
+        }
+        .tint(ColorTheme.Backgrounds.onSurface.color)
+        .menuOrder(.fixed)
+        .accessibilityIdentifier(Locators.WireMeetings.MeetingRow.menu)
+        .padding(.vertical, -12)
+    }
+
+    @ViewBuilder private var managementActions: some View {
+        if isOrganizer {
+            if !hasEnded {
+                Button {
+                    onEdit()
+                } label: {
+                    Label(Strings.Actions.edit, systemImage: "pencil")
+                }
+                .disabled(meeting.conversation == nil)
+            }
+
+            if let onMeetingLink {
+                Button(action: onMeetingLink) {
+                    Label(L10n.Localizable.WireMeetings.Link.title, systemImage: "link")
+                }
+                .accessibilityIdentifier(Locators.WireMeetings.MeetingRow.meetingLink)
+            }
+
+            Button(role: .destructive) {
+                onDelete()
+            } label: {
+                Label(Strings.Actions.delete, systemImage: "trash")
+            }
+            .tint(ColorTheme.Base.error.color)
+        } else {
+            Button(role: .destructive) {
+                onDelete()
+            } label: {
+                Label(Strings.Actions.deleteForMe, systemImage: "trash")
+            }
+            .tint(ColorTheme.Base.error.color)
+            .disabled(meeting.conversation == nil)
+            .accessibilityIdentifier(Locators.WireMeetings.MeetingRow.deleteForMeButton)
+        }
     }
 
     private func emailInviteeLabel(_ text: String) -> some View {

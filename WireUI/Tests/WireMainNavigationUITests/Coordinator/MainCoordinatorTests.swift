@@ -16,6 +16,7 @@
 // along with this program. If not, see http://www.gnu.org/licenses/.
 //
 
+import UIKit
 import XCTest
 
 @testable import WireMainNavigationUI
@@ -90,6 +91,29 @@ final class MainCoordinatorTests: XCTestCase {
         // Then
         XCTAssertNil(splitViewController.conversationListUI)
         XCTAssertNotNil(tabBarController.conversationListUI)
+    }
+
+    @MainActor
+    func testResizingKeepsMeetingsSelected() async {
+        let meetingsUI = UIViewController()
+        tabBarController.meetingsUI = meetingsUI
+
+        await sut.showMeetings()
+
+        XCTAssertTrue(splitViewController.meetingsUI === meetingsUI)
+        XCTAssertEqual(sidebar.selectedMenuItem, .meetings)
+
+        sut.splitViewControllerDidCollapse(splitViewController)
+
+        XCTAssertTrue(tabBarController.meetingsUI === meetingsUI)
+        XCTAssertNil(splitViewController.meetingsUI)
+        XCTAssertEqual(tabBarController.selectedContent, .meetings)
+
+        sut.splitViewControllerDidExpand(splitViewController)
+
+        XCTAssertTrue(splitViewController.meetingsUI === meetingsUI)
+        XCTAssertNil(tabBarController.meetingsUI)
+        XCTAssertEqual(sidebar.selectedMenuItem, .meetings)
     }
 
     @MainActor
