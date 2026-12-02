@@ -30,7 +30,9 @@ import WireLogging
 /// to develop in favor of this one.
 ///
 /// It waits on the continuous clock, which keeps running while the device sleeps, unlike `ZMMessageTimer`.
-final class PendingUploadDeadlineTimer: NSObject, ZMContextChangeTracker {
+///
+/// `@unchecked Sendable` because its mutable state is only accessed on the context's queue.
+final class PendingUploadDeadlineTimer: NSObject, ZMContextChangeTracker, @unchecked Sendable {
 
     private let context: NSManagedObjectContext
     private weak var applicationStatus: ApplicationStatus?
