@@ -94,6 +94,11 @@ final class ProfileFooterView: ConversationDetailFooterView {
     private func updateStartConversationButton() {
         leftButton.isEnabled = !(isUserNonContactable && leftAction == .startOneToOne)
         leftButton.alpha = leftButton.isEnabled ? 1 : 0.4
+        if leftButton.isEnabled {
+            leftButton.accessibilityTraits.remove(.notEnabled)
+        } else {
+            leftButton.accessibilityTraits.insert(.notEnabled)
+        }
     }
 
     // MARK: - Events
