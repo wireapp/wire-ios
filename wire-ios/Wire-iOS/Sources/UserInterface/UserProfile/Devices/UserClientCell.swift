@@ -92,8 +92,9 @@ final class UserClientCell: SeparatorCollectionViewCell {
         nameLabel.accessibilityIdentifier = "device name"
         proteusIdLabel.accessibilityIdentifier = "device proteus ID"
         mlsThumbprintLabel.accessibilityIdentifier = "device mls thumbprint"
-        mlsThumbprintLabel.numberOfLines = 1
-        proteusIdLabel.numberOfLines = 1
+        nameLabel.numberOfLines = 0
+        mlsThumbprintLabel.numberOfLines = 0
+        proteusIdLabel.numberOfLines = 0
         backgroundColor = SemanticColors.View.backgroundUserCell
         addBorder(for: .bottom)
         accessoryIconView.translatesAutoresizingMaskIntoConstraints = false
