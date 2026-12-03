@@ -3,18 +3,6 @@
   "strings" : {
     "tabBar.archived.title" : {
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "حفظ في الأرشيف"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Arkiv"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -33,18 +21,6 @@
             "value" : "Archivar"
           }
         },
-        "et" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Arhiveeri"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Arkistoi"
-          }
-        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -55,30 +31,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Archivia"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "アーカイブ"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Archyvuoti"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Archiveren"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Archiwum"
           }
         },
         "pt-BR" : {
@@ -93,52 +45,16 @@
             "value" : "Архивировать"
           }
         },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Arhiviraj"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Arşivle"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Архівувати"
-          }
-        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "归档"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "封存"
           }
         }
       }
     },
     "tabBar.conversations.title" : {
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "المحادثات"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Conversations"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -157,18 +73,6 @@
             "value" : "Conversaciones"
           }
         },
-        "et" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vestlused"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Keskustelut"
-          }
-        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -179,30 +83,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Conversazioni"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "会話"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Susirašinėjimai"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gesprekken"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Konwersacje"
           }
         },
         "pt-BR" : {
@@ -217,34 +97,10 @@
             "value" : "Беседы"
           }
         },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pogovori"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Konuşmalar"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Розмови"
-          }
-        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "会话"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "對話"
           }
         }
       }
@@ -252,18 +108,6 @@
     "tabBar.files.title" : {
       "extractionState" : "manual",
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Drive"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Drive"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -282,18 +126,6 @@
             "value" : "Drive"
           }
         },
-        "et" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Drive"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Drive"
-          }
-        },
         "fr" : {
           "stringUnit" : {
             "state" : "new",
@@ -301,30 +133,6 @@
           }
         },
         "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Drive"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Drive"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Drive"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Drive"
-          }
-        },
-        "pl" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "Drive"
@@ -342,31 +150,7 @@
             "value" : "Диск"
           }
         },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Drive"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Drive"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Drive"
-          }
-        },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Drive"
-          }
-        },
-        "zh-Hant" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "Drive"
@@ -377,18 +161,6 @@
     "tabBar.meetings.title" : {
       "extractionState" : "manual",
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Meetings"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Meetings"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -407,18 +179,6 @@
             "value" : "Reuniones"
           }
         },
-        "et" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Meetings"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Meetings"
-          }
-        },
         "fr" : {
           "stringUnit" : {
             "state" : "new",
@@ -426,30 +186,6 @@
           }
         },
         "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Meetings"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Meetings"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Meetings"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Meetings"
-          }
-        },
-        "pl" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "Meetings"
@@ -467,31 +203,7 @@
             "value" : "Встречи"
           }
         },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Meetings"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Meetings"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Meetings"
-          }
-        },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Meetings"
-          }
-        },
-        "zh-Hant" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "Meetings"
@@ -501,18 +213,6 @@
     },
     "tabBar.settings.title" : {
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "الإعدادات"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Indstillinger"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -531,18 +231,6 @@
             "value" : "Ajustes"
           }
         },
-        "et" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Seaded"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Asetukset"
-          }
-        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -553,30 +241,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Impostazioni"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "設定"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nustatymai"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Instellingen"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ustawienia"
           }
         },
         "pt-BR" : {
@@ -591,34 +255,10 @@
             "value" : "Настройки"
           }
         },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nastavitve"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ayarlar"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Налаштування"
-          }
-        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "设置"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "設定"
           }
         }
       }
