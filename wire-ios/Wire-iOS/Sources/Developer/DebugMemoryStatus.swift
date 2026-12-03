@@ -18,29 +18,29 @@
 
 #if DEBUG
 
-import Foundation
+    import Foundation
 
-/// Tracks whether the user session is still in memory, so UI tests can detect leaks after logout.
-/// Only active with the `-EnableMemoryTracking` launch argument. Status is shown in Developer Tools.
-final class DebugMemoryStatus {
+    /// Tracks whether the user session is still in memory, so UI tests can detect leaks after logout.
+    /// Only active with the `-EnableMemoryTracking` launch argument. Status is shown in Developer Tools.
+    final class DebugMemoryStatus {
 
-    static let shared = DebugMemoryStatus()
+        static let shared = DebugMemoryStatus()
 
-    static var isEnabled: Bool {
-        ProcessInfo.processInfo.arguments.contains("-EnableMemoryTracking")
+        static var isEnabled: Bool {
+            ProcessInfo.processInfo.arguments.contains("-EnableMemoryTracking")
+        }
+
+        private weak var trackedUserSession: AnyObject?
+
+        func trackUserSession(_ session: AnyObject) {
+            guard Self.isEnabled else { return }
+            trackedUserSession = session
+        }
+
+        var userSessionStatus: String {
+            trackedUserSession == nil ? "deallocated" : "retained"
+        }
+
     }
-
-    private weak var trackedUserSession: AnyObject?
-
-    func trackUserSession(_ session: AnyObject) {
-        guard Self.isEnabled else { return }
-        trackedUserSession = session
-    }
-
-    var userSessionStatus: String {
-        trackedUserSession == nil ? "deallocated" : "retained"
-    }
-
-}
 
 #endif

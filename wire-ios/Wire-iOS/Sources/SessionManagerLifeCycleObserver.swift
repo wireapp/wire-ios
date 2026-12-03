@@ -58,7 +58,7 @@ extension SessionManagerLifeCycleObserver: SessionManagerCreatedSessionObserver,
     func sessionManagerCreated(userSession: ZMUserSession) {
         setSoundEventListener(for: userSession)
         #if DEBUG
-        DebugMemoryStatus.shared.trackUserSession(userSession)
+            DebugMemoryStatus.shared.trackUserSession(userSession)
         #endif
     }
 
