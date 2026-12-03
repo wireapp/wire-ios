@@ -88,6 +88,50 @@ public extension GenericMessage {
     }
 }
 
+// MARK: - Client creation time
+
+public extension GenericMessage {
+
+    /// The time at which the sender's client created the message (`client_created_at_millis`).
+    ///
+    /// The sender claims this value and nobody can verify it. Use it only to tell users that a message was
+    /// written earlier than it was sent, never for ordering, unread state or expiry.
+    var clientCreatedAt: Date? {
+        guard hasClientCreatedAtMillis else { return nil }
+        return Date(timeIntervalSince1970: TimeInterval(clientCreatedAtMillis) / 1000)
+    }
+
+    /// Sets `client_created_at_millis` to the given date.
+    ///
+    /// The initializers don't set it, so that only messages the user writes get a creation time. Set it to `.now`
+    /// where such a message is created.
+    mutating func setClientCreatedAt(_ date: Date) {
+        clientCreatedAtMillis = Int64(date.timeIntervalSince1970 * 1000)
+    }
+
+    /// Takes over the creation time of `message`, or clears it if `message` has none.
+    ///
+    /// Use it when a message is rebuilt from another one, so the rebuilt message doesn't get the time of the
+    /// rebuild.
+    mutating func copyClientCreatedAt(from message: GenericMessage) {
+        if message.hasClientCreatedAtMillis {
+            clientCreatedAtMillis = message.clientCreatedAtMillis
+        } else {
+            clearClientCreatedAtMillis()
+        }
+    }
+
+    /// Keeps the creation time of an earlier version of the same message.
+    ///
+    /// Messages are rebuilt, for example to add a link preview, and the rebuilt message has no creation time. The
+    /// value must stay the same, so if `existing` has the same message ID, this message takes over its creation
+    /// time, or none if `existing` has none, e.g. because an older client sent it.
+    mutating func keepClientCreatedAt(of existing: GenericMessage?) {
+        guard let existing, existing.messageID == messageID else { return }
+        copyClientCreatedAt(from: existing)
+    }
+}
+
 public extension GenericMessage {
     var hasUnsupportedContent: Bool {
         switch content {

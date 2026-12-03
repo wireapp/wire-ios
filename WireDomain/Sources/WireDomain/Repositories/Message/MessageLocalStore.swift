@@ -1115,7 +1115,7 @@ public final class MessageLocalStore: MessageLocalStoreProtocol {
             senderID == clientMessage.sender?.remoteIdentifier
         else { return false }
 
-        let genericMessage: GenericMessage
+        var genericMessage: GenericMessage
         switch messageEditContent {
 
         case let .text(newText):
@@ -1137,6 +1137,12 @@ public final class MessageLocalStore: MessageLocalStoreProtocol {
                 content: multipart,
                 nonce: messageNonce
             )
+        }
+
+        // The message keeps the server timestamp of the original message, so it also keeps when the original
+        // message was written.
+        if let originalMessage = clientMessage.underlyingMessage {
+            genericMessage.copyClientCreatedAt(from: originalMessage)
         }
 
         do {

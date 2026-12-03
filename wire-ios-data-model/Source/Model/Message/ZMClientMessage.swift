@@ -138,11 +138,13 @@ public class ZMClientMessage: ZMOTRMessage {
     public override func resend() {
         if let genericMessage = underlyingMessage,
            case .edited? = genericMessage.content {
-            // Re-apply the edit since we've restored the orignal nonce when the message expired
+            // Re-apply the edit since we've restored the original nonce when the message expired.
+            // The re-applied edit gets a new nonce, but it's still the same edit, so it keeps its creation time.
             editText(
                 textMessageData?.messageText ?? "",
                 mentions: textMessageData?.mentions ?? [],
-                fetchLinkPreview: true
+                fetchLinkPreview: true,
+                keepingClientCreatedAtOf: genericMessage
             )
         }
         if canStayPendingWhileOffline {
