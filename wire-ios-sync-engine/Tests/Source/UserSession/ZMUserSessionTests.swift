@@ -22,6 +22,7 @@ import WireDataModelSupport
 import WireTesting
 import WireTestingPackage
 
+@testable import WireDomain
 @testable import WireSyncEngine
 @testable import WireSyncEngineSupport
 
