@@ -126,6 +126,7 @@ public struct ImportBackupUseCase: ImportBackupUseCaseProtocol {
                     // messages
                     var totalSuccessCount = 0
                     var totalFailureCount = 0
+                    try await backupLocalStore.deleteMessagesHiddenByClearedTimestamp()
                     let storedMessageIDs = try await backupLocalStore.fetchAllMessageIDs()
                     while messagesPager.hasMorePages() {
                         logger.info("Importing messages page \(current)/\(total)", attributes: .safePublic)
