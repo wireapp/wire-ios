@@ -34,4 +34,131 @@ class GenericMessageHelperTests: XCTestCase {
         XCTAssertEqual(sut.trackingIdentifier.identifier, id.transportString())
     }
 
+    // MARK: - Client creation time
+
+    func testThatANewMessageHasNoClientCreationTime() {
+        // When
+        let sut = GenericMessage(content: Text(content: "Hello"), nonce: UUID.create())
+
+        // Then
+        XCTAssertFalse(sut.hasClientCreatedAtMillis)
+        XCTAssertNil(sut.clientCreatedAt)
+    }
+
+    func testThatANewEphemeralMessageHasNoClientCreationTime() {
+        // When
+        let sut = GenericMessage(
+            content: Text(content: "Hello"),
+            nonce: UUID.create(),
+            expiresAfterTimeInterval: 10
+        )
+
+        // Then
+        XCTAssertFalse(sut.hasClientCreatedAtMillis)
+    }
+
+    func testThatANewClientActionHasNoClientCreationTime() {
+        // When
+        let sut = GenericMessage(clientAction: .resetSession, nonce: UUID.create())
+
+        // Then
+        XCTAssertFalse(sut.hasClientCreatedAtMillis)
+    }
+
+    func testThatSettingTheClientCreationTimeStoresMilliseconds() {
+        // Given
+        var sut = GenericMessage(content: Text(content: "Hello"), nonce: UUID.create())
+
+        // When
+        sut.setClientCreatedAt(Date(timeIntervalSince1970: 1_700_000_000.123))
+
+        // Then
+        XCTAssertEqual(sut.clientCreatedAtMillis, 1_700_000_000_123)
+    }
+
+    func testThatItKeepsTheClientCreationTimeOfTheSameMessage() {
+        // Given
+        let nonce = UUID.create()
+        var existing = GenericMessage(content: Text(content: "Hello"), nonce: nonce)
+        existing.setClientCreatedAt(Date(timeIntervalSince1970: 2000))
+        var sut = GenericMessage(content: Text(content: "Hello, with link preview"), nonce: nonce)
+        sut.setClientCreatedAt(Date(timeIntervalSince1970: 1000))
+
+        // When
+        sut.keepClientCreatedAt(of: existing)
+
+        // Then
+        XCTAssertEqual(sut.clientCreatedAtMillis, 2_000_000)
+    }
+
+    func testThatItDoesNotTakeTheClientCreationTimeOfADifferentMessage() {
+        // Given
+        var existing = GenericMessage(content: Text(content: "Hello"), nonce: UUID.create())
+        existing.setClientCreatedAt(Date(timeIntervalSince1970: 1000))
+        var sut = GenericMessage(content: Text(content: "Hello"), nonce: UUID.create())
+        sut.setClientCreatedAt(Date(timeIntervalSince1970: 2000))
+
+        // When
+        sut.keepClientCreatedAt(of: existing)
+
+        // Then
+        XCTAssertEqual(sut.clientCreatedAtMillis, 2_000_000)
+    }
+
+    func testThatItClearsTheClientCreationTimeIfTheSameMessageHadNone() {
+        // Given
+        let nonce = UUID.create()
+        let existing = GenericMessage(content: Text(content: "Hello"), nonce: nonce)
+        var sut = GenericMessage(content: Text(content: "Hello"), nonce: nonce)
+        sut.setClientCreatedAt(Date(timeIntervalSince1970: 2000))
+
+        // When
+        sut.keepClientCreatedAt(of: existing)
+
+        // Then
+        XCTAssertFalse(sut.hasClientCreatedAtMillis)
+    }
+
+    func testThatCopyingTheClientCreationTimeTakesOverTheTime() {
+        // Given
+        var original = GenericMessage(content: Text(content: "Hello"), nonce: UUID.create())
+        original.setClientCreatedAt(Date(timeIntervalSince1970: 1000))
+        var sut = GenericMessage(content: Text(content: "Hello"), nonce: UUID.create())
+
+        // When
+        sut.copyClientCreatedAt(from: original)
+
+        // Then
+        XCTAssertEqual(sut.clientCreatedAtMillis, 1_000_000)
+    }
+
+    func testThatCopyingTheClientCreationTimeClearsItIfTheOriginalHasNone() {
+        // Given
+        let original = GenericMessage(content: Text(content: "Hello"), nonce: UUID.create())
+        var sut = GenericMessage(content: Text(content: "Hello"), nonce: UUID.create())
+        sut.setClientCreatedAt(Date(timeIntervalSince1970: 2000))
+
+        // When
+        sut.copyClientCreatedAt(from: original)
+
+        // Then
+        XCTAssertFalse(sut.hasClientCreatedAtMillis)
+    }
+
+    func testThatAnObfuscatedMessageKeepsTheClientCreationTime() throws {
+        // Given
+        var sut = GenericMessage(
+            content: Text(content: "Hello"),
+            nonce: UUID.create(),
+            expiresAfterTimeInterval: 10
+        )
+        sut.setClientCreatedAt(Date(timeIntervalSince1970: 1000))
+
+        // When
+        let obfuscated = try XCTUnwrap(sut.obfuscatedMessage())
+
+        // Then
+        XCTAssertEqual(obfuscated.clientCreatedAtMillis, 1_000_000)
+    }
+
 }
