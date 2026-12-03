@@ -6,7 +6,7 @@ on:
         type: string
       mac_runner:
         type: string
-        default: cirrus
+        default: in-house
       is_cloud_build:
         type: boolean
         default: true
@@ -106,11 +106,22 @@ jobs:
     needs: changelog
     runs-on: >-
       ${{
-        inputs.mac_runner == 'in-house' && fromJSON('["self-hosted", "in-house", "delivery"]') ||
         inputs.mac_runner == 'github' && 'macos-26' ||
-        'ghcr.io/cirruslabs/macos-runner:tahoe'
+        fromJSON('["self-hosted", "in-house", "delivery"]')
       }}
     env:
+<<<<<<< HEAD
+=======
+      IN_HOUSE_RUNNER: ${{ inputs.mac_runner != 'github' }}
+      KEYCHAIN_PASSWORD: ${{ secrets.KEYCHAIN_PASSWORD }}
+      MATCH_KEYCHAIN_PASSWORD: ${{ secrets.KEYCHAIN_PASSWORD }}
+      APPSTORE_API_KEY_BASE64: ${{ secrets.APPSTORE_API_KEY_BASE64 }}
+      MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
+      WIRE_INTERNAL_GITHUB_USER: ${{ secrets.WIRE_INTERNAL_GITHUB_USER }}
+      WIRE_INTERNAL_GITHUB_TOKEN: ${{ secrets.WIRE_INTERNAL_GITHUB_TOKEN }}
+      APPCENTER_API_TOKEN: ${{ secrets.APPCENTER_API_TOKEN }}
+      APPCENTER_OWNER_NAME: "Wire"
+>>>>>>> b07ead36c2 (chore: remove Cirrus workflow runners - WPB-30616 (#5632))
       S3_BUCKET: "z-lohika"
       REPO_ROOT: ${{ github.workspace }}
       PACKAGES_DIR: ${{ github.workspace }}/DerivedData/CachedSwiftPackages
@@ -148,8 +159,16 @@ jobs:
         if: steps.cache-carthage.outputs.cache-hit != 'true'
         run: ./scripts/carthage.sh bootstrap --platform ios --use-xcframeworks
 
+<<<<<<< HEAD
       - name: Cache Swift Packages
         uses: ./.github/actions/cache-swift-packages
+=======
+         # Restore Swift Package Dependencies Cache
+      - name: Restore Swift Package Dependencies Cache
+        if: ${{ inputs.mac_runner == 'github' }}
+        id: cache-swift-packages
+        uses: actions/cache@6f8efc29b200d32929f49075959781ed54ec270c # v3.5.0
+>>>>>>> b07ead36c2 (chore: remove Cirrus workflow runners - WPB-30616 (#5632))
         with:
           cache_enabled: ${{ inputs.mac_runner != 'in-house' }}
 
@@ -159,7 +178,7 @@ jobs:
           bundler-cache: true
           
       - name: Install ImageMagick
-        if: ${{ inputs.mac_runner != 'in-house' }}
+        if: ${{ inputs.mac_runner == 'github' }}
         uses: gerlero/brew-install@5e2f576b2a0ede9d50a5b08c0099c70fdda0b0b9 # v1.1.2
         with:
           packages: imagemagick ghostscript freetype
