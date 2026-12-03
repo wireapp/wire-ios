@@ -111,7 +111,7 @@ final class ProteusSessionRepairSchedulerTests: XCTestCase {
         let errors: [ProteusService.DecryptionError] = [
             .failedToDecryptData(.Other(errorCode: 202)),
             .failedToDecryptData(.Other(errorCode: 212)),
-            .failedToDecryptData(.Other(errorCode: 406)),
+            .failedToDecryptData(.Other(errorCode: 406))
         ]
 
         for error in errors {
