@@ -3,6 +3,12 @@
   "strings" : {
     "tabBar.archived.description" : {
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "حفظ في الأرشيف"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",

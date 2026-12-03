@@ -91,10 +91,9 @@ jobs:
     name: Run tests
     runs-on: >-
       ${{
-        inputs.mac_runner == 'in-house' && inputs.run_critical_flows && fromJSON('["self-hosted", "in-house", "ui-tests"]') ||
-        inputs.mac_runner == 'in-house' && fromJSON('["self-hosted", "in-house", "tests"]') ||
         inputs.mac_runner == 'github' && 'macos-26' ||
-        'ghcr.io/cirruslabs/macos-runner:tahoe'
+        inputs.run_critical_flows && fromJSON('["self-hosted", "in-house", "ui-tests"]') ||
+        fromJSON('["self-hosted", "in-house", "tests"]')
       }}
     # GitHub-hosted jobs use the default six-hour limit; other runners keep the configured timeout.
     timeout-minutes: ${{ inputs.mac_runner == 'github' && 360 || inputs.timeout_minutes }}
@@ -200,7 +199,7 @@ jobs:
       - name: Cache Swift Packages
         uses: ./.github/actions/cache-swift-packages
         with:
-          cache_enabled: ${{ inputs.mac_runner != 'in-house' }}
+          cache_enabled: ${{ inputs.mac_runner == 'github' }}
 
       - name: Setup Ruby
         uses: ruby/setup-ruby@afeafc3d1ab54a631816aba4c914a0081c12ff2f # v1.310.0
