@@ -26,25 +26,11 @@ struct ShareDebugBannerView: View {
 
     var body: some View {
         Button { onTap() } label: {
-            HStack(alignment: .center) {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Image(systemName: "exclamationmark.bubble")
-                        .font(for: .body3)
-                        .accessibilityHidden(true)
-                        .foregroundColor(ColorTheme.Backgrounds.onBackground.color)
-
-                    VStack(alignment: .leading, spacing: 4) {
-                        title
-                        message
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .fixedSize(horizontal: false, vertical: true)
-                }
-                Image(systemName: "chevron.right")
-                    .font(for: .h3)
-                    .accessibilityLabel(Text(L10n.Accessibility.Settings.ShareDebugInfoBanner.arrow))
+            // The hosting container may cap the banner's height (e.g. at large font sizes), scroll the content then.
+            ViewThatFits(in: .vertical) {
+                content
+                ScrollView { content }
             }
-            .padding(12)
             .background(
                 RoundedRectangle(cornerRadius: 8, style: .continuous)
                     .fill(ColorTheme.Backgrounds.surface.color)
@@ -57,6 +43,27 @@ struct ShareDebugBannerView: View {
         .buttonStyle(.plain)
         .accessibilityLabel(L10n.Localizable.Self.Settings.ShareDebugReport.Banner.title)
         .accessibilityIdentifier(Locators.SettingsPage.shareDebugBanner.rawValue)
+    }
+
+    @ViewBuilder var content: some View {
+        HStack(alignment: .center) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Image(systemName: "exclamationmark.bubble")
+                    .font(for: .body3)
+                    .accessibilityHidden(true)
+                    .foregroundColor(ColorTheme.Backgrounds.onBackground.color)
+
+                VStack(alignment: .leading, spacing: 4) {
+                    title
+                    message
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            Image(systemName: "chevron.right")
+                .font(for: .h3)
+                .accessibilityLabel(Text(L10n.Accessibility.Settings.ShareDebugInfoBanner.arrow))
+        }
+        .padding(12)
     }
 
     @ViewBuilder var title: some View {
