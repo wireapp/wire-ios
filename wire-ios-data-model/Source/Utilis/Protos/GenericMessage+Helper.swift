@@ -63,7 +63,6 @@ public extension GenericMessage {
     ) {
         self = GenericMessage.with {
             $0.messageID = nonce.transportString()
-            $0.setClientCreatedAt(.now)
             let messageContent: MessageCapable = if let timeout, timeout > 0 {
                 Ephemeral(content: content, expiresAfter: timeout)
             } else {
@@ -76,7 +75,6 @@ public extension GenericMessage {
     init(content: MessageCapable, nonce: UUID = UUID()) {
         self = GenericMessage.with {
             $0.messageID = nonce.transportString()
-            $0.setClientCreatedAt(.now)
             let messageContent = content
             messageContent.setContent(on: &$0)
         }
@@ -85,7 +83,6 @@ public extension GenericMessage {
     init(clientAction action: ClientAction, nonce: UUID = UUID()) {
         self = GenericMessage.with {
             $0.messageID = nonce.transportString()
-            $0.setClientCreatedAt(.now)
             $0.clientAction = action
         }
     }
@@ -105,6 +102,9 @@ public extension GenericMessage {
     }
 
     /// Sets `client_created_at_millis` to the given date.
+    ///
+    /// The initializers don't set it, so that only messages the user writes get a creation time. Set it to `.now`
+    /// where such a message is created.
     mutating func setClientCreatedAt(_ date: Date) {
         clientCreatedAtMillis = Int64(date.timeIntervalSince1970 * 1000)
     }
@@ -123,10 +123,9 @@ public extension GenericMessage {
 
     /// Keeps the creation time of an earlier version of the same message.
     ///
-    /// Messages are rebuilt, for example to add a link preview, and every rebuild gets the current time of the
-    /// device that rebuilds it, which may be a recipient. The value must stay the same, so if `existing` has the
-    /// same message ID, this message takes over its creation time, or none if `existing` has none, e.g. because an
-    /// older client sent it.
+    /// Messages are rebuilt, for example to add a link preview, and the rebuilt message has no creation time. The
+    /// value must stay the same, so if `existing` has the same message ID, this message takes over its creation
+    /// time, or none if `existing` has none, e.g. because an older client sent it.
     mutating func keepClientCreatedAt(of existing: GenericMessage?) {
         guard let existing, existing.messageID == messageID else { return }
         copyClientCreatedAt(from: existing)

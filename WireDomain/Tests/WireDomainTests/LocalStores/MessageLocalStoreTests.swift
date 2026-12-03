@@ -406,7 +406,7 @@ final class MessageLocalStoreTests: XCTestCase {
             clientCreatedAt: Date(timeIntervalSince1970: 2000)
         )
 
-        // When the sender adds a link preview, which is rebuilt with the recipient's current time
+        // When the sender adds a link preview, which is rebuilt without a client creation time
         let updatedText = Text.with {
             $0.content = "Hello https://wire.com"
             $0.linkPreview = [makeLinkPreview()]
@@ -473,8 +473,6 @@ final class MessageLocalStoreTests: XCTestCase {
         var original = GenericMessage(content: Text(content: "Hello https://wire.com"), nonce: nonce)
         if let clientCreatedAt {
             original.setClientCreatedAt(clientCreatedAt)
-        } else {
-            original.clearClientCreatedAtMillis()
         }
 
         await sut.addClientMessage(

@@ -36,20 +36,16 @@ class GenericMessageHelperTests: XCTestCase {
 
     // MARK: - Client creation time
 
-    func testThatANewMessageHasAClientCreationTime() throws {
-        // Given
-        let before = Date.now.addingTimeInterval(-1)
-
+    func testThatANewMessageHasNoClientCreationTime() {
         // When
         let sut = GenericMessage(content: Text(content: "Hello"), nonce: UUID.create())
 
         // Then
-        let createdAt = try XCTUnwrap(sut.clientCreatedAt)
-        XCTAssertGreaterThanOrEqual(createdAt, before)
-        XCTAssertLessThanOrEqual(createdAt, Date.now.addingTimeInterval(1))
+        XCTAssertFalse(sut.hasClientCreatedAtMillis)
+        XCTAssertNil(sut.clientCreatedAt)
     }
 
-    func testThatANewEphemeralMessageHasAClientCreationTime() {
+    func testThatANewEphemeralMessageHasNoClientCreationTime() {
         // When
         let sut = GenericMessage(
             content: Text(content: "Hello"),
@@ -58,7 +54,15 @@ class GenericMessageHelperTests: XCTestCase {
         )
 
         // Then
-        XCTAssertTrue(sut.hasClientCreatedAtMillis)
+        XCTAssertFalse(sut.hasClientCreatedAtMillis)
+    }
+
+    func testThatANewClientActionHasNoClientCreationTime() {
+        // When
+        let sut = GenericMessage(clientAction: .resetSession, nonce: UUID.create())
+
+        // Then
+        XCTAssertFalse(sut.hasClientCreatedAtMillis)
     }
 
     func testThatSettingTheClientCreationTimeStoresMilliseconds() {
@@ -104,8 +108,7 @@ class GenericMessageHelperTests: XCTestCase {
     func testThatItClearsTheClientCreationTimeIfTheSameMessageHadNone() {
         // Given
         let nonce = UUID.create()
-        var existing = GenericMessage(content: Text(content: "Hello"), nonce: nonce)
-        existing.clearClientCreatedAtMillis()
+        let existing = GenericMessage(content: Text(content: "Hello"), nonce: nonce)
         var sut = GenericMessage(content: Text(content: "Hello"), nonce: nonce)
         sut.setClientCreatedAt(Date(timeIntervalSince1970: 2000))
 
@@ -131,9 +134,9 @@ class GenericMessageHelperTests: XCTestCase {
 
     func testThatCopyingTheClientCreationTimeClearsItIfTheOriginalHasNone() {
         // Given
-        var original = GenericMessage(content: Text(content: "Hello"), nonce: UUID.create())
-        original.clearClientCreatedAtMillis()
+        let original = GenericMessage(content: Text(content: "Hello"), nonce: UUID.create())
         var sut = GenericMessage(content: Text(content: "Hello"), nonce: UUID.create())
+        sut.setClientCreatedAt(Date(timeIntervalSince1970: 2000))
 
         // When
         sut.copyClientCreatedAt(from: original)
