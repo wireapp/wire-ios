@@ -131,6 +131,7 @@ struct ProteusSessionRepairScheduler: ProteusSessionRepairScheduling {
     /// - 406 (`InvalidSignature`): the message's MAC doesn't verify, e.g. the local session lost the ratchet key the
     ///   sender encrypts for.
     /// - 202 (`InvalidMessage`): the message uses a session state the local session doesn't know.
+    /// - 212 (`TooDistantFuture`): the message uses a session state too far into the future.
     ///
     /// Only failures with an existing session count. Duplicate or outdated messages and a changed remote identity
     /// are not damage that a session reset repairs automatically.
@@ -141,7 +142,7 @@ struct ProteusSessionRepairScheduler: ProteusSessionRepairScheduling {
         else {
             return false
         }
-        return code == 406 || code == 202
+        return code == 406 || code == 202 || code == 212
     }
 
     // MARK: - Persistence

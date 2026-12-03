@@ -2950,8 +2950,8 @@ internal enum L10n {
           }
         }
         internal enum MentionAll {
-          /// Notify everyone in this conversation
-          internal static let subtitle = L10n.tr("Localizable", "conversation.input_bar.mention_all.subtitle", fallback: "Notify everyone in this conversation")
+          /// Mention everyone in this conversation
+          internal static let subtitle = L10n.tr("Localizable", "conversation.input_bar.mention_all.subtitle", fallback: "Mention everyone in this conversation")
         }
         internal enum MessagePreview {
           /// Replying to message: %@
@@ -4315,8 +4315,8 @@ internal enum L10n {
             internal static let title = L10n.tr("Localizable", "join.meeting.alert.joinAction.title", fallback: "Join Meeting")
           }
           internal enum Textfield {
-            /// Enter Meeting password
-            internal static let placeholder = L10n.tr("Localizable", "join.meeting.alert.textfield.placeholder", fallback: "Enter Meeting password")
+            /// Enter meeting password
+            internal static let placeholder = L10n.tr("Localizable", "join.meeting.alert.textfield.placeholder", fallback: "Enter meeting password")
           }
         }
       }
