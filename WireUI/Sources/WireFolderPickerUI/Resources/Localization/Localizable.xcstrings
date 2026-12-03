@@ -4,18 +4,6 @@
     "folderPicker.emptyState.description" : {
       "comment" : "The text to be displayed when there are no folders to choose from",
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Add your conversations to folders to stay organized."
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Add your conversations to folders to stay organized."
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -34,18 +22,6 @@
             "value" : "Añade tus conversaciones a carpetas para mantenerte organizado."
           }
         },
-        "et" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Add your conversations to folders to stay organized."
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Add your conversations to folders to stay organized."
-          }
-        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -53,30 +29,6 @@
           }
         },
         "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Add your conversations to folders to stay organized."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Add your conversations to folders to stay organized."
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Add your conversations to folders to stay organized."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Add your conversations to folders to stay organized."
-          }
-        },
-        "pl" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "Add your conversations to folders to stay organized."
@@ -94,34 +46,10 @@
             "value" : "Добавляйте беседы в папки, чтобы сохранять их упорядоченность."
           }
         },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Add your conversations to folders to stay organized."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Add your conversations to folders to stay organized."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Add your conversations to folders to stay organized."
-          }
-        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "将您的对话添加到文件夹以保持井然有序。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Add your conversations to folders to stay organized."
           }
         }
       }
@@ -129,18 +57,6 @@
     "folderPicker.emptyState.link.text" : {
       "comment" : "The link text for documentation on how to add a conversation to a folder",
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "معرفة المزيد"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lær mere"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -159,18 +75,6 @@
             "value" : "Más información"
           }
         },
-        "et" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Loe lähemalt"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lue lisää"
-          }
-        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -181,30 +85,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ulteriori informazioni"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "もっと知る"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sužinoti daugiau"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Leer meer"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Więcej informacji"
           }
         },
         "pt-BR" : {
@@ -219,34 +99,10 @@
             "value" : "Подробнее"
           }
         },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nauči se več"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Daha fazla bilgi"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Дізнатися більше"
-          }
-        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "更多信息"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "瞭解詳情"
           }
         }
       }
@@ -254,18 +110,6 @@
     "folderPicker.title" : {
       "comment" : "Title displayed in the navigation bar of the folder picker view",
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Folders"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Folders"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -284,18 +128,6 @@
             "value" : "Carpetas"
           }
         },
-        "et" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Folders"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Folders"
-          }
-        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -306,30 +138,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cartelle"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Folders"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Folders"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Folders"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Folders"
           }
         },
         "pt-BR" : {
@@ -344,34 +152,10 @@
             "value" : "Папки"
           }
         },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Folders"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Folders"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Folders"
-          }
-        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "文件夹"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Folders"
           }
         }
       }

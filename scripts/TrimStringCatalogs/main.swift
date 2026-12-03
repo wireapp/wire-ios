@@ -30,26 +30,14 @@ try TrimStringCatalogs(paths: CommandLine.arguments[1...])
 func TrimStringCatalogs(paths: some Collection<String>) throws {
     let whitelistedLocalizationKeys = [
         "Base",
-        "ar",
-        "da",
         "de",
         "en",
         "es",
-        "et",
-        "fi",
         "fr",
         "it",
-        "ja",
-        "lt",
-        "nl",
-        "pl",
         "pt-BR",
         "ru",
-        "sl",
-        "tr",
-        "uk",
-        "zh-Hans",
-        "zh-Hant"
+        "zh-Hans"
     ]
 
     for path in paths {

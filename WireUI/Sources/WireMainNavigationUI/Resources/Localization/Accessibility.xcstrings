@@ -3,18 +3,6 @@
   "strings" : {
     "tabBar.archived.description" : {
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "حفظ في الأرشيف"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Arkiv"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -33,18 +21,6 @@
             "value" : "Archivar"
           }
         },
-        "et" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Arhiveeri"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Arkistoi"
-          }
-        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -55,30 +31,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Archivio"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "アーカイブ"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Archyvuoti"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Archiveren"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Archiwum"
           }
         },
         "pt-BR" : {
@@ -93,52 +45,16 @@
             "value" : "Архивировать"
           }
         },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Arhiviraj"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Arşivle"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Архівувати"
-          }
-        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "归档"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "封存"
           }
         }
       }
     },
     "tabBar.archived.hint" : {
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Double tap to open list of archived conversations"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Double tap to open list of archived conversations"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -157,18 +73,6 @@
             "value" : "Doble toque para abrir la lista de conversaciones archivadas"
           }
         },
-        "et" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Double tap to open list of archived conversations"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Double tap to open list of archived conversations"
-          }
-        },
         "fr" : {
           "stringUnit" : {
             "state" : "new",
@@ -176,30 +80,6 @@
           }
         },
         "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Double tap to open list of archived conversations"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Double tap to open list of archived conversations"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Double tap to open list of archived conversations"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Double tap to open list of archived conversations"
-          }
-        },
-        "pl" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "Double tap to open list of archived conversations"
@@ -217,52 +97,16 @@
             "value" : "Нажмите дважды, чтобы открыть список архивных бесед"
           }
         },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Double tap to open list of archived conversations"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Double tap to open list of archived conversations"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Double tap to open list of archived conversations"
-          }
-        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "双击打开已归档对话列表"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Double tap to open list of archived conversations"
           }
         }
       }
     },
     "tabBar.conversations.description" : {
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "List of recent conversations"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "List of recent conversations"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -281,18 +125,6 @@
             "value" : "Lista de conversaciones recientes"
           }
         },
-        "et" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "List of recent conversations"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "List of recent conversations"
-          }
-        },
         "fr" : {
           "stringUnit" : {
             "state" : "new",
@@ -300,30 +132,6 @@
           }
         },
         "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "List of recent conversations"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "List of recent conversations"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "List of recent conversations"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "List of recent conversations"
-          }
-        },
-        "pl" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "List of recent conversations"
@@ -341,52 +149,16 @@
             "value" : "Список недавних бесед"
           }
         },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "List of recent conversations"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "List of recent conversations"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "List of recent conversations"
-          }
-        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "最近对话列表"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "List of recent conversations"
           }
         }
       }
     },
     "tabBar.conversations.hint" : {
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Double tap to open list of recent conversations"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Double tap to open list of recent conversations"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -405,18 +177,6 @@
             "value" : "Doble toque para abrir la lista de conversaciones recientes"
           }
         },
-        "et" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Double tap to open list of recent conversations"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Double tap to open list of recent conversations"
-          }
-        },
         "fr" : {
           "stringUnit" : {
             "state" : "new",
@@ -424,30 +184,6 @@
           }
         },
         "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Double tap to open list of recent conversations"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Double tap to open list of recent conversations"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Double tap to open list of recent conversations"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Double tap to open list of recent conversations"
-          }
-        },
-        "pl" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "Double tap to open list of recent conversations"
@@ -465,34 +201,10 @@
             "value" : "Нажмите дважды, чтобы открыть список последних бесед"
           }
         },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Double tap to open list of recent conversations"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Double tap to open list of recent conversations"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Double tap to open list of recent conversations"
-          }
-        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "双击打开最近对话列表"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Double tap to open list of recent conversations"
           }
         }
       }
@@ -500,18 +212,6 @@
     "tabBar.files.description" : {
       "extractionState" : "manual",
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ملفّات"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Filer"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -530,18 +230,6 @@
             "value" : "Ficheros"
           }
         },
-        "et" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Failid"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tiedostot"
-          }
-        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -552,30 +240,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "File"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ファイル"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Failai"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bestanden"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pliki"
           }
         },
         "pt-BR" : {
@@ -590,34 +254,10 @@
             "value" : "Файлы"
           }
         },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zbirke"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dosyalar"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Файли"
-          }
-        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "文件"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "檔案"
           }
         }
       }
@@ -625,18 +265,6 @@
     "tabBar.files.hint" : {
       "extractionState" : "manual",
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "List of all files"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "List of all files"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -655,18 +283,6 @@
             "value" : "Listado de todos los archivos"
           }
         },
-        "et" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "List of all files"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "List of all files"
-          }
-        },
         "fr" : {
           "stringUnit" : {
             "state" : "new",
@@ -674,30 +290,6 @@
           }
         },
         "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "List of all files"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "List of all files"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "List of all files"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "List of all files"
-          }
-        },
-        "pl" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "List of all files"
@@ -715,31 +307,7 @@
             "value" : "Список всех файлов"
           }
         },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "List of all files"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "List of all files"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "List of all files"
-          }
-        },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "List of all files"
-          }
-        },
-        "zh-Hant" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "List of all files"
@@ -750,18 +318,6 @@
     "tabBar.meetings.description" : {
       "extractionState" : "manual",
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Meetings"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Meetings"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -780,18 +336,6 @@
             "value" : "Reuniones"
           }
         },
-        "et" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Meetings"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Meetings"
-          }
-        },
         "fr" : {
           "stringUnit" : {
             "state" : "new",
@@ -799,30 +343,6 @@
           }
         },
         "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Meetings"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Meetings"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Meetings"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Meetings"
-          }
-        },
-        "pl" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "Meetings"
@@ -840,31 +360,7 @@
             "value" : "Встречи"
           }
         },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Meetings"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Meetings"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Meetings"
-          }
-        },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Meetings"
-          }
-        },
-        "zh-Hant" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "Meetings"
@@ -875,18 +371,6 @@
     "tabBar.meetings.hint" : {
       "extractionState" : "manual",
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "List of meetings"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "List of meetings"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -905,18 +389,6 @@
             "value" : "Lista de reuniones"
           }
         },
-        "et" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "List of meetings"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "List of meetings"
-          }
-        },
         "fr" : {
           "stringUnit" : {
             "state" : "new",
@@ -924,30 +396,6 @@
           }
         },
         "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "List of meetings"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "List of meetings"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "List of meetings"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "List of meetings"
-          }
-        },
-        "pl" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "List of meetings"
@@ -965,31 +413,7 @@
             "value" : "Список встреч"
           }
         },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "List of meetings"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "List of meetings"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "List of meetings"
-          }
-        },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "List of meetings"
-          }
-        },
-        "zh-Hant" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "List of meetings"
@@ -999,18 +423,6 @@
     },
     "tabBar.settings.description" : {
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "الإعدادات"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Indstillinger"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1029,18 +441,6 @@
             "value" : "Ajustes"
           }
         },
-        "et" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Seaded"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Asetukset"
-          }
-        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1051,30 +451,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Impostazioni"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "設定"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nustatymai"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Instellingen"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ustawienia"
           }
         },
         "pt-BR" : {
@@ -1089,52 +465,16 @@
             "value" : "Настройки"
           }
         },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nastavitve"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ayarlar"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Налаштування"
-          }
-        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "设置"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "設定"
           }
         }
       }
     },
     "tabBar.settings.hint" : {
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Double tap to open Settings"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Double tap to open Settings"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1153,18 +493,6 @@
             "value" : "Doble toque para abrir los ajustes"
           }
         },
-        "et" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Double tap to open Settings"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Double tap to open Settings"
-          }
-        },
         "fr" : {
           "stringUnit" : {
             "state" : "new",
@@ -1172,30 +500,6 @@
           }
         },
         "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Double tap to open Settings"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Double tap to open Settings"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Double tap to open Settings"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Double tap to open Settings"
-          }
-        },
-        "pl" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "Double tap to open Settings"
@@ -1213,34 +517,10 @@
             "value" : "Нажмите дважды, чтобы открыть настройки"
           }
         },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Double tap to open Settings"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Double tap to open Settings"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Double tap to open Settings"
-          }
-        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "双击打开设置"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Double tap to open Settings"
           }
         }
       }

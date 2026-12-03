@@ -4,18 +4,6 @@
     "notification_service_extension.error.open_app.message" : {
       "extractionState" : "manual",
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Open Wire to get future notifications"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Open Wire to get future notifications"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -34,18 +22,6 @@
             "value" : "Open Wire to get future notifications"
           }
         },
-        "et" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Open Wire to get future notifications"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Open Wire to get future notifications"
-          }
-        },
         "fr" : {
           "stringUnit" : {
             "state" : "new",
@@ -53,30 +29,6 @@
           }
         },
         "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Open Wire to get future notifications"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Open Wire to get future notifications"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Open Wire to get future notifications"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Open Wire to get future notifications"
-          }
-        },
-        "pl" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "Open Wire to get future notifications"
@@ -94,31 +46,7 @@
             "value" : "Откройте Wire, чтобы получать уведомления в будущем"
           }
         },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Open Wire to get future notifications"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Open Wire to get future notifications"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Open Wire to get future notifications"
-          }
-        },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Open Wire to get future notifications"
-          }
-        },
-        "zh-Hant" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "Open Wire to get future notifications"
@@ -129,18 +57,6 @@
     "notification_service_extension.error.open_app.title" : {
       "extractionState" : "manual",
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "New version installed"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "New version installed"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -159,18 +75,6 @@
             "value" : "New version installed"
           }
         },
-        "et" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "New version installed"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "New version installed"
-          }
-        },
         "fr" : {
           "stringUnit" : {
             "state" : "new",
@@ -178,30 +82,6 @@
           }
         },
         "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "New version installed"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "New version installed"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "New version installed"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "New version installed"
-          }
-        },
-        "pl" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "New version installed"
@@ -219,31 +99,7 @@
             "value" : "Установлена новая версия"
           }
         },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "New version installed"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "New version installed"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "New version installed"
-          }
-        },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "New version installed"
-          }
-        },
-        "zh-Hant" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "New version installed"
@@ -254,18 +110,6 @@
     "push.notification.action.acceptConnection" : {
       "extractionState" : "manual",
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "قبول"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Besvar"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -284,18 +128,6 @@
             "value" : "Aceptar"
           }
         },
-        "et" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vasta"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hyväksy"
-          }
-        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -306,30 +138,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Accetta"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "承諾"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Priimti"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Neem op"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Odbierz"
           }
         },
         "pt-BR" : {
@@ -344,34 +152,10 @@
             "value" : "Принять"
           }
         },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sprejmi"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kabul et"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Прийняти"
-          }
-        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "接听"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "接聽"
           }
         }
       }
@@ -379,18 +163,6 @@
     "push.notification.action.callback" : {
       "extractionState" : "manual",
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "معاودة الاتصال"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ring tilbage"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -409,18 +181,6 @@
             "value" : "Devolver la llamada"
           }
         },
-        "et" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Helist tagasi"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Soita takaisin"
-          }
-        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -431,30 +191,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Richiama"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "電話をかけ直す"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Perskambnti"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bel terug"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Oddzwoń"
           }
         },
         "pt-BR" : {
@@ -469,34 +205,10 @@
             "value" : "Перезвонить"
           }
         },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kliči nazaj"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Geri Ara"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Передзвонити"
-          }
-        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "回拨电话"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "回電"
           }
         }
       }
@@ -504,18 +216,6 @@
     "push.notification.action.ignoreCall" : {
       "extractionState" : "manual",
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "رفض"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Afvis"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -534,18 +234,6 @@
             "value" : "Rechazar"
           }
         },
-        "et" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Keeldu"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kieltäydy"
-          }
-        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -556,30 +244,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rifiuta"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "辞退"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Atmesti"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Leg op"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Odrzuć"
           }
         },
         "pt-BR" : {
@@ -594,34 +258,10 @@
             "value" : "Отклонить"
           }
         },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zavrni"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reddet"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Скасувати"
-          }
-        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "拒绝"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "拒絕通話"
           }
         }
       }
@@ -629,18 +269,6 @@
     "push.notification.action.mute" : {
       "extractionState" : "manual",
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "كتم الصوت"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lyd fra"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -659,18 +287,6 @@
             "value" : "Silenciar"
           }
         },
-        "et" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hääletu"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mykistä"
-          }
-        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -681,30 +297,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Silenzia"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ミュート"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Išjungti pranešimus"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dempen"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wycisz"
           }
         },
         "pt-BR" : {
@@ -719,34 +311,10 @@
             "value" : "Отключить уведомления"
           }
         },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Utišaj"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sustur"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Вимкнути звук"
-          }
-        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "静音"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "關閉訊息通知"
           }
         }
       }
@@ -754,18 +322,6 @@
     "push.notification.body.addedYou" : {
       "extractionState" : "manual",
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone added you"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone added you"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -784,18 +340,6 @@
             "value" : "Alguien te ha añadido"
           }
         },
-        "et" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone added you"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone added you"
-          }
-        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -803,30 +347,6 @@
           }
         },
         "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone added you"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone added you"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone added you"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone added you"
-          }
-        },
-        "pl" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "Someone added you"
@@ -844,34 +364,10 @@
             "value" : "Кто-то добавил вас"
           }
         },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone added you"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone added you"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone added you"
-          }
-        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "有人添加了您"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone added you"
           }
         }
       }
@@ -879,18 +375,6 @@
     "push.notification.body.audioCall" : {
       "extractionState" : "manual",
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Incoming call"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Incoming call"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -909,18 +393,6 @@
             "value" : "Llamada entrante"
           }
         },
-        "et" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Incoming call"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Incoming call"
-          }
-        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -928,30 +400,6 @@
           }
         },
         "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Incoming call"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Incoming call"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Incoming call"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Incoming call"
-          }
-        },
-        "pl" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "Incoming call"
@@ -969,34 +417,10 @@
             "value" : "Входящий вызов"
           }
         },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Incoming call"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Incoming call"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Incoming call"
-          }
-        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "来电"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Incoming call"
           }
         }
       }
@@ -1004,18 +428,6 @@
     "push.notification.body.audioCallFromSender" : {
       "extractionState" : "manual",
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ is calling"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ is calling"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1034,18 +446,6 @@
             "value" : "Llamada a %@"
           }
         },
-        "et" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ is calling"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ is calling"
-          }
-        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1053,30 +453,6 @@
           }
         },
         "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ is calling"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ is calling"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ is calling"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ is calling"
-          }
-        },
-        "pl" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "%@ is calling"
@@ -1094,34 +470,10 @@
             "value" : "%@ звонит"
           }
         },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ is calling"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ is calling"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ is calling"
-          }
-        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 正在呼叫"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ is calling"
           }
         }
       }
@@ -1129,18 +481,6 @@
     "push.notification.body.bundledMessages" : {
       "extractionState" : "manual",
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ new messages"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ new messages"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1159,18 +499,6 @@
             "value" : "%@ mensajes nuevos"
           }
         },
-        "et" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ new messages"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ new messages"
-          }
-        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1178,30 +506,6 @@
           }
         },
         "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ new messages"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ new messages"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ new messages"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ new messages"
-          }
-        },
-        "pl" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "%@ new messages"
@@ -1219,34 +523,10 @@
             "value" : "%@ новых сообщений"
           }
         },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ new messages"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ new messages"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ new messages"
-          }
-        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 条新消息"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ new messages"
           }
         }
       }
@@ -1254,18 +534,6 @@
     "push.notification.body.connectionAccepted" : {
       "extractionState" : "manual",
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "أنت و%@ متصلين الآن"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Du og %@ er nu forbundet"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1284,18 +552,6 @@
             "value" : "Tú y %@ estáis conectados"
           }
         },
-        "et" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ on nüüd sinu kontakt."
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sinä ja %@ olette nyt kontaktissa"
-          }
-        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1306,30 +562,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tu e %@ siete ora connessi"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "あなたと%@がつながりました"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jūs ir %@ nuo šiol galite bendrauti"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jij en %@ zijn nu verbonden"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ty i %@ jesteście teraz znajomymi"
           }
         },
         "pt-BR" : {
@@ -1344,34 +576,10 @@
             "value" : "Вы и %@ теперь списках контактов"
           }
         },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ in ti sta zdaj povezana"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sen ve %@ artık bağlısınız"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ тепер доданий(-а) до вашого списку контактів"
-          }
-        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "您和%@已成为好友"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "您和%@已連絡"
           }
         }
       }
@@ -1379,18 +587,6 @@
     "push.notification.body.connectionAccepted.noUsername" : {
       "extractionState" : "manual",
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "لديك تواصل جديد"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Du har en ny forbindelse"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1409,18 +605,6 @@
             "value" : "Tienes un nuevo contacto"
           }
         },
-        "et" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sul on uus kontakt"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sinulla on uusi kontakti"
-          }
-        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1431,30 +615,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hai una nuova connessione"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "あなたは新しい連絡先があります"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Turite naują kontaktą"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Je hebt een nieuw contact"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Masz nowe zaproszenie"
           }
         },
         "pt-BR" : {
@@ -1469,34 +629,10 @@
             "value" : "У вас есть новый контакт"
           }
         },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Imaš novo povezavo"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Yeni bir bağlantın var"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "У вас з'явились нові контакти"
-          }
-        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "您有一个新的好友"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "您有一個新的連絡"
           }
         }
       }
@@ -1504,18 +640,6 @@
     "push.notification.body.connectionPending" : {
       "extractionState" : "manual",
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "يريد %@ التواصل معك"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ ønsker at forbinde sig"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1534,18 +658,6 @@
             "value" : "%@ quiere conectarse contigo"
           }
         },
-        "et" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ soovib sind kontaktiks lisada"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ haluaa luoda kontaktin"
-          }
-        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1556,30 +668,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ vuole connettersi"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@がつながりをリクエストしています"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ nori užmegzti kontaktą"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ wil met jou verbinden"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ chce się połączyć"
           }
         },
         "pt-BR" : {
@@ -1594,34 +682,10 @@
             "value" : "%@ хочет подключиться"
           }
         },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ si želi povezati"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ bağlanmak istiyor"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ хоче бути доданий(-а) до ваших контактів"
-          }
-        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@想添加您为好友"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@想連絡您"
           }
         }
       }
@@ -1629,18 +693,6 @@
     "push.notification.body.connectionPending.noUsername" : {
       "extractionState" : "manual",
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "شخص يريد التواصل معك"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nogen ønsker at forbinde sig"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1659,18 +711,6 @@
             "value" : "Alguien quiere conectarse contigo"
           }
         },
-        "et" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Keegi soovib sinuga ühenduda"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Joku haluaa luoda kontaktin"
-          }
-        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1681,30 +721,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Qualcuno vuole connettersi"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "つながりをリクエストされています"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kažkas nori užmegzti kontaktą"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Iemand wil met je verbinden"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ktoś chce się połączyć"
           }
         },
         "pt-BR" : {
@@ -1719,34 +735,10 @@
             "value" : "Кто-то хочет подключиться"
           }
         },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nekdo si želi povezati"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Birisi bağlanmak istiyor"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Хтось був доданий до ваших контактів"
-          }
-        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "有人想加您为好友"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "某人想要加您為連絡人"
           }
         }
       }
@@ -1754,18 +746,6 @@
     "push.notification.body.contactJoined" : {
       "extractionState" : "manual",
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "انضمّ %@ لـWire"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ sluttede sig til Wire"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1784,18 +764,6 @@
             "value" : "%@ se unió a Wire"
           }
         },
-        "et" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ liitus just Wire’ga"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ liittyi juuri Wireen"
-          }
-        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1806,30 +774,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ è ora su Wire"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@がたったいまWireに参加しました"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ ką tik prisijungė prie Wire"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ heeft zich aangemeld bij Wire"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ właśnie dołączył do Wire"
           }
         },
         "pt-BR" : {
@@ -1844,34 +788,10 @@
             "value" : "%@ присоединился к Wire"
           }
         },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ se je ravnokar pridružil(-a) Wire"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ şimdi Wire'a katıldı"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ тільки що приєднався(-лася) до Wire"
-          }
-        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 刚刚加入Wire"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@剛剛加入了Wire"
           }
         }
       }
@@ -1879,18 +799,6 @@
     "push.notification.body.createdConversation" : {
       "extractionState" : "manual",
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone created a conversation"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone created a conversation"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1909,18 +817,6 @@
             "value" : "Alguien creó una conversación"
           }
         },
-        "et" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone created a conversation"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone created a conversation"
-          }
-        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1928,30 +824,6 @@
           }
         },
         "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone created a conversation"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone created a conversation"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone created a conversation"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone created a conversation"
-          }
-        },
-        "pl" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "Someone created a conversation"
@@ -1969,34 +841,10 @@
             "value" : "Создана новая беседа"
           }
         },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone created a conversation"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Birisi bir sohbet başlattı"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone created a conversation"
-          }
-        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "某人创建了一个对话"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone created a conversation"
           }
         }
       }
@@ -2004,18 +852,6 @@
     "push.notification.body.deletedGroup" : {
       "extractionState" : "manual",
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone deleted the group"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone deleted the group"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2034,18 +870,6 @@
             "value" : "Alguien eliminó el grupo"
           }
         },
-        "et" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone deleted the group"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone deleted the group"
-          }
-        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2056,30 +880,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Qualcuno ha eliminato il gruppo"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "誰かがグループを削除しました"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kažkas ištrynė grupę"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone deleted the group"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone deleted the group"
           }
         },
         "pt-BR" : {
@@ -2094,34 +894,10 @@
             "value" : "Кто-то удалил группу"
           }
         },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone deleted the group"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Birisi grubu sildi"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Хтось видалив групу"
-          }
-        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "有人删除了群组"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "某人刪除了群組"
           }
         }
       }
@@ -2129,18 +905,6 @@
     "push.notification.body.hidden" : {
       "extractionState" : "manual",
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "رسالة جديدة"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ny besked"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2159,18 +923,6 @@
             "value" : "Nuevo mensaje"
           }
         },
-        "et" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Uus sõnum"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Uusi viesti"
-          }
-        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2181,30 +933,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nuovo messaggio"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "新着メッセージ"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nauja žinutė"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nieuw bericht"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "nowa wiadomość"
           }
         },
         "pt-BR" : {
@@ -2219,34 +947,10 @@
             "value" : "Новое сообщение"
           }
         },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Novo sporočilo"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Yeni Mesaj"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Нове повідомлення"
-          }
-        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "新信息"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "新訊息"
           }
         }
       }
@@ -2254,18 +958,6 @@
     "push.notification.body.mentionedWithUnknownSender" : {
       "extractionState" : "manual",
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "شخص ما أشار لي"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone mentioned you"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2284,18 +976,6 @@
             "value" : "Alguien te mencionó"
           }
         },
-        "et" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Keegi mainis sind"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone mentioned you"
-          }
-        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2306,30 +986,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Qualcuno ti ha menzionato"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "誰かがあなたにメンションしました"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kažkas jus paminėjo"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Iemand vermelde jou"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ktoś o Tobie wspomniał"
           }
         },
         "pt-BR" : {
@@ -2344,34 +1000,10 @@
             "value" : "Вас упомянули"
           }
         },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone mentioned you"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Birisi sizden bahsetti"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Хтось згадав вас"
-          }
-        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "有人提到你"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "某人提及你"
           }
         }
       }
@@ -2379,18 +1011,6 @@
     "push.notification.body.missedCall" : {
       "extractionState" : "manual",
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "مكالمة فائتة"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ubesvarede opkald"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2409,18 +1029,6 @@
             "value" : "Llamada perdida"
           }
         },
-        "et" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vastamata kõne"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vastaamaton puhelu"
-          }
-        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2431,30 +1039,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chiamata senza risposta"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "不在着信"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Praleistas skambutis"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gemiste oproep"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nieodebrane połączenie"
           }
         },
         "pt-BR" : {
@@ -2469,34 +1053,10 @@
             "value" : "Пропущенный вызов"
           }
         },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zgrešen klic"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cevapsız arama"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Пропущений дзвінок"
-          }
-        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "未接电话"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "未接來電"
           }
         }
       }
@@ -2504,18 +1064,6 @@
     "push.notification.body.ping" : {
       "extractionState" : "manual",
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Pinged you"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Pinged you"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2534,18 +1082,6 @@
             "value" : "Te ha hecho ping"
           }
         },
-        "et" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Pinged you"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Pinged you"
-          }
-        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2553,30 +1089,6 @@
           }
         },
         "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Pinged you"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Pinged you"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Pinged you"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Pinged you"
-          }
-        },
-        "pl" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "Pinged you"
@@ -2594,34 +1106,10 @@
             "value" : "Отправил(-а) вам пинг"
           }
         },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Pinged you"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Pinged you"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Pinged you"
-          }
-        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "提及了您"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Pinged you"
           }
         }
       }
@@ -2629,18 +1117,6 @@
     "push.notification.body.removedYou" : {
       "extractionState" : "manual",
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone removed you"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone removed you"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2659,18 +1135,6 @@
             "value" : "Alguien te eliminó"
           }
         },
-        "et" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone removed you"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone removed you"
-          }
-        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2678,30 +1142,6 @@
           }
         },
         "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone removed you"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone removed you"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone removed you"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone removed you"
-          }
-        },
-        "pl" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "Someone removed you"
@@ -2719,34 +1159,10 @@
             "value" : "Кто-то удалил вас"
           }
         },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone removed you"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone removed you"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone removed you"
-          }
-        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "有人移除了您"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone removed you"
           }
         }
       }
@@ -2754,18 +1170,6 @@
     "push.notification.body.repliedWithUnknownSender" : {
       "extractionState" : "manual",
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone replied to you"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone replied to you"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2784,18 +1188,6 @@
             "value" : "Alguien te respondió"
           }
         },
-        "et" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone replied to you"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone replied to you"
-          }
-        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2803,30 +1195,6 @@
           }
         },
         "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone replied to you"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone replied to you"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone replied to you"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone replied to you"
-          }
-        },
-        "pl" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "Someone replied to you"
@@ -2844,34 +1212,10 @@
             "value" : "Вам ответили"
           }
         },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone replied to you"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone replied to you"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone replied to you"
-          }
-        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "有人回复了您"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone replied to you"
           }
         }
       }
@@ -2879,18 +1223,6 @@
     "push.notification.body.senderAddedYou" : {
       "extractionState" : "manual",
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ أضافك"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ har tilføjet dig"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2909,18 +1241,6 @@
             "value" : "%@ te añadió"
           }
         },
-        "et" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ lisas sinu"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ lisäsi sinut"
-          }
-        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2931,30 +1251,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ ti ha aggiunto"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@はあなたを追加しました"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ jus pridėjo"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ heeft jou toegevoegd"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ dodał Ciebie"
           }
         },
         "pt-BR" : {
@@ -2969,34 +1265,10 @@
             "value" : "%@ добавил(-а) вас"
           }
         },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ te je dodal(-a)"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@, seni ekledi"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ додав(-ла) вас"
-          }
-        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@加了您"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@加了您到對話"
           }
         }
       }
@@ -3004,18 +1276,6 @@
     "push.notification.body.senderCalled" : {
       "extractionState" : "manual",
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "اتصل %@"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ har ringet"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3034,18 +1294,6 @@
             "value" : "%@ llamó"
           }
         },
-        "et" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ helistas"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ soitti"
-          }
-        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3056,30 +1304,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ ha chiamato"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ からの着信"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ skambino"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ belde"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ dzwoni"
           }
         },
         "pt-BR" : {
@@ -3094,34 +1318,10 @@
             "value" : "%@ звонил(-а)"
           }
         },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ je klical(-a)"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ aradı"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ дзвонив(-ла)"
-          }
-        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@曾来电"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@曾來電"
           }
         }
       }
@@ -3129,18 +1329,6 @@
     "push.notification.body.senderCanceledMeeting" : {
       "extractionState" : "manual",
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ canceled this meeting"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ canceled this meeting"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3159,18 +1347,6 @@
             "value" : "%@ canceled this meeting"
           }
         },
-        "et" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ canceled this meeting"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ canceled this meeting"
-          }
-        },
         "fr" : {
           "stringUnit" : {
             "state" : "new",
@@ -3178,30 +1354,6 @@
           }
         },
         "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ canceled this meeting"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ canceled this meeting"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ canceled this meeting"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ canceled this meeting"
-          }
-        },
-        "pl" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "%@ canceled this meeting"
@@ -3219,31 +1371,7 @@
             "value" : "%@ отменил(а) эту встречу"
           }
         },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ canceled this meeting"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ canceled this meeting"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ canceled this meeting"
-          }
-        },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ canceled this meeting"
-          }
-        },
-        "zh-Hant" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "%@ canceled this meeting"
@@ -3254,18 +1382,6 @@
     "push.notification.body.senderCreatedConversation" : {
       "extractionState" : "manual",
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ created a conversation"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ created a conversation"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3284,18 +1400,6 @@
             "value" : "%@ creó un chat"
           }
         },
-        "et" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ created a conversation"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ created a conversation"
-          }
-        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3303,30 +1407,6 @@
           }
         },
         "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ created a conversation"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ created a conversation"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ created a conversation"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ created a conversation"
-          }
-        },
-        "pl" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "%@ created a conversation"
@@ -3344,34 +1424,10 @@
             "value" : "%@ создал(-а) беседу"
           }
         },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ created a conversation"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ created a conversation"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ created a conversation"
-          }
-        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 创建了一个对话"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ created a conversation"
           }
         }
       }
@@ -3379,18 +1435,6 @@
     "push.notification.body.senderDeletedGroup" : {
       "extractionState" : "manual",
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ deleted the group"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ deleted the group"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3409,18 +1453,6 @@
             "value" : "%@ eliminó el grupo"
           }
         },
-        "et" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ deleted the group"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ deleted the group"
-          }
-        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3428,30 +1460,6 @@
           }
         },
         "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ deleted the group"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ deleted the group"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ deleted the group"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ deleted the group"
-          }
-        },
-        "pl" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "%@ deleted the group"
@@ -3469,34 +1477,10 @@
             "value" : "%@ удалил(-а) группу"
           }
         },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ deleted the group"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ deleted the group"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ deleted the group"
-          }
-        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 删除了群组"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ deleted the group"
           }
         }
       }
@@ -3505,18 +1489,6 @@
       "comment" : "Meeting invitation: inviter name, date, start time and end time in the recipient's local time.",
       "extractionState" : "manual",
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ invited you to a meeting on %2$@ · %3$@ to %4$@"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ invited you to a meeting on %2$@ · %3$@ to %4$@"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3535,18 +1507,6 @@
             "value" : "%1$@ invited you to a meeting on %2$@ · %3$@ to %4$@"
           }
         },
-        "et" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ invited you to a meeting on %2$@ · %3$@ to %4$@"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ invited you to a meeting on %2$@ · %3$@ to %4$@"
-          }
-        },
         "fr" : {
           "stringUnit" : {
             "state" : "new",
@@ -3554,30 +1514,6 @@
           }
         },
         "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ invited you to a meeting on %2$@ · %3$@ to %4$@"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ invited you to a meeting on %2$@ · %3$@ to %4$@"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ invited you to a meeting on %2$@ · %3$@ to %4$@"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ invited you to a meeting on %2$@ · %3$@ to %4$@"
-          }
-        },
-        "pl" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$@ invited you to a meeting on %2$@ · %3$@ to %4$@"
@@ -3595,31 +1531,7 @@
             "value" : "%1$@ пригласил вас на встречу с %2$@ ·%3$@ по %4$@"
           }
         },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ invited you to a meeting on %2$@ · %3$@ to %4$@"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ invited you to a meeting on %2$@ · %3$@ to %4$@"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ invited you to a meeting on %2$@ · %3$@ to %4$@"
-          }
-        },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ invited you to a meeting on %2$@ · %3$@ to %4$@"
-          }
-        },
-        "zh-Hant" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$@ invited you to a meeting on %2$@ · %3$@ to %4$@"
@@ -3630,18 +1542,6 @@
     "push.notification.body.senderPingedYou" : {
       "extractionState" : "manual",
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ pinged you"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ pinged you"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3660,18 +1560,6 @@
             "value" : "%@ te hizo ping"
           }
         },
-        "et" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ pinged you"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ pinged you"
-          }
-        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3679,30 +1567,6 @@
           }
         },
         "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ pinged you"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ pinged you"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ pinged you"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ pinged you"
-          }
-        },
-        "pl" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "%@ pinged you"
@@ -3720,34 +1584,10 @@
             "value" : "%@ отправил(-а) вам пинг"
           }
         },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ pinged you"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ pinged you"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ pinged you"
-          }
-        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 提及了您"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ pinged you"
           }
         }
       }
@@ -3755,18 +1595,6 @@
     "push.notification.body.senderRemovedYou" : {
       "extractionState" : "manual",
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "قام %@ بإزالتك"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ har fjernet dig"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3785,18 +1613,6 @@
             "value" : "%@ te eliminó"
           }
         },
-        "et" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ eemaldas sind"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ poisti sinut"
-          }
-        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3807,30 +1623,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ sei stato rimosso"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@はあなたを削除しました"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ jus pašalino"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ verwijderde jou"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ usunął Ciebie"
           }
         },
         "pt-BR" : {
@@ -3845,31 +1637,7 @@
             "value" : "%@ удалил вас"
           }
         },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ te je odstranil(-a)"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@, seni sildi"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ видалив(-ла) вас"
-          }
-        },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@移除了您"
-          }
-        },
-        "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@移除了您"
@@ -3880,18 +1648,6 @@
     "push.notification.body.senderSetTimerOff" : {
       "extractionState" : "manual",
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ turned off the message timer"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ turned off the message timer"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3910,18 +1666,6 @@
             "value" : "%@ apagó el temporizador de mensajes"
           }
         },
-        "et" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ lülitas sõnumi taimeri välja"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ turned off the message timer"
-          }
-        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3932,30 +1676,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ ha disattivato la scadenza dei messaggi"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ が タイマーメッセージをオフにしました"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ išjungė žinutės laikmatį"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ turned off the message timer"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ turned off the message timer"
           }
         },
         "pt-BR" : {
@@ -3970,34 +1690,10 @@
             "value" : "%@ отключил таймер сообщения"
           }
         },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ turned off the message timer"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ mesaj zamanlayıcısını kapattı"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ вимкнув(-ла) таймер повідомлень"
-          }
-        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 关闭了阅后即焚计时器"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@關閉了訊息時限"
           }
         }
       }
@@ -4005,18 +1701,6 @@
     "push.notification.body.senderSetTimerOn" : {
       "extractionState" : "manual",
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ set the message timer to %@"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ set the message timer to %@"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4035,18 +1719,6 @@
             "value" : "%@ estableció el temporizador de mensajes a %@"
           }
         },
-        "et" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ määras sõnumi taimeriks: %@"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ set the message timer to %@"
-          }
-        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4057,30 +1729,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ ha impostato la scadenza a %@"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ はタイマーメッセージを %@ に設定しました。"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ nustatė žinutės laikmatį į %@"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ heeft een bericht timer gezet in %@"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ set the message timer to %@"
           }
         },
         "pt-BR" : {
@@ -4095,34 +1743,10 @@
             "value" : "%@ установил(-а) таймер сообщения на %@"
           }
         },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ set the message timer to %@"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@, mesaj zamanlayıcısını %@ olarak ayarladı"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ встановив(-ла) таймер повідомлень на %@"
-          }
-        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 将消息计时器设置为 %@"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@將訊息時限設置為%@"
           }
         }
       }
@@ -4130,18 +1754,6 @@
     "push.notification.body.senderSharedAudio" : {
       "extractionState" : "manual",
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ shared an audio message"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ shared an audio message"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4160,18 +1772,6 @@
             "value" : "%@ envió un mensaje de audio"
           }
         },
-        "et" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ shared an audio message"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ shared an audio message"
-          }
-        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4179,30 +1779,6 @@
           }
         },
         "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ shared an audio message"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ shared an audio message"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ shared an audio message"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ shared an audio message"
-          }
-        },
-        "pl" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "%@ shared an audio message"
@@ -4220,34 +1796,10 @@
             "value" : "%@ поделился(-лась) звуковым сообщением"
           }
         },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ shared an audio message"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ shared an audio message"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ shared an audio message"
-          }
-        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 分享了一条音频消息"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ shared an audio message"
           }
         }
       }
@@ -4255,18 +1807,6 @@
     "push.notification.body.senderSharedFile" : {
       "extractionState" : "manual",
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ shared a file"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ shared a file"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4285,18 +1825,6 @@
             "value" : "%@ envió un archivo"
           }
         },
-        "et" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ shared a file"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ shared a file"
-          }
-        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4304,30 +1832,6 @@
           }
         },
         "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ shared a file"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ shared a file"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ shared a file"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ shared a file"
-          }
-        },
-        "pl" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "%@ shared a file"
@@ -4345,34 +1849,10 @@
             "value" : "%@ поделился(-лась) файлом"
           }
         },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ shared a file"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ shared a file"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ shared a file"
-          }
-        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 分享了一个文件"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ shared a file"
           }
         }
       }
@@ -4380,18 +1860,6 @@
     "push.notification.body.senderSharedLocation" : {
       "extractionState" : "manual",
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ shared a location"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ shared a location"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4410,18 +1878,6 @@
             "value" : "%@ envió una ubicación"
           }
         },
-        "et" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ shared a location"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ shared a location"
-          }
-        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4429,30 +1885,6 @@
           }
         },
         "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ shared a location"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ shared a location"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ shared a location"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ shared a location"
-          }
-        },
-        "pl" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "%@ shared a location"
@@ -4470,34 +1902,10 @@
             "value" : "%@ поделился(-лась) местоположением"
           }
         },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ shared a location"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ shared a location"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ shared a location"
-          }
-        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 分享了一个位置"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ shared a location"
           }
         }
       }
@@ -4505,18 +1913,6 @@
     "push.notification.body.senderSharedPicture" : {
       "extractionState" : "manual",
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ shared a picture"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ shared a picture"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4535,18 +1931,6 @@
             "value" : "%@ envió una foto"
           }
         },
-        "et" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ shared a picture"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ shared a picture"
-          }
-        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4554,30 +1938,6 @@
           }
         },
         "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ shared a picture"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ shared a picture"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ shared a picture"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ shared a picture"
-          }
-        },
-        "pl" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "%@ shared a picture"
@@ -4595,34 +1955,10 @@
             "value" : "%@ поделился(-лась) картинкой"
           }
         },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ shared a picture"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ shared a picture"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ shared a picture"
-          }
-        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 分享了一张图片"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ shared a picture"
           }
         }
       }
@@ -4630,18 +1966,6 @@
     "push.notification.body.senderSharedVideo" : {
       "extractionState" : "manual",
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ shared a video"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ shared a video"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4660,18 +1984,6 @@
             "value" : "%@ envió un vídeo"
           }
         },
-        "et" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ shared a video"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ shared a video"
-          }
-        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4679,30 +1991,6 @@
           }
         },
         "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ shared a video"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ shared a video"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ shared a video"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ shared a video"
-          }
-        },
-        "pl" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "%@ shared a video"
@@ -4720,34 +2008,10 @@
             "value" : "%@ поделился(-лась) видео"
           }
         },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ shared a video"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ shared a video"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ shared a video"
-          }
-        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 分享了一段视频"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ shared a video"
           }
         }
       }
@@ -4756,18 +2020,6 @@
       "comment" : "Meeting update: host name, date, start time and end time in the recipient's local time.",
       "extractionState" : "manual",
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ updated this meeting to %2$@ · %3$@ to %4$@"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ updated this meeting to %2$@ · %3$@ to %4$@"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4786,18 +2038,6 @@
             "value" : "%1$@ updated this meeting to %2$@ · %3$@ to %4$@"
           }
         },
-        "et" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ updated this meeting to %2$@ · %3$@ to %4$@"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ updated this meeting to %2$@ · %3$@ to %4$@"
-          }
-        },
         "fr" : {
           "stringUnit" : {
             "state" : "new",
@@ -4805,30 +2045,6 @@
           }
         },
         "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ updated this meeting to %2$@ · %3$@ to %4$@"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ updated this meeting to %2$@ · %3$@ to %4$@"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ updated this meeting to %2$@ · %3$@ to %4$@"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ updated this meeting to %2$@ · %3$@ to %4$@"
-          }
-        },
-        "pl" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$@ updated this meeting to %2$@ · %3$@ to %4$@"
@@ -4846,31 +2062,7 @@
             "value" : "%1$@ обновил информацию об этой встрече: %2$@ · %3$@ - %4$@"
           }
         },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ updated this meeting to %2$@ · %3$@ to %4$@"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ updated this meeting to %2$@ · %3$@ to %4$@"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ updated this meeting to %2$@ · %3$@ to %4$@"
-          }
-        },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ updated this meeting to %2$@ · %3$@ to %4$@"
-          }
-        },
-        "zh-Hant" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$@ updated this meeting to %2$@ · %3$@ to %4$@"
@@ -4881,18 +2073,6 @@
     "push.notification.body.sentWithUnknownSender" : {
       "extractionState" : "manual",
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "أرسل أحدهم رسالة"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone sent a message"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4911,18 +2091,6 @@
             "value" : "Alguien envió un mensaje"
           }
         },
-        "et" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Keegi saatis sulle sõnumi"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone sent a message"
-          }
-        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4933,30 +2101,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Qualcuno ha mandato un messaggio"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "誰かがメッセージを送信しました"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kažkas atsiuntė žinutę"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Iemand heeft een bericht gestuurd"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ktoś wysłał do Ciebie wiadomość"
           }
         },
         "pt-BR" : {
@@ -4971,34 +2115,10 @@
             "value" : "Кто-то прислал сообщение"
           }
         },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone sent a message"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Birisi bir mesaj gönderdi"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Хтось надіслав повідомлення"
-          }
-        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "有人发送了一则信息"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "某人傳送了一則訊息"
           }
         }
       }
@@ -5006,18 +2126,6 @@
     "push.notification.body.setTimerOff" : {
       "extractionState" : "manual",
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone turned off the timer"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone turned off the timer"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5036,18 +2144,6 @@
             "value" : "Alguien apagó el temporizador"
           }
         },
-        "et" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone turned off the timer"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone turned off the timer"
-          }
-        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5055,30 +2151,6 @@
           }
         },
         "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone turned off the timer"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone turned off the timer"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone turned off the timer"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone turned off the timer"
-          }
-        },
-        "pl" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "Someone turned off the timer"
@@ -5096,34 +2168,10 @@
             "value" : "Кто-то отключил таймер"
           }
         },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone turned off the timer"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone turned off the timer"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone turned off the timer"
-          }
-        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "有人关闭了计时器"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone turned off the timer"
           }
         }
       }
@@ -5131,18 +2179,6 @@
     "push.notification.body.setTimerOn" : {
       "extractionState" : "manual",
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone set the timer to %@"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone set the timer to %@"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5161,18 +2197,6 @@
             "value" : "Alguien estableció el temporizador a %@"
           }
         },
-        "et" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone set the timer to %@"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone set the timer to %@"
-          }
-        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5180,30 +2204,6 @@
           }
         },
         "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone set the timer to %@"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone set the timer to %@"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone set the timer to %@"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone set the timer to %@"
-          }
-        },
-        "pl" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "Someone set the timer to %@"
@@ -5221,34 +2221,10 @@
             "value" : "Кто-то установил таймер на %@"
           }
         },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone set the timer to %@"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone set the timer to %@"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone set the timer to %@"
-          }
-        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "有人将计时器设为 %@"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Someone set the timer to %@"
           }
         }
       }
@@ -5256,18 +2232,6 @@
     "push.notification.body.sharedAudio" : {
       "extractionState" : "manual",
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "شارك رسالة صوتية"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Delte en lyd besked"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5286,18 +2250,6 @@
             "value" : "Compartió un mensaje de audio"
           }
         },
-        "et" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jagas häälsõnumit"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jakoi ääniviestin"
-          }
-        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5308,30 +2260,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ha condiviso un messaggio vocale"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "音声メッセージが共有されました"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pasidalino garso žinute"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deelde een audio bericht"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Udostępnij wiadomość audio"
           }
         },
         "pt-BR" : {
@@ -5346,34 +2274,10 @@
             "value" : "Поделился(-лась) аудиосообщением"
           }
         },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Je delil(-a) zvočno sporočilo"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bir sesli mesaj paylaştı"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Поділився(-лась) аудіоповідомленням"
-          }
-        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "分享了语音信息"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "分享了一則語音訊息"
           }
         }
       }
@@ -5381,18 +2285,6 @@
     "push.notification.body.sharedFile" : {
       "extractionState" : "manual",
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "شارك ملف"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Delte en fil"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5411,18 +2303,6 @@
             "value" : "Compartió un archivo"
           }
         },
-        "et" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jagas faili"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jakoi tiedoston"
-          }
-        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5433,30 +2313,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ha condiviso un file"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ファイルが共有されました"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pasidalino failu"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deelde een bestand"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Udostępniany plik"
           }
         },
         "pt-BR" : {
@@ -5471,34 +2327,10 @@
             "value" : "Поделился(-лась) файлом"
           }
         },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Je delil(-a) zbirko"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bir dosya paylaştı"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Поділився(-лась) файлом"
-          }
-        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "分享了文件"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "分享了一個檔案"
           }
         }
       }
@@ -5506,18 +2338,6 @@
     "push.notification.body.sharedLocation" : {
       "extractionState" : "manual",
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "شارك موقع"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Delte en placering"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5536,18 +2356,6 @@
             "value" : "Compartió una ubicación"
           }
         },
-        "et" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jagas asukohta"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jakoi sijainnin"
-          }
-        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5558,30 +2366,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ha condiviso una posizione"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "場所を共有しました"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pasidalino vieta"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deel een locatie"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Udostępniana lokalizacja"
           }
         },
         "pt-BR" : {
@@ -5596,34 +2380,10 @@
             "value" : "Поделился(-лась) местоположением"
           }
         },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Je delil(-a) lokacijo"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bir konum paylaştı"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Поділився(-лась) розташуванням"
-          }
-        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "分享了位置"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "分享了一個位置"
           }
         }
       }
@@ -5631,18 +2391,6 @@
     "push.notification.body.sharedPicture" : {
       "extractionState" : "manual",
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "شارك صورة"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Delte et billede"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5661,18 +2409,6 @@
             "value" : "Compartió una foto"
           }
         },
-        "et" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jagas pilti"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jakoi kuvan"
-          }
-        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5683,30 +2419,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ha condiviso un'immagine"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "写真が共有されました"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pasidalino paveikslu"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deelde een foto"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Udostępnił obrazek"
           }
         },
         "pt-BR" : {
@@ -5721,34 +2433,10 @@
             "value" : "Поделился(-лась) картинкой"
           }
         },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Je delil(-a) sliko"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bir resim paylaştı"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Поділився(-лась) картинкою"
-          }
-        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "分享了一张图片"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "分享了一幀圖片"
           }
         }
       }
@@ -5756,18 +2444,6 @@
     "push.notification.body.sharedVideo" : {
       "extractionState" : "manual",
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "شارك فيديو"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Delte en video"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5786,18 +2462,6 @@
             "value" : "Compartió un video"
           }
         },
-        "et" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jagas videot"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jakoi videon"
-          }
-        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5808,30 +2472,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ha condiviso un video"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ビデオを共有しました"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pasidalino vaizdo įrašu"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deelde een video"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Udostępniane wideo"
           }
         },
         "pt-BR" : {
@@ -5846,34 +2486,10 @@
             "value" : "Поделился(-лась) видео"
           }
         },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Je delil(-a) video"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bir video paylaştı"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Поділився(-лась) відео"
-          }
-        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "分享了一段视频"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "分享了一段影片"
           }
         }
       }
@@ -5881,18 +2497,6 @@
     "push.notification.body.textWithMention" : {
       "extractionState" : "manual",
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Mention: %@"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Mention: %@"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5911,18 +2515,6 @@
             "value" : "Mención: %@"
           }
         },
-        "et" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Mention: %@"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Mention: %@"
-          }
-        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5930,30 +2522,6 @@
           }
         },
         "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Mention: %@"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Mention: %@"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Mention: %@"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Mention: %@"
-          }
-        },
-        "pl" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "Mention: %@"
@@ -5971,34 +2539,10 @@
             "value" : "Упоминание: %@"
           }
         },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Mention: %@"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Mention: %@"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Mention: %@"
-          }
-        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "提及：%@"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Mention: %@"
           }
         }
       }
@@ -6006,18 +2550,6 @@
     "push.notification.body.textWithMentionFromSender" : {
       "extractionState" : "manual",
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Mention from %@: %@"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Mention from %@: %@"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6036,18 +2568,6 @@
             "value" : "Mención de %@: %@"
           }
         },
-        "et" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Mention from %@: %@"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Mention from %@: %@"
-          }
-        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6055,30 +2575,6 @@
           }
         },
         "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Mention from %@: %@"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Mention from %@: %@"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Mention from %@: %@"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Mention from %@: %@"
-          }
-        },
-        "pl" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "Mention from %@: %@"
@@ -6096,34 +2592,10 @@
             "value" : "Упоминание от %@: %@"
           }
         },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Mention from %@: %@"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Mention from %@: %@"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Mention from %@: %@"
-          }
-        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "来自 %@ 的提及：%@"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Mention from %@: %@"
           }
         }
       }
@@ -6131,18 +2603,6 @@
     "push.notification.body.textWithReply" : {
       "extractionState" : "manual",
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Reply: %@"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Reply: %@"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6161,18 +2621,6 @@
             "value" : "Respuesta: %@"
           }
         },
-        "et" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Reply: %@"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Reply: %@"
-          }
-        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6180,30 +2628,6 @@
           }
         },
         "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Reply: %@"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Reply: %@"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Reply: %@"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Reply: %@"
-          }
-        },
-        "pl" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "Reply: %@"
@@ -6221,34 +2645,10 @@
             "value" : "Ответ: %@"
           }
         },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Reply: %@"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Reply: %@"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Reply: %@"
-          }
-        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "回复：%@"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Reply: %@"
           }
         }
       }
@@ -6256,18 +2656,6 @@
     "push.notification.body.textWithReplyFromSender" : {
       "extractionState" : "manual",
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Reply from %@: %@"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Reply from %@: %@"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6286,18 +2674,6 @@
             "value" : "Respuesta de %@: %@"
           }
         },
-        "et" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Reply from %@: %@"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Reply from %@: %@"
-          }
-        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6305,30 +2681,6 @@
           }
         },
         "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Reply from %@: %@"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Reply from %@: %@"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Reply from %@: %@"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Reply from %@: %@"
-          }
-        },
-        "pl" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "Reply from %@: %@"
@@ -6346,34 +2698,10 @@
             "value" : "Ответ от %@:%@"
           }
         },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Reply from %@: %@"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Reply from %@: %@"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Reply from %@: %@"
-          }
-        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "来自 %@ 的回复：%@"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Reply from %@: %@"
           }
         }
       }
@@ -6381,18 +2709,6 @@
     "push.notification.body.videoCall" : {
       "extractionState" : "manual",
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Incoming video call"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Incoming video call"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6411,18 +2727,6 @@
             "value" : "Videollamada entrante"
           }
         },
-        "et" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Incoming video call"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Incoming video call"
-          }
-        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6430,30 +2734,6 @@
           }
         },
         "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Incoming video call"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Incoming video call"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Incoming video call"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Incoming video call"
-          }
-        },
-        "pl" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "Incoming video call"
@@ -6471,34 +2751,10 @@
             "value" : "Входящий видеозвонок"
           }
         },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Incoming video call"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Incoming video call"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Incoming video call"
-          }
-        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "视频来电"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Incoming video call"
           }
         }
       }
@@ -6506,18 +2762,6 @@
     "push.notification.body.videoCallFromSender" : {
       "extractionState" : "manual",
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ is calling with video"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ is calling with video"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6536,18 +2780,6 @@
             "value" : "Llamada %@ con vídeo"
           }
         },
-        "et" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ is calling with video"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ is calling with video"
-          }
-        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6555,30 +2787,6 @@
           }
         },
         "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ is calling with video"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ is calling with video"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ is calling with video"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ is calling with video"
-          }
-        },
-        "pl" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "%@ is calling with video"
@@ -6596,34 +2804,10 @@
             "value" : "%@ вызывает с видео"
           }
         },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ is calling with video"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ is calling with video"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ is calling with video"
-          }
-        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 正在视频通话"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ is calling with video"
           }
         }
       }
@@ -6631,18 +2815,6 @@
     "push.notification.title" : {
       "extractionState" : "manual",
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ in %@"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ in %@"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6661,18 +2833,6 @@
             "value" : "%@ en %@"
           }
         },
-        "et" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ in %@"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ in %@"
-          }
-        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6680,30 +2840,6 @@
           }
         },
         "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ in %@"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ in %@"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ in %@"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ in %@"
-          }
-        },
-        "pl" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "%@ in %@"
@@ -6721,34 +2857,10 @@
             "value" : "%@ в %@"
           }
         },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ in %@"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ in %@"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ in %@"
-          }
-        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 在 %@"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%@ in %@"
           }
         }
       }
@@ -6757,18 +2869,6 @@
       "comment" : "Meeting update notification title: the meeting's title.",
       "extractionState" : "manual",
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Update: %@"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Update: %@"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6787,18 +2887,6 @@
             "value" : "Update: %@"
           }
         },
-        "et" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Update: %@"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Update: %@"
-          }
-        },
         "fr" : {
           "stringUnit" : {
             "state" : "new",
@@ -6806,30 +2894,6 @@
           }
         },
         "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Update: %@"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Update: %@"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Update: %@"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Update: %@"
-          }
-        },
-        "pl" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "Update: %@"
@@ -6847,31 +2911,7 @@
             "value" : "Обновление: %@"
           }
         },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Update: %@"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Update: %@"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Update: %@"
-          }
-        },
         "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Update: %@"
-          }
-        },
-        "zh-Hant" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "Update: %@"
