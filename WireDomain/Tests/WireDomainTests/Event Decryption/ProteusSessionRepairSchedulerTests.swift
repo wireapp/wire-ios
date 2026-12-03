@@ -85,32 +85,6 @@ final class ProteusSessionRepairSchedulerTests: XCTestCase {
 
     // MARK: - Tests
 
-    func testItSchedulesRepair_WhenSessionIsBroken() async {
-        // When
-        await makeSUT().scheduleRepairIfNeeded(
-            for: brokenSessionError,
-            senderUserID: senderUserID,
-            senderClientID: senderClientID
-        )
-
-        // Then
-        let isScheduled = await isRepairScheduled()
-        XCTAssertTrue(isScheduled)
-    }
-
-    func testItSchedulesRepair_ForInvalidMessageError() async {
-        // When
-        await makeSUT().scheduleRepairIfNeeded(
-            for: .failedToDecryptData(.Other(errorCode: 202)),
-            senderUserID: senderUserID,
-            senderClientID: senderClientID
-        )
-
-        // Then
-        let isScheduled = await isRepairScheduled()
-        XCTAssertTrue(isScheduled)
-    }
-
     func testItDoesNotScheduleRepair_ForErrorsThatAreNotABrokenSession() async {
         let errors: [ProteusService.DecryptionError] = [
             .failedToDecryptData(.DuplicateMessage),
@@ -130,6 +104,27 @@ final class ProteusSessionRepairSchedulerTests: XCTestCase {
             // Then
             let isScheduled = await isRepairScheduled()
             XCTAssertFalse(isScheduled, "Unexpected repair for \(error)")
+        }
+    }
+
+    func testItScheduleRepair_ForErrorsThatAreABrokenSession() async {
+        let errors: [ProteusService.DecryptionError] = [
+            .failedToDecryptData(.Other(errorCode: 202)),
+            .failedToDecryptData(.Other(errorCode: 212)),
+            .failedToDecryptData(.Other(errorCode: 406))
+        ]
+
+        for error in errors {
+            // When
+            await makeSUT().scheduleRepairIfNeeded(
+                for: error,
+                senderUserID: senderUserID,
+                senderClientID: senderClientID
+            )
+
+            // Then
+            let isScheduled = await isRepairScheduled()
+            XCTAssertTrue(isScheduled, "Expected repair for \(error)")
         }
     }
 
