@@ -45,6 +45,12 @@ public extension String {
 public extension GenericMessage {
 
     func obfuscatedMessage() -> GenericMessage? {
+        guard var obfuscatedMessage = makeObfuscatedMessage() else { return nil }
+        obfuscatedMessage.copyClientCreatedAt(from: self)
+        return obfuscatedMessage
+    }
+
+    private func makeObfuscatedMessage() -> GenericMessage? {
         guard let messageID = (messageID as String?).flatMap(UUID.init(transportString:)) else { return nil }
         guard case .ephemeral? = content else { return nil }
 

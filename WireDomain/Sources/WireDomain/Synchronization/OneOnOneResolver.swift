@@ -297,6 +297,7 @@ public struct OneOnOneResolver: OneOnOneResolverProtocol {
             guard
                 let otherUser = ZMUser.fetch(with: userID, in: context),
                 let conversation = otherUser.oneOnOneConversation,
+                readOnly || !otherUser.isAccountDeleted,
                 conversation.isForcedReadOnly != readOnly
             else {
                 return
