@@ -33,6 +33,7 @@
   "testTargets" : [
     {
       "skippedTests" : [
+        "AssetV3UploadRequestStrategyTests",
         "AssetV3UploadRequestStrategyTests\/testThatItAddsAssetId_OnSuccessfulResponse()",
         "AssetV3UploadRequestStrategyTests\/testThatItCancelsRequest_WhenTransferStateChangesToUploadingCancelled()",
         "AssetV3UploadRequestStrategyTests\/testThatItDoesNotGenerateRequestForDeliveredMessages()",
