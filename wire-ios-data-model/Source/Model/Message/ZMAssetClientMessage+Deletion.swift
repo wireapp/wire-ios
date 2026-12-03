@@ -46,7 +46,6 @@ extension ZMAssetClientMessage: PendingMessageDeletable {
     /// message is only sent once the upload has succeeded, so nobody else has it.
     public var isDeletableWhilePending: Bool {
         guard
-            DeveloperFlag.offlinePendingMessages.isOn,
             !isEphemeral,
             !isExpired,
             !delivered,

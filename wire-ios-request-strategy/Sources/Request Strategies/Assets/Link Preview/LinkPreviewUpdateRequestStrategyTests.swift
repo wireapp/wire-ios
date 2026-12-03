@@ -51,7 +51,6 @@ class LinkPreviewUpdateRequestStrategyTests: MessagingTestBase {
     override func tearDown() {
         applicationStatus = nil
         sut = nil
-        DeveloperFlag.storage = .standard
         super.tearDown()
     }
 
@@ -210,8 +209,6 @@ class LinkPreviewUpdateRequestStrategyTests: MessagingTestBase {
 
     func testThatAnInFlightLinkPreviewSendPreventsInPlaceEditAndLocalDeletion() {
         // GIVEN: an undelivered pending message whose link preview send is held in flight.
-        DeveloperFlag.storage = .temporary()
-        DeveloperFlag.offlinePendingMessages.enable(true)
         let didStartSending = XCTestExpectation(description: "didStartSending")
         let (sendRelease, releaseSend) = AsyncStream<Void>.makeStream()
         var message: ZMClientMessage!
@@ -252,8 +249,6 @@ class LinkPreviewUpdateRequestStrategyTests: MessagingTestBase {
 
     func testThatItDoesNotSendLinkPreviewOfMessageDeletedBeforeSending() {
         // GIVEN
-        DeveloperFlag.storage = .temporary()
-        DeveloperFlag.offlinePendingMessages.enable(true)
         let didComplete = XCTestExpectation(description: "didComplete")
         didComplete.assertForOverFulfill = true
         syncMOC.performGroupedAndWait {
@@ -275,8 +270,6 @@ class LinkPreviewUpdateRequestStrategyTests: MessagingTestBase {
 
     func testThatItDoesNotSendLinkPreviewWhenSendAttemptCannotBePersisted() {
         // GIVEN: a saved, undelivered pending message and a context that fails to save.
-        DeveloperFlag.storage = .temporary()
-        DeveloperFlag.offlinePendingMessages.enable(true)
         let didComplete = XCTestExpectation(description: "didComplete")
         didComplete.assertForOverFulfill = true
         var message: ZMClientMessage!

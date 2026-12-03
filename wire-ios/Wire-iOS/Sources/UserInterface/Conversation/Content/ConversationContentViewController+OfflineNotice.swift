@@ -23,7 +23,7 @@ extension ConversationContentViewController: ZMNetworkAvailabilityObserver {
     /// Shows the offline notice in the messages while the device is offline, like the network status bar.
     func observeNetworkAvailabilityForOfflineNotice() {
         // The cast is not needed for compilation but is a necessary hack for tests
-        guard DeveloperFlag.offlinePendingMessages.isOn, let userSession = userSession as? ZMUserSession else {
+        guard let userSession = userSession as? ZMUserSession else {
             return
         }
 
