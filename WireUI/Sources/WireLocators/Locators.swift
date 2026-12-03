@@ -125,6 +125,13 @@ public enum Locators {
         case saveToFiles = "Save to Files"
     }
 
+    public enum LiveActivity: String {
+
+        case accountName = "UploadsLiveActivityAccount"
+        case statusCheck = "UploadsLiveActivityStatusCheck"
+        case progress = "UploadsLiveActivityProgress"
+    }
+
     public enum AccountSettingsPage: String {
 
         // TODO: [WPB-21952] Improve these identifiers later.
@@ -194,6 +201,7 @@ public enum Locators {
         case labelSelfDeletingMessagesOFF = "Self-deleting messages are off"
         case selfDeletedMessage
         case ephemeralCountdown
+        case scheduledForDeletionSystemMessage
         case sharedFileLabel = "FileTransferTopLabel"
         case sharedFileDetailsLabel = "FileTransferBottomLabel"
         case fileTypeIcon = "FileTransferFileTypeIcon"
@@ -206,6 +214,7 @@ public enum Locators {
         case classifiedBanner = "ClassificationBannerClassified"
         case photoButton
         case cameraRollButton
+        case takePictureButton
         case uploadFileButton
         case locationButton
         case add = "Add"
@@ -408,6 +417,7 @@ public enum Locators {
     public enum OnMyiPhonePage: String {
 
         case onMyiPhoneLabel = "On My iPhone"
+        case onMyiPhoneActionsMenu = "On My iPhone, Actions Menu"
         case save = "Save"
         case search = "Search"
 
@@ -625,16 +635,34 @@ public enum Locators {
             }
         }
 
+        public enum MoveToFolderPage: String {
+            case moveHere
+            case cancel
+        }
+
         public enum FilesPage: String {
             case close
             case createFolder
+            case selectItems
             case createFile
             case upload
             case recycleBin
             case sharedDrivePageHeader = "Shared Drive"
             case deleteOnBottomSheet = "Delete"
             case moreOptions = "More"
+            case moreOptionRecycleBin
             case recycleBinPageheader = "Recycle Bin"
+            case moveToFolder
+            case moveToFolderFloatingButton
+            case deleteFloatingButton
+            case restoreFloatingButton
+            case makeAvailableOfflineFloatingButton
+            case removeAvailableOfflineFloatingButton
+            case folderOfflineWarning
+            case done
+            case deleteAll
+            case selectAll
+            case deselectAll
 
             public static func createFileTemplate(_ kind: String) -> String {
                 "createFileTemplate.\(kind)"
@@ -773,6 +801,16 @@ public enum Locators {
         public enum MeetingForm: String {
             case save = "meetingFormSave"
             case title = "meetingFormTitle"
+            case password = "meetingFormPassword"
+            case confirmPassword = "meetingFormConfirmPassword"
+            case clearPassword = "meetingFormClearPassword"
+            case clearConfirmPassword = "meetingFormClearConfirmPassword"
+            case passwordVisibility = "meetingFormPasswordVisibility"
+            case confirmPasswordVisibility = "meetingFormConfirmPasswordVisibility"
+            case copyPassword = "meetingFormCopyPassword"
+            case generatePassword = "meetingFormGeneratePassword"
+            case passwordRequirements = "meetingFormPasswordRequirements"
+            case passwordReminder = "meetingFormPasswordReminder"
             case clearTitle = "meetingFormClearTitle"
             case participants = "meetingFormParticipants"
             case membersSelect = "meetingMembersSelect"
@@ -826,6 +864,21 @@ public enum Locators {
             case attendingLabel = "Attending Label"
         }
 
+        public enum MeetingLink: String {
+            case generate = "meetingLinkGenerate"
+            case create = "meetingLinkCreate"
+            case close = "meetingLinkClose"
+            case consequence = "meetingLinkConsequence"
+            case url = "meetingLinkURL"
+            case passwordState = "meetingLinkPasswordState"
+            case copy = "meetingLinkCopy"
+            case copied = "meetingLinkCopied"
+            case cancel = "meetingLinkCancel"
+            case loading = "meetingLinkLoading"
+            case error = "meetingLinkError"
+            case retry = "meetingLinkRetry"
+        }
+
         public enum MeetingRow: String {
             case title = "meetingTitle"
             case menu = "meetingMenu"
@@ -835,6 +888,7 @@ public enum Locators {
             case rowPrefix = "meetingRow."
             case deleteForMeButton = "Delete Meeting for Me Button"
             case joinButton = "Join Button"
+            case meetingLink = "meetingRowLink"
 
             public static func rowIdentifier(domain: String, id: UUID, start: Date) -> String {
                 "meetingRow.\(domain).\(id.uuidString).\(Int(start.timeIntervalSince1970))"

@@ -67,6 +67,27 @@ final class ConversationCallingEventNotificationBuilderTests: XCTestCase {
 
     // MARK: - CallKit Tests
 
+    func testCallContentDecodesRemoteMuteWithoutAVSFields() throws {
+        var calling = Calling()
+        calling.content = """
+        {"type":"REMOTEMUTE","data":{"targets":{"wire.com":{"user-id":["client-id"]}}}}
+        """
+
+        let content = try XCTUnwrap(CallContent.decode(from: calling))
+        XCTAssertEqual(content.remoteMuteTargets, ["wire.com": ["user-id": ["client-id"]]])
+        XCTAssertFalse(content.isIncomingCall)
+
+        for invalid in [
+            "{\"type\":\"REMOTEMUTE\"}",
+            "{\"type\":\"REMOTEMUTE\",\"data\":{\"targets\":[]}}",
+            "{\"type\":\"CONFSTART\",\"resp\":false}",
+            "{\"type\":\"CONFSTART\",\"src_clientid\":\"client-id\"}"
+        ] {
+            calling.content = invalid
+            XCTAssertNil(CallContent.decode(from: calling), invalid)
+        }
+    }
+
     func testCallContentDecodesConferenceTimestampWithoutDroppingCall() {
         let timestamps: [(String, String?)] = [
             ("\"1000\"", "1000"),
@@ -125,12 +146,17 @@ final class ConversationCallingEventNotificationBuilderTests: XCTestCase {
                 accountID: Scaffolding.accountID
             )
 
+            let eventTimestamp = Date.now
             let userNotification = await sut.buildContent(
                 calling: calling,
-                at: .now,
+                at: eventTimestamp,
                 conversationID: Scaffolding.conversationID,
                 senderID: Scaffolding.userID
             )
+
+            if case let .callKit(payload) = userNotification {
+                XCTAssertEqual(payload["eventTimestamp"] as? TimeInterval, eventTimestamp.timeIntervalSince1970)
+            }
 
             try await internalCallKitTest_assertNotificationContent(
                 testUsecase: callKitTestUsecase,
@@ -306,9 +332,7 @@ final class ConversationCallingEventNotificationBuilderTests: XCTestCase {
         let unhandledCallJson = """
         {
             "type": "REMOTEMUTE",
-            "src_clientid": "clientid",
-            "resp": false,
-            "props": { "videosend": "false" }
+            "data": { "targets": { "wire.com": { "user-id": ["client-id"] } } }
         }
         """
 
@@ -340,6 +364,44 @@ final class ConversationCallingEventNotificationBuilderTests: XCTestCase {
     }
 
     // MARK: - "Regular" notification call tests
+
+    func testMissedGroupCallKeepsIncomingCaller() async throws {
+        let callerID = UserID(id: .mockID4, domain: "caller.example.com")
+        for isMLS in [false, true] {
+            for suppressStart in [false, true] {
+                let eventBuilder = try await makeConversationEventBuilder()
+                let caller = await context.perform { [self] in modelHelper.createUser(in: context) }
+                let sender = try XCTUnwrap(userLocalStore.fetchOrCreateUserIdDomain_MockValue)
+                userLocalStore.fetchOrCreateUserIdDomain_MockMethod = { id, domain in
+                    id == callerID.id && domain == callerID.domain ? caller : sender
+                }
+                userLocalStore.nameFor_MockMethod = { $0 === caller ? "User A" : "User B" }
+
+                var start = Calling()
+                start.content = setupCallingContentMock(type: "CONFSTART")
+                conversationLocalStore.conversationMutedMessageTypesIncludingAvailability_MockValue =
+                    .some(suppressStart ? .all : .none)
+                _ = try await eventBuilder.buildContent(event: makeMessageEvent(
+                    GenericMessage(content: start), senderID: callerID, isMLS: isMLS
+                ))
+
+                conversationLocalStore.conversationMutedMessageTypesIncludingAvailability_MockValue = .some(.none)
+                var end = Calling()
+                end.content = """
+                {"type":"CONFEND","src_userid":"\(Scaffolding.userID.id)","src_clientid":"client","resp":false}
+                """
+                let notifications = try await eventBuilder.buildContent(event: makeMessageEvent(
+                    GenericMessage(content: end), senderID: Scaffolding.userID, isMLS: isMLS
+                ))
+                guard let notification = notifications?.first, case let .text(content) = notification else {
+                    XCTFail("Expected a missed-call notification (MLS: \(isMLS), muted: \(suppressStart))")
+                    continue
+                }
+                XCTAssertEqual(content.body, "User A called")
+                XCTAssertEqual(content.userInfo["senderIDString"] as? String, callerID.id.uuidString)
+            }
+        }
+    }
 
     func testGroupCallEndedAfterSelfStartedOrAnsweredElsewhereDoesNotShowMissedCall() async throws {
         let eventBuilder = try await makeConversationEventBuilder()

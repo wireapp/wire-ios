@@ -66,6 +66,7 @@ final class ConversationReplyWithTextCell: UIView, ConversationMessageCell, Text
         let view = LinkInteractionTextView.withBlockquoteBars()
         view.isEditable = false
         view.isSelectable = true
+        view.isCopyAllowed = { [weak self] in self?.message?.canBeCopied ?? false }
         view.backgroundColor = .clear
         view.isScrollEnabled = false
         view.textContainerInset = .zero
@@ -261,10 +262,9 @@ final class ConversationReplyWithTextCell: UIView, ConversationMessageCell, Text
     }
 
     private func setupAccessibility(accessibilityLabel: String) {
-        typealias Conversation = L10n.Accessibility.Conversation
         isAccessibilityElement = false
         self.accessibilityLabel = accessibilityLabel
-        accessibilityHint = "\(Conversation.MessageInfo.hint), \(Conversation.MessageOptions.hint)"
+        accessibilityHint = nil
     }
 
     // MARK: - Reply tap
@@ -288,9 +288,10 @@ final class ConversationReplyWithTextCell: UIView, ConversationMessageCell, Text
     }
 
     func openMention(_ mention: Mention) -> Bool {
+        guard let user = mention.user else { return false }
         delegate?.conversationMessageWantsToOpenUserDetails(
             self,
-            user: mention.user,
+            user: user,
             sourceView: messageTextView,
             frame: selectionRect
         )

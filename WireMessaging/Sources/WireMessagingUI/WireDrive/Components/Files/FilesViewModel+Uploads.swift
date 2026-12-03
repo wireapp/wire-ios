@@ -33,15 +33,7 @@ package extension FilesViewModel {
         return navigationPath.last?.filePath ?? cellName
     }
 
-    private var isDriveDirectUploadsEnabled: Bool {
-        UserDefaults.standard.bool(forKey: "enableDriveDirectUploads")
-    }
-
     private static var pickedMediaDirectoryName: String { "drive-upload-picked" }
-
-    var canUpload: Bool {
-        uploadDestinationPath != nil && selfUserRole == .editor && isDriveDirectUploadsEnabled
-    }
 
     func requestPhotosPermissions() async -> Bool {
         let result = await PHPhotoLibrary.requestAuthorization(for: .readWrite)
@@ -63,6 +55,8 @@ package extension FilesViewModel {
         // Only exports owned by Wire are cleaned up; document-picker originals are never touched.
         defer { removeTemporaryExports(of: sources) }
 
+        await refreshPermissions()
+        guard selfUserRole == .editor else { return }
         guard let destinationFolderPath = uploadDestinationPath, !sources.isEmpty else { return }
 
         do {

@@ -878,6 +878,37 @@ final class WireCallCenterV3Tests: MessagingTest {
         XCTAssert(waitForCustomExpectations(withTimeout: 0.5))
     }
 
+    func testThatClosingAnMLSOneOnOneCallLeavesTheSubconversationOnlyWithSFT() throws {
+        let conversationID = try XCTUnwrap(oneOnOneConversationID)
+        oneOnOneConversation.messageProtocol = .mls
+        oneOnOneConversation.mlsGroupID = .random()
+
+        let mlsService = MockMLSServiceInterface()
+        syncMOC.performAndWait { syncMOC.mlsService = mlsService }
+
+        let directCallLeave = expectation(description: "Direct call leaves the subconversation")
+        directCallLeave.isInverted = true
+        mlsService.leaveSubconversationParentQualifiedIDParentGroupIDSubconversationType_MockMethod = { _, _, _ in
+            directCallLeave.fulfill()
+        }
+
+        sut.closeCall(conversationId: conversationID)
+
+        wait(for: [directCallLeave], timeout: 0.5)
+        XCTAssertTrue(mockAVSWrapper.didCallEndCall)
+
+        let config = Feature.ConferenceCalling.Config(useSFTForOneToOneCalls: true)
+        conferenceCalling.config = try JSONEncoder().encode(config)
+        let sftCallLeave = expectation(description: "SFT call leaves the subconversation")
+        mlsService.leaveSubconversationParentQualifiedIDParentGroupIDSubconversationType_MockMethod = { _, _, _ in
+            sftCallLeave.fulfill()
+        }
+
+        sut.closeCall(conversationId: conversationID)
+
+        wait(for: [sftCallLeave], timeout: 0.5)
+    }
+
     func testThatItLeavesSubconversationIfNeededOnIncoming() throws {
         // Given
         groupConversation.messageProtocol = .mls
@@ -1346,6 +1377,24 @@ final class WireCallCenterV3Tests: MessagingTest {
         }
     }
 
+    func testMLSMeetingStartsWithMeetingFlag_TC_11979() throws {
+        groupConversation.groupType = .meeting
+
+        try assertMLSConference(
+            expectedCallState: .outgoing(isVideo: false, degraded: false),
+            expectedCallerID: selfUserID,
+            expectedConversationID: groupConversationID
+        ) {
+            try sut.startCall(in: groupConversation, isVideo: false)
+            XCTAssertNil(mockAVSWrapper.startCallArguments)
+            XCTAssertTrue(waitForCustomExpectations(withTimeout: 0.5))
+
+            let arguments = try XCTUnwrap(mockAVSWrapper.startCallArguments)
+            XCTAssertEqual(arguments.conversationType, .mlsConference)
+            XCTAssertTrue(arguments.isMeeting)
+        }
+    }
+
     func assertMLSConference(
         expectedCallState: CallState,
         expectedCallerID: AVSIdentifier,
@@ -1570,7 +1619,7 @@ final class WireCallCenterV3Tests: MessagingTest {
                 conversationId: groupConversationID,
                 userId: sender,
                 clientId: otherUserClientID
-            ))
+            ), senderDomain: "caller.example")
         }
 
         for isReady in [false, true] {
@@ -1606,6 +1655,39 @@ final class WireCallCenterV3Tests: MessagingTest {
                     accountID: selfUserID.identifier,
                     isCallerSelf: false
                 ), "A later unanswered conference must still be reported as missed")
+
+                let callerTracker = CallNotificationCallerTracker(
+                    userDefaults: try XCTUnwrap(UserDefaults(suiteName: suiteName))
+                )
+                XCTAssertEqual(callerTracker.track(
+                    callContent: end,
+                    conversationID: groupConversationID.identifier,
+                    accountID: selfUserID.identifier,
+                    senderID: .init(id: .mockID4, domain: "ending.example"),
+                    isCallerSelf: false,
+                    eventTimestamp: .now,
+                    now: .now
+                ), .init(id: otherUserID.identifier, domain: "caller.example"))
+
+                processStart(sender: otherUserID, responded: false, timestamp: "3000")
+                let endTime = Date.now
+                sut.processCallEvent(CallEvent(
+                    data: Data(#"{"type":"CONFEND","src_clientid":"other","resp":false}"#.utf8),
+                    currentTimestamp: .now,
+                    serverTimestamp: endTime,
+                    conversationId: groupConversationID,
+                    userId: otherUserID,
+                    clientId: otherUserClientID
+                ))
+                XCTAssertNil(callerTracker.track(
+                    callContent: end,
+                    conversationID: groupConversationID.identifier,
+                    accountID: selfUserID.identifier,
+                    senderID: .init(id: otherUserID.identifier, domain: otherUserID.domain ?? ""),
+                    isCallerSelf: false,
+                    eventTimestamp: endTime.addingTimeInterval(1),
+                    now: .now
+                ))
             }
         }
     }
@@ -1641,6 +1723,32 @@ final class WireCallCenterV3Tests: MessagingTest {
             XCTAssertEqual(event.data, data)
             XCTAssertEqual(conversationType, .oneToOne)
             XCTAssertFalse(isMeeting)
+        }
+    }
+
+    func testReceivedMLSCallPreservesMeetingFlag_TC_11979() throws {
+        groupConversation.messageProtocol = .mls
+        groupConversation.mlsGroupID = .random()
+        try uiMOC.save()
+        sut.setCallReady(version: 3)
+
+        for isMeeting in [true, false] {
+            groupConversation.groupType = isMeeting ? .meeting : .group
+            let previousCount = mockAVSWrapper.receivedCallEvents.count
+            sut.processCallEvent(CallEvent(
+                data: verySmallJPEGData(),
+                currentTimestamp: .now,
+                serverTimestamp: .now,
+                conversationId: groupConversationID,
+                userId: otherUserID,
+                clientId: otherUserClientID
+            ))
+            XCTAssertTrue(waitForAllGroupsToBeEmpty(withTimeout: 0.5))
+
+            XCTAssertEqual(mockAVSWrapper.receivedCallEvents.count, previousCount + 1)
+            let (_, conversationType, receivedIsMeeting) = try XCTUnwrap(mockAVSWrapper.receivedCallEvents.last)
+            XCTAssertEqual(conversationType, .mlsConference)
+            XCTAssertEqual(receivedIsMeeting, isMeeting)
         }
     }
 

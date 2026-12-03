@@ -45,6 +45,11 @@ extension FilesViewModel {
                 fileCache: dependencies.fileCache,
                 localAssetStore: dependencies.localAssetStore
             ),
+            emptyRecycleBin: WireDriveEmptyRecycleBinUseCase(
+                repository: dependencies.nodesRepository,
+                fileCache: dependencies.fileCache,
+                localAssetStore: dependencies.localAssetStore
+            ),
             restoreNodes: WireDriveRestoreNodesUseCase(
                 repository: dependencies.nodesRepository,
                 fileCache: dependencies.fileCache,
@@ -89,7 +94,7 @@ extension FilesViewModel {
             observeAsset: WireDriveObserveAssetUseCase(
                 localAssetRepository: dependencies.localAssetRepository
             ),
-            moveNode: WireDriveMoveNodeUseCase(
+            moveNodes: WireDriveMoveNodesUseCase(
                 nodesRepository: dependencies.nodesRepository,
                 localAssetRepository: dependencies.localAssetRepository
             ),

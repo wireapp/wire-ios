@@ -675,6 +675,8 @@
 
 "content.system.message_conversation_scheduled_for_deletion.text" = "This group will be automatically deleted on %@, as there are no eligible group admins.";
 "content.system.message_conversation_scheduled_for_deletion.read_more.text" = "Read more";
+"content.system.offline_notice.title" = "You are offline.";
+"content.system.offline_notice.message" = "Your messages will be sent once you are online again.";
 
 //
 "content.system.is_verified" = "Tutte le impronte digitali sono state verificate";
@@ -1053,9 +1055,13 @@
 "message.delete_dialog.action.cancel" = "Annulla";
 "message.delete_dialog.action.hide" = "Elimina per me";
 "message.delete_dialog.action.delete" = "Elimina per tutti";
+"message.delete_pending_failed.title" = "Message Is Being Sent";
+"message.delete_pending_failed.message" = "You can delete this message once it has been sent.";
 
 // Edit message
 "message.menu.edit.title" = "Modifica";
+"message.edit_pending_failed.title" = "Message Is Being Sent";
+"message.edit_pending_failed.message" = "You can edit this message once it has been sent.";
 
 // Accept connection request
 "profile.connection_request_dialog.title" = "Accettare?";
@@ -2268,3 +2274,6 @@
 "account_blocked.generic_error.alert.switch_accounts" = "Switch accounts";
 "account_blocked.generic_error.alert.send_logs" = "Send Debug Report";
 "account_blocked.generic_error.alert.retry" = "Riprova";
+
+/* Shown in a user profile while their account is not ready to receive connections. */
+"profile.details.non_contactable" = "You can communicate with %@ once they are set up.";

@@ -296,8 +296,10 @@ class MockUserType: NSObject, UserType, Decodable, EditableUserType {
 
     // MARK: - Methods
 
+    var connectCallCount = 0
+
     func connect(completion: @escaping (Error?) -> Void) {
-        // No op
+        connectCallCount += 1
     }
 
     func isGuest(in conversation: ConversationLike) -> Bool {

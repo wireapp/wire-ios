@@ -181,19 +181,23 @@ class SharedDriveFilesPage: PageModel {
     }
 
     func verifyFileMovedToSharedDrive(fileName: String) -> Bool {
-        while !fileMetadataText.exists {
-            pullToRefresh()
+        for attempt in 0 ..< 3 {
+            if fileMetadataText.waitForExistence(timeout: 5) {
+                return fileMetadataText.label.contains(fileName)
+            }
+            if attempt < 2 {
+                pullToRefresh()
+            }
         }
-
-        return fileMetadataText.label.contains(fileName)
+        return false
     }
 
     private func pullToRefresh() {
-        let table = app.tables.firstMatch
-        XCTAssertTrue(table.waitForExistence(timeout: 3))
+        let list = app.collectionViews.firstMatch
+        XCTAssertTrue(list.waitForExistence(timeout: 3))
 
-        let start = table.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2))
-        let end = table.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
+        let start = list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2))
+        let end = list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
 
         start.press(forDuration: 0.1, thenDragTo: end)
     }
@@ -223,10 +227,7 @@ class SharedDriveFilesPage: PageModel {
     }
 
     func verifyFolderIsCreated(folderName: String) -> Bool {
-        app.staticTexts
-            .matching(identifier: folderName)
-            .element
-            .waitForExistence(timeout: 2)
+        fileRow(named: folderName).waitForExistence(timeout: 15)
     }
 
     // MARK: - Sort and filter
@@ -271,6 +272,58 @@ class SharedDriveFilesPage: PageModel {
         app.staticTexts
             .matching(NSPredicate(format: "label BEGINSWITH %@", name))
             .firstMatch
+    }
+
+    // MARK: - Multiple selection
+
+    var listedFileNames: [String] {
+        listedItems.allElementsBoundByIndex.compactMap { $0.label.components(separatedBy: ",").first }
+    }
+
+    func waitForOfflineAvailability(ofFileNamed name: String, timeout: TimeInterval = 15) -> Bool {
+        let predicate = NSPredicate(format: "label CONTAINS %@", "Available offline")
+        let expectation = XCTNSPredicateExpectation(predicate: predicate, object: fileRow(named: name))
+        return XCTWaiter().wait(for: [expectation], timeout: timeout) == .completed
+    }
+
+    func makeSelectedItemsAvailableOffline() {
+        let button = app.buttons[Locators.WireDrive.FilesPage.makeAvailableOfflineFloatingButton.rawValue]
+        XCTAssertTrue(button.waitAndTap(timeout: 3), "Make available offline button wasn't tappable")
+    }
+
+    func removeOfflineAccessOnSelectedItems() {
+        let button = app.buttons[Locators.WireDrive.FilesPage.removeAvailableOfflineFloatingButton.rawValue]
+        XCTAssertTrue(button.waitAndTap(timeout: 3), "Remove offline access button wasn't tappable")
+    }
+
+    func selectItems(named names: [String]) {
+        XCTAssertTrue(moreOptionOnSharedDrive.waitAndTap(timeout: 3))
+        XCTAssertTrue(app.buttons[Locators.WireDrive.FilesPage.selectItems.rawValue].waitAndTap(timeout: 3))
+
+        for name in names {
+            XCTAssertTrue(fileRow(named: name).waitAndTap(timeout: 5), "Item '\(name)' couldn't be selected")
+        }
+    }
+
+    func moveSelectedItems(toFolder folderName: String) {
+        let moveToFolderButton = app.buttons[Locators.WireDrive.FilesPage.moveToFolderFloatingButton.rawValue]
+        XCTAssertTrue(moveToFolderButton.waitAndTap(timeout: 3), "Move to folder button wasn't tappable")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label == %@", folderName)).element(boundBy: 1)
+            .waitAndTap(timeout: 5))
+
+        let moveHereButton = app.buttons[Locators.WireDrive.MoveToFolderPage.moveHere.rawValue]
+        XCTAssertTrue(moveHereButton.waitAndTap(timeout: 5), "Move confirmation button wasn't tappable")
+        XCTAssertTrue(moveHereButton.waitForNonExistence(timeout: 10), "Move sheet wasn't dismissed")
+    }
+
+    func tapDeleteFloatingButton() {
+        let deleteButton = app.buttons[Locators.WireDrive.FilesPage.deleteFloatingButton.rawValue]
+        XCTAssertTrue(deleteButton.waitAndTap(timeout: 3), "Delete button wasn't tappable")
+    }
+
+    func confirmDeleteOnBottomSheet() {
+        XCTAssertTrue(deleteOptionOnBottomSheet.waitAndTap(timeout: 3), "Delete confirmation wasn't tappable")
+        XCTAssertTrue(deleteOptionOnBottomSheet.waitForNonExistence(timeout: 10), "Delete sheet wasn't dismissed")
     }
 
     // MARK: - Direct uploads
@@ -402,5 +455,23 @@ class SharedDriveFilesPage: PageModel {
 
     var searchTextField: XCUIElement {
         app.searchFields.firstMatch
+    }
+
+    var noSearchResults: XCUIElement {
+        app.staticTexts[Locators.WireDrive.FilesInfoPage.noFilesSearchTitle.rawValue]
+    }
+
+    @discardableResult
+    func searchFiles(named text: String) -> Self {
+        XCTAssertTrue(searchTextField.waitAndTap(), "File search field did not become hittable")
+        let clearButton = searchTextField.buttons.firstMatch
+        if clearButton.exists {
+            XCTAssertTrue(clearButton.waitAndTap(), "File search could not be cleared")
+            XCTAssertTrue(clearButton.waitForNonExistence(timeout: 3), "File search did not finish clearing")
+            XCTAssertTrue(searchTextField.waitAndTap(), "File search field did not regain focus")
+        }
+        searchTextField.typeText(text + "\n")
+        XCTAssertEqual(searchTextField.value as? String, text, "File search did not retain the entered query")
+        return self
     }
 }

@@ -16,6 +16,8 @@
 // along with this program. If not, see http://www.gnu.org/licenses/.
 //
 
+import WireTransport
+import WireUtilities
 import XCTest
 @testable import WireRequestStrategy
 
@@ -351,4 +353,298 @@ class AssetV3UploadRequestStrategyTests: MessagingTestBase {
         }
     }
 
+}
+
+// MARK: - Offline pending messages
+
+extension AssetV3UploadRequestStrategyTests {
+
+    func testThatItFailsUploadThatWaitedLongerThanMaxPendingDuration_OfflinePendingMessages() {
+        // GIVEN
+        DeveloperFlag.storage = .temporary()
+        DeveloperFlag.offlinePendingMessages.enable(true)
+        defer { DeveloperFlag.storage = .standard }
+
+        syncMOC.performGroupedAndWait {
+            let message = self.createFileMessage()
+            message.serverTimestamp = Date(timeIntervalSinceNow: -ZMAssetClientMessage.maxPendingDuration - 1)
+
+            // WHEN
+            self.sut.pendingUploadDeadlineTimer.addTrackedObjects([message])
+
+            // THEN
+            XCTAssertTrue(message.isExpired)
+            XCTAssertEqual(message.expirationReason, .timeout)
+            XCTAssertEqual(message.transferState, .uploadingFailed)
+        }
+    }
+
+    func testThatItFailsUploadThatWaitedLongerThanMaxPendingDurationBeforeSyncingIt_WhenBootstrapping_OfflinePendingMessages(
+    ) {
+        // GIVEN
+        DeveloperFlag.storage = .temporary()
+        DeveloperFlag.offlinePendingMessages.enable(true)
+        defer { DeveloperFlag.storage = .standard }
+
+        syncMOC.performGroupedAndWait {
+            let message = self.createFileMessage()
+            message.serverTimestamp = Date(timeIntervalSinceNow: -ZMAssetClientMessage.maxPendingDuration - 1)
+            self.syncMOC.saveOrRollback()
+
+            // WHEN
+            ZMChangeTrackerBootstrap.bootStrapChangeTrackers(self.sut.contextChangeTrackers, on: self.syncMOC)
+
+            // THEN
+            XCTAssertFalse(self.sut.upstreamSync.hasOutstandingItems)
+            XCTAssertNil(self.sut.nextRequest(for: .v0))
+            XCTAssertTrue(message.isExpired)
+            XCTAssertEqual(message.transferState, .uploadingFailed)
+        }
+    }
+
+    func testThatItFailsUploadWhenMaxPendingDurationPassesWhileWaiting_OfflinePendingMessages() {
+        // GIVEN
+        DeveloperFlag.storage = .temporary()
+        DeveloperFlag.offlinePendingMessages.enable(true)
+        defer { DeveloperFlag.storage = .standard }
+
+        var message: ZMAssetClientMessage!
+        syncMOC.performGroupedAndWait {
+            message = self.createFileMessage()
+            message.serverTimestamp = Date(timeIntervalSinceNow: -ZMAssetClientMessage.maxPendingDuration + 0.5)
+            self.syncMOC.saveOrRollback()
+        }
+        // It's always posted without an object.
+        let requestAvailable = expectation(forNotification: .requestAvailableNotification, object: nil)
+
+        // WHEN
+        syncMOC.performGroupedAndWait {
+            self.sut.pendingUploadDeadlineTimer.objectsDidChange([message])
+            XCTAssertFalse(message.isExpired)
+        }
+        let deadlinePassed = XCTestExpectation(description: "deadline passed")
+        deadlinePassed.isInverted = true
+        wait(for: [deadlinePassed], timeout: 1.5)
+
+        // THEN
+        syncMOC.performGroupedAndWait {
+            XCTAssertTrue(message.isExpired)
+            XCTAssertEqual(message.transferState, .uploadingFailed)
+        }
+        wait(for: [requestAvailable], timeout: 1)
+    }
+
+    func testThatItDoesNotFailEphemeralUploadAfterMaxPendingDuration_OfflinePendingMessages() {
+        // GIVEN
+        DeveloperFlag.storage = .temporary()
+        DeveloperFlag.offlinePendingMessages.enable(true)
+        defer { DeveloperFlag.storage = .standard }
+
+        syncMOC.performGroupedAndWait {
+            self.groupConversation.setMessageDestructionTimeoutValue(.tenSeconds, for: .selfUser)
+            let message = self.createFileMessage()
+            XCTAssertTrue(message.isEphemeral)
+            message.serverTimestamp = Date(timeIntervalSinceNow: -ZMAssetClientMessage.maxPendingDuration - 1)
+
+            // WHEN
+            self.sut.pendingUploadDeadlineTimer.objectsDidChange([message])
+
+            // THEN
+            XCTAssertFalse(message.isExpired)
+            XCTAssertEqual(message.transferState, .uploading)
+        }
+    }
+
+    // Uploads interrupted in an earlier runtime that passed their deadline are failed at launch - WPB-30213.
+    func testThatItFailsEphemeralUploadAfterMaxPendingDuration_AtLaunch_OfflinePendingMessages() {
+        // GIVEN
+        DeveloperFlag.storage = .temporary()
+        DeveloperFlag.offlinePendingMessages.enable(true)
+        defer { DeveloperFlag.storage = .standard }
+
+        syncMOC.performGroupedAndWait {
+            self.groupConversation.setMessageDestructionTimeoutValue(.tenSeconds, for: .selfUser)
+            let message = self.createFileMessage()
+            XCTAssertTrue(message.isEphemeral)
+            message.serverTimestamp = Date(timeIntervalSinceNow: -ZMAssetClientMessage.maxPendingDuration - 1)
+
+            // WHEN
+            self.sut.pendingUploadDeadlineTimer.addTrackedObjects([message])
+
+            // THEN
+            XCTAssertTrue(message.isExpired)
+            XCTAssertEqual(message.transferState, .uploadingFailed)
+        }
+    }
+
+    func testThatItOnlyFailsUploadsOfSelfUserAfterMaxPendingDuration_OfflinePendingMessages() throws {
+        // GIVEN
+        DeveloperFlag.storage = .temporary()
+        DeveloperFlag.offlinePendingMessages.enable(true)
+        defer { DeveloperFlag.storage = .standard }
+
+        try syncMOC.performGroupedAndWait {
+            let ownUpload = self.createFileMessage()
+            let receivedAsset = self.createFileMessage()
+            receivedAsset.sender = self.otherUser
+            for message in [ownUpload, receivedAsset] {
+                message.serverTimestamp = Date(timeIntervalSinceNow: -ZMAssetClientMessage.maxPendingDuration - 1)
+            }
+            self.syncMOC.saveOrRollback()
+
+            // WHEN
+            let fetchRequest = try XCTUnwrap(self.sut.pendingUploadDeadlineTimer.fetchRequestForTrackedObjects())
+            let trackedObjects = try XCTUnwrap(self.syncMOC.fetch(fetchRequest) as? [NSManagedObject])
+            self.sut.pendingUploadDeadlineTimer.addTrackedObjects(Set(trackedObjects))
+
+            // THEN
+            XCTAssertTrue(ownUpload.isExpired)
+            XCTAssertFalse(receivedAsset.isExpired)
+            XCTAssertEqual(receivedAsset.transferState, .uploading)
+        }
+    }
+
+    func testThatItCancelsUploadRequest_WhenFailingAfterMaxPendingDuration_OfflinePendingMessages() {
+        // GIVEN
+        DeveloperFlag.storage = .temporary()
+        DeveloperFlag.offlinePendingMessages.enable(true)
+        defer { DeveloperFlag.storage = .standard }
+
+        let expectedIdentifier: UInt = 42
+        var message: ZMAssetClientMessage!
+        syncMOC.performGroupedAndWait {
+            message = self.createFileMessage()
+            self.sut.upstreamSync?.objectsDidChange([message])
+            guard let request = self.sut.nextRequest(for: .v0) else { return XCTFail("Request is nil") }
+            request.callTaskCreationHandlers(withIdentifier: expectedIdentifier, sessionIdentifier: self.name)
+        }
+        XCTAssert(waitForAllGroupsToBeEmpty(withTimeout: 0.5))
+
+        syncMOC.performGroupedAndWait {
+            XCTAssertNotNil(message.associatedTaskIdentifier)
+            message.serverTimestamp = Date(timeIntervalSinceNow: -ZMAssetClientMessage.maxPendingDuration - 1)
+
+            // WHEN
+            self.sut.pendingUploadDeadlineTimer.objectsDidChange([message])
+
+            // THEN
+            XCTAssertTrue(message.isExpired)
+            XCTAssertEqual(self.mockApplicationStatus.cancelledIdentifiers.map(\.identifier), [expectedIdentifier])
+            XCTAssertNil(message.associatedTaskIdentifier)
+        }
+    }
+
+    func testThatResponseOfCancelledUploadDoesNotFailRetriedUpload_OfflinePendingMessages() {
+        // GIVEN
+        DeveloperFlag.storage = .temporary()
+        DeveloperFlag.offlinePendingMessages.enable(true)
+        defer { DeveloperFlag.storage = .standard }
+
+        var message: ZMAssetClientMessage!
+        var request: ZMTransportRequest?
+        syncMOC.performGroupedAndWait {
+            message = self.createFileMessage()
+            self.sut.upstreamSync?.objectsDidChange([message])
+            request = self.sut.nextRequest(for: .v0)
+            request?.callTaskCreationHandlers(withIdentifier: 42, sessionIdentifier: self.name)
+        }
+        XCTAssert(waitForAllGroupsToBeEmpty(withTimeout: 0.5))
+
+        syncMOC.performGroupedAndWait {
+            message.serverTimestamp = Date(timeIntervalSinceNow: -ZMAssetClientMessage.maxPendingDuration - 1)
+            self.sut.pendingUploadDeadlineTimer.objectsDidChange([message])
+            XCTAssertTrue(message.isExpired)
+            message.resend()
+        }
+
+        // WHEN
+        syncMOC.performGroupedAndWait {
+            request?.complete(with: ZMTransportResponse(
+                transportSessionError: NSError(
+                    domain: ZMTransportSessionErrorDomain,
+                    code: ZMTransportSessionErrorCode.cancelled.rawValue,
+                    userInfo: nil
+                ),
+                apiVersion: APIVersion.v0.rawValue
+            ))
+        }
+        XCTAssert(waitForAllGroupsToBeEmpty(withTimeout: 0.5))
+
+        // THEN
+        syncMOC.performGroupedAndWait {
+            XCTAssertFalse(message.isExpired)
+            XCTAssertEqual(message.transferState, .uploading)
+            XCTAssertNotNil(self.sut.nextRequest(for: .v0), "the retried upload should be sent")
+        }
+    }
+
+    func testThatItDoesNotFailUploadAfterMaxPendingDuration_WhenFlagIsDisabled() {
+        syncMOC.performGroupedAndWait {
+            // GIVEN
+            let message = self.createFileMessage()
+            message.serverTimestamp = Date(timeIntervalSinceNow: -ZMAssetClientMessage.maxPendingDuration - 1)
+
+            // WHEN
+            self.sut.pendingUploadDeadlineTimer.objectsDidChange([message])
+
+            // THEN
+            XCTAssertFalse(message.isExpired)
+            XCTAssertEqual(message.transferState, .uploading)
+        }
+    }
+
+    // Uploads interrupted in an earlier runtime that passed their deadline are failed at launch also without
+    // the flag, instead of being sent without user action - WPB-30213.
+    func testThatItFailsUploadThatPassedMaxPendingDurationBeforeSyncingIt_WhenBootstrapping_WhenFlagIsDisabled() {
+        syncMOC.performGroupedAndWait {
+            // GIVEN
+            let message = self.createFileMessage()
+            message.serverTimestamp = Date(timeIntervalSinceNow: -ZMAssetClientMessage.maxPendingDuration - 1)
+            self.syncMOC.saveOrRollback()
+
+            // WHEN
+            ZMChangeTrackerBootstrap.bootStrapChangeTrackers(self.sut.contextChangeTrackers, on: self.syncMOC)
+
+            // THEN
+            XCTAssertFalse(self.sut.upstreamSync.hasOutstandingItems)
+            XCTAssertNil(self.sut.nextRequest(for: .v0))
+            XCTAssertTrue(message.isExpired)
+            XCTAssertEqual(message.expirationReason, .timeout)
+            XCTAssertEqual(message.transferState, .uploadingFailed)
+        }
+    }
+
+    func testThatItResumesUploadThatHasNotPassedMaxPendingDuration_WhenBootstrapping_WhenFlagIsDisabled() {
+        syncMOC.performGroupedAndWait {
+            // GIVEN
+            let message = self.createFileMessage()
+            message.serverTimestamp = Date(timeIntervalSinceNow: -60 * 60)
+            self.syncMOC.saveOrRollback()
+
+            // WHEN
+            ZMChangeTrackerBootstrap.bootStrapChangeTrackers(self.sut.contextChangeTrackers, on: self.syncMOC)
+
+            // THEN
+            XCTAssertNotNil(self.sut.nextRequest(for: .v0))
+            XCTAssertFalse(message.isExpired)
+            XCTAssertEqual(message.transferState, .uploading)
+        }
+    }
+
+    func testThatItDoesNotFailReceivedUploadThatPassedMaxPendingDuration_WhenBootstrapping_WhenFlagIsDisabled() {
+        syncMOC.performGroupedAndWait {
+            // GIVEN
+            let message = self.createFileMessage()
+            message.sender = self.otherUser
+            message.serverTimestamp = Date(timeIntervalSinceNow: -ZMAssetClientMessage.maxPendingDuration - 1)
+            self.syncMOC.saveOrRollback()
+
+            // WHEN
+            ZMChangeTrackerBootstrap.bootStrapChangeTrackers(self.sut.contextChangeTrackers, on: self.syncMOC)
+
+            // THEN
+            XCTAssertFalse(message.isExpired)
+            XCTAssertEqual(message.transferState, .uploading)
+        }
+    }
 }

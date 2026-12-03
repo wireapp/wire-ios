@@ -28,6 +28,10 @@ class SettingsBaseTableViewController: UIViewController {
     let topSeparator = OverflowSeparatorView()
     let footerSeparator = OverflowSeparatorView()
     private let footerContainer = UIView()
+    private var footerHeightConstraint: NSLayoutConstraint?
+
+    /// The maximum share of the safe area height the footer may take; the footer's content has to scroll beyond that.
+    private let footerMaxHeightRatio: CGFloat = 0.4
 
     let settingsCoordinator: AnySettingsCoordinator
 
@@ -81,6 +85,16 @@ class SettingsBaseTableViewController: UIViewController {
         view.addSubview(topSeparator)
         createConstraints()
         installFooterViewController()
+        registerForTraitChanges(
+            [UITraitPreferredContentSizeCategory.self]
+        ) { (viewController: SettingsBaseTableViewController, _: UITraitCollection) in
+            viewController.view.setNeedsLayout()
+        }
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        updateFooterHeight()
     }
 
     private func installFooterViewController() {
@@ -89,13 +103,34 @@ class SettingsBaseTableViewController: UIViewController {
         addChild(footer)
         footer.view.translatesAutoresizingMaskIntoConstraints = false
         footerContainer.addSubview(footer.view)
+        let footerHeightConstraint = footer.view.heightAnchor.constraint(equalToConstant: 0)
+        self.footerHeightConstraint = footerHeightConstraint
         NSLayoutConstraint.activate([
             footer.view.topAnchor.constraint(equalTo: footerContainer.topAnchor, constant: 12),
             footer.view.leadingAnchor.constraint(equalTo: footerContainer.leadingAnchor, constant: 16),
             footer.view.trailingAnchor.constraint(equalTo: footerContainer.trailingAnchor, constant: -16),
-            footer.view.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -12)
+            footer.view.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -12),
+            footerHeightConstraint
         ])
         footer.didMove(toParent: self)
+    }
+
+    /// Sizes the footer to fit its content at the current width, capped so that the table view stays usable.
+    private func updateFooterHeight() {
+        guard let footer = footerViewController, let footerHeightConstraint else { return }
+
+        let width = footer.view.bounds.width
+        guard width > 0 else { return }
+
+        let fittingHeight = footer.view.sizeThatFits(
+            CGSize(width: width, height: .greatestFiniteMagnitude)
+        ).height
+        let maxHeight = view.safeAreaLayoutGuide.layoutFrame.height * footerMaxHeightRatio
+        let height = min(fittingHeight, maxHeight).rounded(.up)
+
+        if footerHeightConstraint.constant != height {
+            footerHeightConstraint.constant = height
+        }
     }
 
     override func viewDidAppear(_ animated: Bool) {

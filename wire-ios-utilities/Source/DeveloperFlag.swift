@@ -33,7 +33,9 @@ public enum DeveloperFlag: String, CaseIterable {
     case forceDatabaseLoadingFailure
     case ignoreIncomingEvents
     case newRegistration
+    case mentionAll
     case noAPNSTokenCache
+    case offlinePendingMessages
     case showCreateMLSGroupToggle
     case showUnreadConversationsFilter
     case skipMLSMessagesDecryption
@@ -47,7 +49,6 @@ public enum DeveloperFlag: String, CaseIterable {
     case simulateUnestablishedMLSGroup
     case unSafeLogsForPublic
     case useBackgroundActivityFactoryInAppBackgroundTaskExecuter
-    case enableDriveDirectUploads
     case simulateAppTerminationInBackground
 
     public var description: String {
@@ -88,6 +89,9 @@ public enum DeveloperFlag: String, CaseIterable {
         case .noAPNSTokenCache:
             "Turn on to always request the APNS token from the system instead of reading a cached one"
 
+        case .offlinePendingMessages:
+            "Turn on to keep messages pending while offline and send them once the network is back"
+
         case .showUnreadConversationsFilter:
             "Turn on to show the new conversation filter options"
 
@@ -102,6 +106,9 @@ public enum DeveloperFlag: String, CaseIterable {
 
         case .lowKeyPackageCount:
             "Turn on to set the minimum number of packages to 1"
+
+        case .mentionAll:
+            "Turn on to enable @all mentions in group conversations"
 
         case .enabledCCDebugLogs:
             "Turn on to enable Core Crypto debug logs"
@@ -126,9 +133,6 @@ public enum DeveloperFlag: String, CaseIterable {
 
         case .useBackgroundActivityFactoryInAppBackgroundTaskExecuter:
             "Turn on to use BackgroundActivityFactory in AppBackgroundTaskExecuter"
-
-        case .enableDriveDirectUploads:
-            "Turn on to enable drive direct uploads"
 
         case .simulateAppTerminationInBackground:
             "Turn on to simulate app termination in background"

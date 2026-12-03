@@ -32,6 +32,8 @@ private typealias Accessibility = L10n.Accessibility.Conversation.WireCells
 ///   - toolbarContent: toolbar content builder.
 ///   - sheetContent: sheet builder for navigation items.
 package struct FilesContentView<Toolbar: ToolbarContent, Sheet: View>: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.wireAccentColor) private var accentColor
     @ObservedObject package var viewModel: FilesViewModel
     package let isBrowsing: Bool
     package let backgroundColor: Color
@@ -41,6 +43,7 @@ package struct FilesContentView<Toolbar: ToolbarContent, Sheet: View>: View {
     @ViewBuilder let sheetContent: (FilesViewModel.SheetNavigation) -> Sheet
 
     @State private var isSearchFocused = false
+    @State private var floatingBarHeight: CGFloat = 0
 
     package var body: some View {
         ZStack {
@@ -64,10 +67,12 @@ package struct FilesContentView<Toolbar: ToolbarContent, Sheet: View>: View {
                     }
 
                     if viewModel.showReadOnlyBanner {
-                        ConversationViewerAccessBanner(backgroundColor: ColorTheme.Buttons.Secondary
-                            .disabledOutline) {
-                                viewModel.dismissReadOnlyBanner()
-                            }.padding(.bottom, viewModel.isOffline ? 0 : 15)
+                        ConversationViewerAccessBanner(
+                            backgroundColor: ColorTheme.Buttons.Secondary.disabledOutline,
+                            isGracePeriod: viewModel.isGracePeriod
+                        ) {
+                            viewModel.dismissReadOnlyBanner()
+                        }.padding(.bottom, viewModel.isOffline ? 0 : 15)
                     }
 
                     if viewModel.showFiltersBar {
@@ -109,6 +114,9 @@ package struct FilesContentView<Toolbar: ToolbarContent, Sheet: View>: View {
             .toolbarBackground(backgroundColor, for: .navigationBar)
             .toolbar { toolbarContent() }
             .if(viewModel.showSearchBar, transform: searchView(content:))
+            .onAppear {
+                viewModel.enableMultipleSelection(false)
+            }
             .onDisappear {
                 isSearchFocused = false
                 viewModel.resetFilters()
@@ -127,11 +135,19 @@ package struct FilesContentView<Toolbar: ToolbarContent, Sheet: View>: View {
             )
         }
         .onChange(of: viewModel.networkStatus) { _, newValue in
-            if newValue != nil {
-                Task {
-                    await viewModel.reload(refreshing: true)
-                }
+            guard let newValue else { return }
+
+            if newValue == .disconnected {
+                viewModel.enableMultipleSelection(false)
             }
+
+            Task {
+                await viewModel.reload(refreshing: true)
+            }
+        }
+        .onChange(of: isSearchFocused) { _, newValue in
+            guard newValue else { return }
+            viewModel.enableMultipleSelection(false)
         }
         .task {
             await viewModel.setup()
@@ -149,7 +165,7 @@ package struct FilesContentView<Toolbar: ToolbarContent, Sheet: View>: View {
 private extension FilesContentView {
 
     @ViewBuilder var filesList: some View {
-        List {
+        List(selection: !viewModel.isBrowsing ? $viewModel.selectedItems : nil) {
             Group {
                 itemsSection
 
@@ -161,22 +177,170 @@ private extension FilesContentView {
             .listRowSeparator(.hidden)
             .listRowBackground(ColorTheme.Backgrounds.surface.color)
         }
+        .environment(\.editMode, $viewModel.multipleSelection)
+        .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: viewModel.multipleSelection)
         .listStyle(.plain)
         .refreshable { reloadTask(refreshing: true) }
         .overlay(listBackgroundView)
+        .safeAreaInset(edge: .bottom, alignment: .leading, spacing: 0) {
+            VStack(spacing: 0) {
+                if viewModel.multipleSelection == .active {
+                    FilesFloatingActionBar(actions: floatingBarActions)
+                        .disabled(viewModel.selectedItems.isEmpty)
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: {
+                            floatingBarHeight = $0
+                        }
+                        .padding(.horizontal, 16)
+                        .padding(.bottom, 12)
+                        .transition(reduceMotion ? .identity : .move(edge: .bottom).combined(with: .opacity))
+                }
+            }
+            .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: viewModel.multipleSelection)
+        }
         .animation(.default, value: viewModel.state)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             Color.clear
                 .frame(height: trackerHeight)
         }
+        .overlay(alignment: .bottom) {
+            if let warningID = viewModel.offlineActionWarningID {
+                folderOfflineWarning
+                    .padding(.horizontal, 16)
+                    .padding(
+                        .bottom,
+                        trackerHeight + 12 + (viewModel.multipleSelection == .active ? floatingBarHeight + 12 : 0)
+                    )
+                    .transition(.opacity)
+                    .task(id: warningID) {
+                        AccessibilityNotification.Announcement(viewModel.offlineActionWarningMessage).post()
+                        try? await Task.sleep(for: .seconds(4))
+                        guard viewModel.offlineActionWarningID == warningID else { return }
+                        viewModel.offlineActionWarningID = nil
+                    }
+            }
+        }
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: viewModel.offlineActionWarningID)
 
+    }
+
+    var folderOfflineWarning: some View {
+        HStack(alignment: .center, spacing: 12) {
+            Image(systemName: "info.circle.fill")
+                .font(.title3)
+                .foregroundStyle(ColorTheme.Base.primary(accentColor).color)
+                .accessibilityHidden(true)
+            Text(viewModel.offlineActionWarningMessage)
+                .foregroundStyle(ColorTheme.Backgrounds.onSurface.color)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .font(for: .subline1)
+        .padding(16)
+        .background(
+            ColorTheme.Backgrounds.background.color,
+            in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+        )
+        .overlay {
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .stroke(ColorTheme.Base.primary(accentColor).color.opacity(0.4), lineWidth: 1)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(viewModel.offlineActionWarningMessage)
+        .accessibilityIdentifier(Locators.WireDrive.FilesPage.folderOfflineWarning.rawValue)
+    }
+
+    var floatingBarActions: [FilesFloatingActionBar.Action] {
+        var actions: [FilesFloatingActionBar.Action] = []
+
+        if viewModel.isOffline {
+            // remove offline access
+            actions.append(
+                .init(
+                    id: Locators.WireDrive.FilesPage.removeAvailableOfflineFloatingButton.rawValue,
+                    title: Strings.Files.Item.Menu.removeAvailableOffline,
+                    systemImage: "xmark.circle",
+                    isEnabled: !viewModel.selectedItems.isEmpty,
+                    perform: { viewModel.removeAssetAvailableOffline(items: viewModel.selectedItems) }
+                )
+            )
+        } else {
+            if viewModel.isRecycleBin {
+                // TODO: [WPB-29933] Remove this conditional once the backend restore action is fixed.
+                #if false
+                    // restore
+                    actions.append(
+                        .init(
+                            id: Locators.WireDrive.FilesPage.restoreFloatingButton.rawValue,
+                            title: Strings.RecycleBin.Item.Menu.restore,
+                            systemImage: "arrow.uturn.backward",
+                            isEnabled: !viewModel.selectedItems.isEmpty,
+                            perform: { viewModel.isPresentingRestoreConfirmation = true }
+                        )
+                    )
+                #endif
+            } else {
+                // move to folder
+                actions.append(
+                    .init(
+                        id: Locators.WireDrive.FilesPage.moveToFolderFloatingButton.rawValue,
+                        title: Strings.Files.Item.Menu.moveToFolder,
+                        systemImage: "folder",
+                        isEnabled: !viewModel.selectedItems.isEmpty,
+                        perform: viewModel.moveSelectedItemsToFolder
+                    )
+                )
+            }
+
+            // delete
+            actions.append(
+                .init(
+                    id: Locators.WireDrive.FilesPage.deleteFloatingButton.rawValue,
+                    title: Strings.Files.Item.Menu.delete,
+                    systemImage: "trash",
+                    isEnabled: !viewModel.selectedItems.isEmpty,
+                    perform: { viewModel.isPresentingDeleteConfirmation = true }
+                )
+            )
+
+            if !viewModel.isRecycleBin, viewModel.state.items.contains(where: { $0.kind == .file }) {
+                if viewModel.canRemoveSelectedItemsOfflineAccess {
+                    actions.append(
+                        .init(
+                            id: Locators.WireDrive.FilesPage.removeAvailableOfflineFloatingButton.rawValue,
+                            title: Strings.Files.Item.Menu.removeAvailableOffline,
+                            systemImage: "xmark.circle",
+                            isEnabled: !viewModel.selectedItems.isEmpty,
+                            perform: { viewModel.removeAssetAvailableOffline(items: viewModel.selectedItems) }
+                        )
+                    )
+                }
+
+                if viewModel.canMakeSelectedItemsAvailableOffline {
+                    actions.append(
+                        .init(
+                            id: Locators.WireDrive.FilesPage.makeAvailableOfflineFloatingButton.rawValue,
+                            title: Strings.Files.Item.Menu.makeAvailableOffline,
+                            systemImage: "arrow.down.circle",
+                            isEnabled: !viewModel.selectedItems.isEmpty,
+                            perform: { viewModel.makeAssetsAvailableOffline(items: viewModel.selectedItems) }
+                        )
+                    )
+                }
+            }
+        }
+
+        return actions
     }
 
     @ViewBuilder var itemsSection: some View {
         ForEach(Array(viewModel.state.items.enumerated()), id: \.element) { index, item in
             itemRow(index: index)
                 .onAppear { loadMoreIfNeededTask(index: index) }
-                .onTapGesture { Task { await viewModel.performPrimaryAction(item: item) } }
+                // otherwise interferes with the tappable area
+                .if(viewModel.multipleSelection != .active) { view in
+                    view.onTapGesture { Task { await viewModel.performPrimaryAction(item: item) } }
+
+                }
                 .accessibilityIdentifier(Locators.WireDrive.FilesContentPage.fileItem(index))
         }
     }
@@ -233,6 +397,10 @@ private extension FilesContentView {
     @ViewBuilder
     func itemRow(index: Int) -> some View {
         FilesItemView(viewModel: viewModel.itemViewModel(index: index))
+            .transaction { transaction in
+                // Keep row content still while the list animates its native selection controls.
+                transaction.animation = nil
+            }
     }
 
     var loadMoreRow: some View {
@@ -294,7 +462,6 @@ private extension FilesContentView {
             placement: .navigationBarDrawer(displayMode: .always),
             prompt: Strings.Files.Search.title
         )
-        .accessibilityIdentifier(Locators.WireDrive.FilesContentPage.search)
     }
 }
 

@@ -117,6 +117,12 @@
 		76EF74902E9E6380006A1579 /* WireLocators in Frameworks */ = {isa = PBXBuildFile; productRef = 76EF748F2E9E6380006A1579 /* WireLocators */; };
 		A96867FA26A5EB8400679D95 /* WireCommonComponents.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F1FEA14A21DCEB1700790A54 /* WireCommonComponents.framework */; };
 		A96867FB26A5EB8400679D95 /* WireCommonComponents.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = F1FEA14A21DCEB1700790A54 /* WireCommonComponents.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		C90EFB7A307E274200818217 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = C90EFB79307E274200818217 /* WidgetKit.framework */; };
+		C90EFB7C307E274200818217 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = C90EFB7B307E274200818217 /* SwiftUI.framework */; };
+		C90EFB89307E274300818217 /* Wire Live Activity Extension.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = C90EFB78307E274200818217 /* Wire Live Activity Extension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		C90EFB98307E27A000818217 /* WireDesign in Frameworks */ = {isa = PBXBuildFile; productRef = C90EFB97307E27A000818217 /* WireDesign */; };
+		C90EFB9A307E27A000818217 /* WireLocators in Frameworks */ = {isa = PBXBuildFile; productRef = C90EFB9B307E27A000818217 /* WireLocators */; };
+		C90EFB8F307E276800818217 /* WireMessagingDomain in Frameworks */ = {isa = PBXBuildFile; productRef = C90EFB8E307E276800818217 /* WireMessagingDomain */; };
 		C9954F8E2E38D08D00A5EB01 /* WireMessagingDomain in Frameworks */ = {isa = PBXBuildFile; productRef = C9954F8D2E38D08D00A5EB01 /* WireMessagingDomain */; };
 		CB43D9BD2CDBBBB900BF5AEB /* WireFolderPickerUI in Frameworks */ = {isa = PBXBuildFile; productRef = CB43D9BC2CDBBBB900BF5AEB /* WireFolderPickerUI */; };
 		CB4870F22C7F4FE5001E9151 /* WireTransportSupport.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = CB4870F12C7F4FE5001E9151 /* WireTransportSupport.framework */; };
@@ -193,6 +199,13 @@
 			remoteGlobalIDString = 8F42C537199244A700288E4D;
 			remoteInfo = "ZClient-iOS";
 		};
+		C90EFB87307E274300818217 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 8F42C530199244A700288E4D /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = C90EFB77307E274200818217;
+			remoteInfo = "Wire Live ActivityExtension";
+		};
 		E6579E3A2AFF9B30004E7FD8 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 8F42C530199244A700288E4D /* Project object */;
@@ -225,6 +238,7 @@
 			files = (
 				EE7905F627F326EB00FCBF8C /* Wire Share Extension.appex in Embed App Extensions */,
 				065A5AE5279B07AC002D4D1E /* Wire Notification Service Extension.appex in Embed App Extensions */,
+				C90EFB89307E274300818217 /* Wire Live Activity Extension.appex in Embed App Extensions */,
 			);
 			name = "Embed App Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -283,106 +297,46 @@
 		01B71AA22D6D2DAB002C5A38 /* RedactedScript-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "RedactedScript-Regular.ttf"; sourceTree = "<group>"; };
 		01B71AA42D6D2DAB002C5A38 /* Images.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Images.xcassets; sourceTree = "<group>"; };
 		01B71AA52D6D2DAB002C5A38 /* OtherImages.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = OtherImages.xcassets; sourceTree = "<group>"; };
-		01B71AA72D6D2DAB002C5A38 /* ar */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ar; path = ar.lproj/Accessibility.strings; sourceTree = "<group>"; };
 		01B71AA82D6D2DAB002C5A38 /* Base */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = Base; path = Base.lproj/Accessibility.strings; sourceTree = "<group>"; };
-		01B71AAE2D6D2DAB002C5A38 /* da */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = da; path = da.lproj/Accessibility.strings; sourceTree = "<group>"; };
 		01B71AAF2D6D2DAB002C5A38 /* de */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = de; path = de.lproj/Accessibility.strings; sourceTree = "<group>"; };
 		01B71AB12D6D2DAB002C5A38 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/Accessibility.strings; sourceTree = "<group>"; };
-		01B71AB22D6D2DAB002C5A38 /* et */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = et; path = et.lproj/Accessibility.strings; sourceTree = "<group>"; };
-		01B71AB52D6D2DAB002C5A38 /* fi */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fi; path = fi.lproj/Accessibility.strings; sourceTree = "<group>"; };
 		01B71AB62D6D2DAB002C5A38 /* fr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fr; path = fr.lproj/Accessibility.strings; sourceTree = "<group>"; };
 		01B71ABC2D6D2DAB002C5A38 /* it */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = it; path = it.lproj/Accessibility.strings; sourceTree = "<group>"; };
-		01B71ABD2D6D2DAB002C5A38 /* ja */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ja; path = ja.lproj/Accessibility.strings; sourceTree = "<group>"; };
-		01B71AC02D6D2DAB002C5A38 /* lt */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = lt; path = lt.lproj/Accessibility.strings; sourceTree = "<group>"; };
-		01B71AC42D6D2DAB002C5A38 /* nl */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = nl; path = nl.lproj/Accessibility.strings; sourceTree = "<group>"; };
-		01B71AC62D6D2DAB002C5A38 /* pl */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = pl; path = pl.lproj/Accessibility.strings; sourceTree = "<group>"; };
 		01B71AC82D6D2DAB002C5A38 /* pt-BR */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "pt-BR"; path = "pt-BR.lproj/Accessibility.strings"; sourceTree = "<group>"; };
 		01B71ACA2D6D2DAB002C5A38 /* ru */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ru; path = ru.lproj/Accessibility.strings; sourceTree = "<group>"; };
-		01B71ACD2D6D2DAB002C5A38 /* sl */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = sl; path = sl.lproj/Accessibility.strings; sourceTree = "<group>"; };
-		01B71AD22D6D2DAB002C5A38 /* tr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = tr; path = tr.lproj/Accessibility.strings; sourceTree = "<group>"; };
-		01B71AD32D6D2DAB002C5A38 /* uk */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = uk; path = uk.lproj/Accessibility.strings; sourceTree = "<group>"; };
 		01B71AD62D6D2DAB002C5A38 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/Accessibility.strings"; sourceTree = "<group>"; };
-		01B71AD72D6D2DAB002C5A38 /* zh-Hant */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hant"; path = "zh-Hant.lproj/Accessibility.strings"; sourceTree = "<group>"; };
-		01B71AD92D6D2DAB002C5A38 /* ar */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ar; path = ar.lproj/Emoji.strings; sourceTree = "<group>"; };
 		01B71ADA2D6D2DAB002C5A38 /* Base */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = Base; path = Base.lproj/Emoji.strings; sourceTree = "<group>"; };
-		01B71ADB2D6D2DAB002C5A38 /* da */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = da; path = da.lproj/Emoji.strings; sourceTree = "<group>"; };
 		01B71ADC2D6D2DAB002C5A38 /* de */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = de; path = de.lproj/Emoji.strings; sourceTree = "<group>"; };
 		01B71ADD2D6D2DAB002C5A38 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/Emoji.strings; sourceTree = "<group>"; };
-		01B71ADE2D6D2DAB002C5A38 /* et */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = et; path = et.lproj/Emoji.strings; sourceTree = "<group>"; };
-		01B71ADF2D6D2DAB002C5A38 /* fi */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fi; path = fi.lproj/Emoji.strings; sourceTree = "<group>"; };
 		01B71AE02D6D2DAB002C5A38 /* fr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fr; path = fr.lproj/Emoji.strings; sourceTree = "<group>"; };
 		01B71AE12D6D2DAB002C5A38 /* it */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = it; path = it.lproj/Emoji.strings; sourceTree = "<group>"; };
-		01B71AE22D6D2DAB002C5A38 /* ja */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ja; path = ja.lproj/Emoji.strings; sourceTree = "<group>"; };
-		01B71AE32D6D2DAB002C5A38 /* lt */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = lt; path = lt.lproj/Emoji.strings; sourceTree = "<group>"; };
-		01B71AE42D6D2DAB002C5A38 /* nl */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = nl; path = nl.lproj/Emoji.strings; sourceTree = "<group>"; };
-		01B71AE52D6D2DAB002C5A38 /* pl */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = pl; path = pl.lproj/Emoji.strings; sourceTree = "<group>"; };
 		01B71AE62D6D2DAB002C5A38 /* pt-BR */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "pt-BR"; path = "pt-BR.lproj/Emoji.strings"; sourceTree = "<group>"; };
 		01B71AE72D6D2DAB002C5A38 /* ru */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ru; path = ru.lproj/Emoji.strings; sourceTree = "<group>"; };
-		01B71AE82D6D2DAB002C5A38 /* sl */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = sl; path = sl.lproj/Emoji.strings; sourceTree = "<group>"; };
-		01B71AE92D6D2DAB002C5A38 /* tr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = tr; path = tr.lproj/Emoji.strings; sourceTree = "<group>"; };
-		01B71AEA2D6D2DAB002C5A38 /* uk */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = uk; path = uk.lproj/Emoji.strings; sourceTree = "<group>"; };
 		01B71AEB2D6D2DAB002C5A38 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/Emoji.strings"; sourceTree = "<group>"; };
-		01B71AEC2D6D2DAB002C5A38 /* zh-Hant */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hant"; path = "zh-Hant.lproj/Emoji.strings"; sourceTree = "<group>"; };
-		01B71AEE2D6D2DAB002C5A38 /* ar */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ar; path = ar.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		01B71AEF2D6D2DAB002C5A38 /* Base */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = Base; path = Base.lproj/InfoPlist.strings; sourceTree = "<group>"; };
-		01B71AF52D6D2DAB002C5A38 /* da */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = da; path = da.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		01B71AF62D6D2DAB002C5A38 /* de */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = de; path = de.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		01B71AF82D6D2DAB002C5A38 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/InfoPlist.strings; sourceTree = "<group>"; };
-		01B71AF92D6D2DAB002C5A38 /* et */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = et; path = et.lproj/InfoPlist.strings; sourceTree = "<group>"; };
-		01B71AFC2D6D2DAB002C5A38 /* fi */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fi; path = fi.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		01B71AFD2D6D2DAB002C5A38 /* fr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fr; path = fr.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		01B71B032D6D2DAB002C5A38 /* it */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = it; path = it.lproj/InfoPlist.strings; sourceTree = "<group>"; };
-		01B71B042D6D2DAB002C5A38 /* ja */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ja; path = ja.lproj/InfoPlist.strings; sourceTree = "<group>"; };
-		01B71B072D6D2DAB002C5A38 /* lt */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = lt; path = lt.lproj/InfoPlist.strings; sourceTree = "<group>"; };
-		01B71B0B2D6D2DAB002C5A38 /* nl */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = nl; path = nl.lproj/InfoPlist.strings; sourceTree = "<group>"; };
-		01B71B0D2D6D2DAB002C5A38 /* pl */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = pl; path = pl.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		01B71B0F2D6D2DAB002C5A38 /* pt-BR */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "pt-BR"; path = "pt-BR.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
 		01B71B112D6D2DAB002C5A38 /* ru */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ru; path = ru.lproj/InfoPlist.strings; sourceTree = "<group>"; };
-		01B71B142D6D2DAB002C5A38 /* sl */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = sl; path = sl.lproj/InfoPlist.strings; sourceTree = "<group>"; };
-		01B71B1A2D6D2DAB002C5A38 /* tr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = tr; path = tr.lproj/InfoPlist.strings; sourceTree = "<group>"; };
-		01B71B1B2D6D2DAB002C5A38 /* uk */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = uk; path = uk.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		01B71B1E2D6D2DAB002C5A38 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
-		01B71B1F2D6D2DAB002C5A38 /* zh-Hant */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hant"; path = "zh-Hant.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
-		01B71B212D6D2DAB002C5A38 /* ar */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ar; path = ar.lproj/Localizable.strings; sourceTree = "<group>"; };
 		01B71B222D6D2DAB002C5A38 /* Base */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = Base; path = Base.lproj/Localizable.strings; sourceTree = "<group>"; };
-		01B71B282D6D2DAB002C5A38 /* da */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = da; path = da.lproj/Localizable.strings; sourceTree = "<group>"; };
 		01B71B292D6D2DAB002C5A38 /* de */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = de; path = de.lproj/Localizable.strings; sourceTree = "<group>"; };
 		01B71B2B2D6D2DAB002C5A38 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/Localizable.strings; sourceTree = "<group>"; };
-		01B71B2C2D6D2DAB002C5A38 /* et */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = et; path = et.lproj/Localizable.strings; sourceTree = "<group>"; };
-		01B71B2F2D6D2DAB002C5A38 /* fi */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fi; path = fi.lproj/Localizable.strings; sourceTree = "<group>"; };
 		01B71B302D6D2DAB002C5A38 /* fr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fr; path = fr.lproj/Localizable.strings; sourceTree = "<group>"; };
 		01B71B362D6D2DAB002C5A38 /* it */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = it; path = it.lproj/Localizable.strings; sourceTree = "<group>"; };
-		01B71B372D6D2DAB002C5A38 /* ja */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ja; path = ja.lproj/Localizable.strings; sourceTree = "<group>"; };
-		01B71B3A2D6D2DAB002C5A38 /* lt */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = lt; path = lt.lproj/Localizable.strings; sourceTree = "<group>"; };
-		01B71B3E2D6D2DAB002C5A38 /* nl */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = nl; path = nl.lproj/Localizable.strings; sourceTree = "<group>"; };
-		01B71B402D6D2DAB002C5A38 /* pl */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = pl; path = pl.lproj/Localizable.strings; sourceTree = "<group>"; };
 		01B71B422D6D2DAB002C5A38 /* pt-BR */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "pt-BR"; path = "pt-BR.lproj/Localizable.strings"; sourceTree = "<group>"; };
 		01B71B442D6D2DAB002C5A38 /* ru */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ru; path = ru.lproj/Localizable.strings; sourceTree = "<group>"; };
-		01B71B472D6D2DAB002C5A38 /* sl */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = sl; path = sl.lproj/Localizable.strings; sourceTree = "<group>"; };
-		01B71B4D2D6D2DAB002C5A38 /* tr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = tr; path = tr.lproj/Localizable.strings; sourceTree = "<group>"; };
-		01B71B4E2D6D2DAB002C5A38 /* uk */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = uk; path = uk.lproj/Localizable.strings; sourceTree = "<group>"; };
 		01B71B512D6D2DAB002C5A38 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/Localizable.strings"; sourceTree = "<group>"; };
-		01B71B522D6D2DAB002C5A38 /* zh-Hant */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hant"; path = "zh-Hant.lproj/Localizable.strings"; sourceTree = "<group>"; };
-		01B71B542D6D2DAB002C5A38 /* ar */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = ar; path = ar.lproj/Localizable.stringsdict; sourceTree = "<group>"; };
 		01B71B552D6D2DAB002C5A38 /* Base */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = Base; path = Base.lproj/Localizable.stringsdict; sourceTree = "<group>"; };
-		01B71B5B2D6D2DAB002C5A38 /* da */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = da; path = da.lproj/Localizable.stringsdict; sourceTree = "<group>"; };
 		01B71B5C2D6D2DAB002C5A38 /* de */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = de; path = de.lproj/Localizable.stringsdict; sourceTree = "<group>"; };
 		01B71B5E2D6D2DAB002C5A38 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = es; path = es.lproj/Localizable.stringsdict; sourceTree = "<group>"; };
-		01B71B5F2D6D2DAB002C5A38 /* et */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = et; path = et.lproj/Localizable.stringsdict; sourceTree = "<group>"; };
-		01B71B622D6D2DAB002C5A38 /* fi */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = fi; path = fi.lproj/Localizable.stringsdict; sourceTree = "<group>"; };
 		01B71B632D6D2DAB002C5A38 /* fr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = fr; path = fr.lproj/Localizable.stringsdict; sourceTree = "<group>"; };
 		01B71B692D6D2DAB002C5A38 /* it */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = it; path = it.lproj/Localizable.stringsdict; sourceTree = "<group>"; };
-		01B71B6A2D6D2DAB002C5A38 /* ja */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = ja; path = ja.lproj/Localizable.stringsdict; sourceTree = "<group>"; };
-		01B71B6D2D6D2DAB002C5A38 /* lt */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = lt; path = lt.lproj/Localizable.stringsdict; sourceTree = "<group>"; };
-		01B71B712D6D2DAB002C5A38 /* nl */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = nl; path = nl.lproj/Localizable.stringsdict; sourceTree = "<group>"; };
-		01B71B732D6D2DAB002C5A38 /* pl */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = pl; path = pl.lproj/Localizable.stringsdict; sourceTree = "<group>"; };
 		01B71B752D6D2DAB002C5A38 /* pt-BR */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = "pt-BR"; path = "pt-BR.lproj/Localizable.stringsdict"; sourceTree = "<group>"; };
 		01B71B772D6D2DAB002C5A38 /* ru */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = ru; path = ru.lproj/Localizable.stringsdict; sourceTree = "<group>"; };
-		01B71B7A2D6D2DAB002C5A38 /* sl */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = sl; path = sl.lproj/Localizable.stringsdict; sourceTree = "<group>"; };
-		01B71B802D6D2DAB002C5A38 /* tr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = tr; path = tr.lproj/Localizable.stringsdict; sourceTree = "<group>"; };
-		01B71B812D6D2DAB002C5A38 /* uk */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = uk; path = uk.lproj/Localizable.stringsdict; sourceTree = "<group>"; };
 		01B71B842D6D2DAB002C5A38 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = "zh-Hans"; path = "zh-Hans.lproj/Localizable.stringsdict"; sourceTree = "<group>"; };
-		01B71B852D6D2DAB002C5A38 /* zh-Hant */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = "zh-Hant"; path = "zh-Hant.lproj/Localizable.stringsdict"; sourceTree = "<group>"; };
 		01B71B882D6D2DAB002C5A38 /* audio-notifications */ = {isa = PBXFileReference; lastKnownFileType = folder; path = "audio-notifications"; sourceTree = "<group>"; };
 		01B71B892D6D2DAB002C5A38 /* first_message.caf */ = {isa = PBXFileReference; lastKnownFileType = file; path = first_message.caf; sourceTree = "<group>"; };
 		01B71B8A2D6D2DAB002C5A38 /* hotping_from_them.caf */ = {isa = PBXFileReference; lastKnownFileType = file; path = hotping_from_them.caf; sourceTree = "<group>"; };
@@ -407,6 +361,13 @@
 		8F42C538199244A700288E4D /* Wire.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Wire.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		8FC853A0199245770008B66B /* Wire-Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = "Wire-Info.plist"; path = "Wire-iOS/Wire-Info.plist"; sourceTree = "<group>"; };
 		BACB88511AF7C48900DDCDB0 /* Wire-iOS-Tests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "Wire-iOS-Tests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
+		C90EFB78307E274200818217 /* Wire Live Activity Extension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = "Wire Live Activity Extension.appex"; sourceTree = BUILT_PRODUCTS_DIR; };
+		C90EFB79307E274200818217 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
+		C90EFB7B307E274200818217 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
+		C90EFB90307E27A000818217 /* Live-Activity-Extension-Base.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = "Live-Activity-Extension-Base.xcconfig"; sourceTree = "<group>"; };
+		C90EFB91307E27A000818217 /* Live-Activity-Extension-Debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = "Live-Activity-Extension-Debug.xcconfig"; sourceTree = "<group>"; };
+		C90EFB92307E27A000818217 /* Live-Activity-Extension-Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = "Live-Activity-Extension-Release.xcconfig"; sourceTree = "<group>"; };
+		C90EFB94307E27A000818217 /* swiftgenLiveActivityExtension.yml */ = {isa = PBXFileReference; lastKnownFileType = text.yaml; path = swiftgenLiveActivityExtension.yml; sourceTree = "<group>"; };
 		CB4870F12C7F4FE5001E9151 /* WireTransportSupport.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; path = WireTransportSupport.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		E6579E362AFF9B30004E7FD8 /* Wire-iOS UnitTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "Wire-iOS UnitTests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
 		E6C25FC42AFFAAC300406A1C /* WireTesting.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; path = WireTesting.framework; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -595,7 +556,7 @@
 				ConversationCell/ConversationSystemMessageCellSnapshotTests.swift,
 				ConversationCell/ConversationSystemMessageChannelHistoryDepthSnapshotTests.swift,
 				ConversationCell/ConversationSystemMessageMlsSupportSnapshotTests.swift,
-				ConversationCell/ConversationTextMessageTableViewSnapshotTests.swift,
+				ConversationCell/ConversationTextMessageTableLayoutTests.swift,
 				ConversationCell/GroupConversationHeaderViewSnapshotTests.swift,
 				ConversationCell/LocationMessageCellTests.swift,
 				ConversationCell/MarkDownSnapshotTests.swift,
@@ -893,6 +854,13 @@
 			);
 			target = 8F42C537199244A700288E4D /* Wire-iOS */;
 		};
+		C90EFB8D307E274300818217 /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = C90EFB77307E274200818217 /* Wire Live Activity Extension */;
+		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -907,6 +875,7 @@
 		015DD59D2D68E261004EE8C9 /* Wire-iOS Tests */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (015DD6E62D68E261004EE8C9 /* PBXFileSystemSynchronizedBuildFileExceptionSet */, 015DD6E72D68E261004EE8C9 /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = "Wire-iOS Tests"; sourceTree = "<group>"; };
 		01B71BB42D6D2DB3002C5A38 /* Configuration */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (01B71BC62D6D2DC6002C5A38 /* PBXFileSystemSynchronizedBuildFileExceptionSet */, 01B71BC42D6D2DB3002C5A38 /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = Configuration; sourceTree = "<group>"; };
 		01DFC4322D7B4C6F00D1962A /* WireUITests */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = WireUITests; sourceTree = "<group>"; };
+		C90EFB7D307E274200818217 /* Wire Live Activity */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (C90EFB8D307E274300818217 /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = "Wire Live Activity"; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -1027,6 +996,18 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		C90EFB75307E274200818217 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C90EFB7C307E274200818217 /* SwiftUI.framework in Frameworks */,
+				C90EFB7A307E274200818217 /* WidgetKit.framework in Frameworks */,
+				C90EFB8F307E276800818217 /* WireMessagingDomain in Frameworks */,
+				C90EFB98307E27A000818217 /* WireDesign in Frameworks */,
+				C90EFB9A307E27A000818217 /* WireLocators in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		E6579E332AFF9B30004E7FD8 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -1114,6 +1095,7 @@
 			children = (
 				01B71A8D2D6D2DAB002C5A38 /* CommonComponents */,
 				01B71A912D6D2DAB002C5A38 /* Notification Extension */,
+				C90EFB93307E27A000818217 /* Live Activity Extension */,
 				01B71A952D6D2DAB002C5A38 /* Share Extension */,
 				01B71A972D6D2DAB002C5A38 /* Tests */,
 				01B71A9B2D6D2DAB002C5A38 /* Wire-iOS */,
@@ -1216,6 +1198,8 @@
 				EEE25B2629719A730008B894 /* Clibsodium.xcframework */,
 				EE67F6D7296F06B3001D7C88 /* FLAnimatedImage.xcframework */,
 				EEE25B5229719D540008B894 /* libPhoneNumberiOS.xcframework */,
+				C90EFB79307E274200818217 /* WidgetKit.framework */,
+				C90EFB7B307E274200818217 /* SwiftUI.framework */,
 			);
 			name = Frameworks;
 			sourceTree = "<group>";
@@ -1229,6 +1213,7 @@
 				015DC1DD2D68DD85004EE8C9 /* SECURITY.md */,
 				015DC1DE2D68DD85004EE8C9 /* swiftgen.yml */,
 				015DC1DF2D68DD85004EE8C9 /* swiftgenShareExtension.yml */,
+				C90EFB94307E27A000818217 /* swiftgenLiveActivityExtension.yml */,
 				87C8D7FB1BA8261C00B0530B /* Entitlements-Dev.entitlements */,
 				87C8D7FC1BA8261C00B0530B /* Entitlements-Prod.entitlements */,
 				8FC853A0199245770008B66B /* Wire-Info.plist */,
@@ -1244,6 +1229,7 @@
 				015DB12B2D68DB7B004EE8C9 /* WireCommonComponents */,
 				015DB15C2D68DB7F004EE8C9 /* Wire Notification Service Extension */,
 				01DFC4322D7B4C6F00D1962A /* WireUITests */,
+				C90EFB7D307E274200818217 /* Wire Live Activity */,
 				8286E48D7CC440448CBD8F48 /* Frameworks */,
 				8F42C539199244A700288E4D /* Products */,
 			);
@@ -1263,8 +1249,19 @@
 				065A5ADE279B07AC002D4D1E /* Wire Notification Service Extension.appex */,
 				E6579E362AFF9B30004E7FD8 /* Wire-iOS UnitTests.xctest */,
 				01DFC4312D7B4C6F00D1962A /* WireUITests.xctest */,
+				C90EFB78307E274200818217 /* Wire Live Activity Extension.appex */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		C90EFB93307E27A000818217 /* Live Activity Extension */ = {
+			isa = PBXGroup;
+			children = (
+				C90EFB90307E27A000818217 /* Live-Activity-Extension-Base.xcconfig */,
+				C90EFB91307E27A000818217 /* Live-Activity-Extension-Debug.xcconfig */,
+				C90EFB92307E27A000818217 /* Live-Activity-Extension-Release.xcconfig */,
+			);
+			path = "Live Activity Extension";
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -1368,6 +1365,7 @@
 				F1FEA15021DCEB1700790A54 /* PBXTargetDependency */,
 				168A16B21D9597C2005CFA6C /* PBXTargetDependency */,
 				065A5AE4279B07AC002D4D1E /* PBXTargetDependency */,
+				C90EFB88307E274300818217 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				015DA6092D68DA96004EE8C9 /* Generated */,
@@ -1451,6 +1449,32 @@
 			productReference = BACB88511AF7C48900DDCDB0 /* Wire-iOS-Tests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		C90EFB77307E274200818217 /* Wire Live Activity Extension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C90EFB8C307E274300818217 /* Build configuration list for PBXNativeTarget "Wire Live Activity Extension" */;
+			buildPhases = (
+				C90EFB96307E27A000818217 /* Run SwiftGen */,
+				C90EFB74307E274200818217 /* Sources */,
+				C90EFB75307E274200818217 /* Frameworks */,
+				C90EFB76307E274200818217 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				C90EFB7D307E274200818217 /* Wire Live Activity */,
+			);
+			name = "Wire Live Activity Extension";
+			packageProductDependencies = (
+				C90EFB8E307E276800818217 /* WireMessagingDomain */,
+				C90EFB97307E27A000818217 /* WireDesign */,
+				C90EFB9B307E27A000818217 /* WireLocators */,
+			);
+			productName = "Wire Live ActivityExtension";
+			productReference = C90EFB78307E274200818217 /* Wire Live Activity Extension.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 		E6579E352AFF9B30004E7FD8 /* Wire-iOS UnitTests */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = E6579E3E2AFF9B30004E7FD8 /* Build configuration list for PBXNativeTarget "Wire-iOS UnitTests" */;
@@ -1512,7 +1536,7 @@
 			attributes = {
 				DefaultBuildSystemTypeForWorkspace = Original;
 				LastSwiftMigration = 0710;
-				LastSwiftUpdateCheck = 1620;
+				LastSwiftUpdateCheck = 2660;
 				LastUpgradeCheck = 1310;
 				ORGANIZATIONNAME = "Zeta Project Germany GmbH";
 				TargetAttributes = {
@@ -1554,6 +1578,9 @@
 						ProvisioningStyle = Manual;
 						TestTargetID = 8F42C537199244A700288E4D;
 					};
+					C90EFB77307E274200818217 = {
+						CreatedOnToolsVersion = 26.6;
+					};
 					E6579E352AFF9B30004E7FD8 = {
 						CreatedOnToolsVersion = 15.0.1;
 						TestTargetID = 8F42C537199244A700288E4D;
@@ -1573,55 +1600,11 @@
 				Base,
 				de,
 				"pt-BR",
-				uk,
 				es,
 				ru,
-				ja,
 				it,
-				nl,
-				tr,
-				da,
 				fr,
-				ar,
 				"zh-Hans",
-				sl,
-				et,
-				fi,
-				pl,
-				"zh-Hant",
-				lt,
-				is,
-				ca,
-				hu,
-				ka,
-				bn,
-				vi,
-				he,
-				lv,
-				th,
-				sk,
-				pt,
-				fa,
-				si,
-				my,
-				cs,
-				ko,
-				el,
-				ro,
-				sv,
-				ms,
-				sr,
-				bg,
-				be,
-				hr,
-				eu,
-				ur,
-				"sr-Latn",
-				no,
-				id,
-				"sr-CS",
-				nb,
-				"sr-RS",
 			);
 			mainGroup = 8F42C52F199244A700288E4D;
 			packageReferences = (
@@ -1645,6 +1628,7 @@
 				E6579E352AFF9B30004E7FD8 /* Wire-iOS UnitTests */,
 				592996512C2EB98A008C334F /* Format & Lint Swift Code */,
 				01DFC4302D7B4C6F00D1962A /* WireUITests */,
+				C90EFB77307E274200818217 /* Wire Live Activity Extension */,
 			);
 		};
 /* End PBXProject section */
@@ -1702,6 +1686,13 @@
 			buildActionMask = 2147483647;
 			files = (
 				01B71BA72D6D2DAB002C5A38 /* emoticons.min.json in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C90EFB76307E274200818217 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1783,6 +1774,25 @@
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
 			shellScript = "rm -rf \"${SOURCE_ROOT}\"/SnapshotResults/*\n";
+		};
+		C90EFB96307E27A000818217 /* Run SwiftGen */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Run SwiftGen";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "../scripts/run-swiftgen.sh --config \"$PROJECT_DIR/swiftgenLiveActivityExtension.yml\"\n";
 		};
 		E64120D52C1C7A820097526C /* Run Sourcery */ = {
 			isa = PBXShellScriptBuildPhase;
@@ -1879,6 +1889,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		C90EFB74307E274200818217 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		E6579E322AFF9B30004E7FD8 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -1921,6 +1938,11 @@
 			target = 8F42C537199244A700288E4D /* Wire-iOS */;
 			targetProxy = BACB88571AF7C48900DDCDB0 /* PBXContainerItemProxy */;
 		};
+		C90EFB88307E274300818217 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = C90EFB77307E274200818217 /* Wire Live Activity Extension */;
+			targetProxy = C90EFB87307E274300818217 /* PBXContainerItemProxy */;
+		};
 		E6579E3B2AFF9B30004E7FD8 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 8F42C537199244A700288E4D /* Wire-iOS */;
@@ -1942,26 +1964,14 @@
 		01B71AD82D6D2DAB002C5A38 /* Accessibility.strings */ = {
 			isa = PBXVariantGroup;
 			children = (
-				01B71AA72D6D2DAB002C5A38 /* ar */,
 				01B71AA82D6D2DAB002C5A38 /* Base */,
-				01B71AAE2D6D2DAB002C5A38 /* da */,
 				01B71AAF2D6D2DAB002C5A38 /* de */,
 				01B71AB12D6D2DAB002C5A38 /* es */,
-				01B71AB22D6D2DAB002C5A38 /* et */,
-				01B71AB52D6D2DAB002C5A38 /* fi */,
 				01B71AB62D6D2DAB002C5A38 /* fr */,
 				01B71ABC2D6D2DAB002C5A38 /* it */,
-				01B71ABD2D6D2DAB002C5A38 /* ja */,
-				01B71AC02D6D2DAB002C5A38 /* lt */,
-				01B71AC42D6D2DAB002C5A38 /* nl */,
-				01B71AC62D6D2DAB002C5A38 /* pl */,
 				01B71AC82D6D2DAB002C5A38 /* pt-BR */,
 				01B71ACA2D6D2DAB002C5A38 /* ru */,
-				01B71ACD2D6D2DAB002C5A38 /* sl */,
-				01B71AD22D6D2DAB002C5A38 /* tr */,
-				01B71AD32D6D2DAB002C5A38 /* uk */,
 				01B71AD62D6D2DAB002C5A38 /* zh-Hans */,
-				01B71AD72D6D2DAB002C5A38 /* zh-Hant */,
 			);
 			name = Accessibility.strings;
 			sourceTree = "<group>";
@@ -1969,26 +1979,14 @@
 		01B71AED2D6D2DAB002C5A38 /* Emoji.strings */ = {
 			isa = PBXVariantGroup;
 			children = (
-				01B71AD92D6D2DAB002C5A38 /* ar */,
 				01B71ADA2D6D2DAB002C5A38 /* Base */,
-				01B71ADB2D6D2DAB002C5A38 /* da */,
 				01B71ADC2D6D2DAB002C5A38 /* de */,
 				01B71ADD2D6D2DAB002C5A38 /* es */,
-				01B71ADE2D6D2DAB002C5A38 /* et */,
-				01B71ADF2D6D2DAB002C5A38 /* fi */,
 				01B71AE02D6D2DAB002C5A38 /* fr */,
 				01B71AE12D6D2DAB002C5A38 /* it */,
-				01B71AE22D6D2DAB002C5A38 /* ja */,
-				01B71AE32D6D2DAB002C5A38 /* lt */,
-				01B71AE42D6D2DAB002C5A38 /* nl */,
-				01B71AE52D6D2DAB002C5A38 /* pl */,
 				01B71AE62D6D2DAB002C5A38 /* pt-BR */,
 				01B71AE72D6D2DAB002C5A38 /* ru */,
-				01B71AE82D6D2DAB002C5A38 /* sl */,
-				01B71AE92D6D2DAB002C5A38 /* tr */,
-				01B71AEA2D6D2DAB002C5A38 /* uk */,
 				01B71AEB2D6D2DAB002C5A38 /* zh-Hans */,
-				01B71AEC2D6D2DAB002C5A38 /* zh-Hant */,
 			);
 			name = Emoji.strings;
 			sourceTree = "<group>";
@@ -1996,26 +1994,14 @@
 		01B71B202D6D2DAB002C5A38 /* InfoPlist.strings */ = {
 			isa = PBXVariantGroup;
 			children = (
-				01B71AEE2D6D2DAB002C5A38 /* ar */,
 				01B71AEF2D6D2DAB002C5A38 /* Base */,
-				01B71AF52D6D2DAB002C5A38 /* da */,
 				01B71AF62D6D2DAB002C5A38 /* de */,
 				01B71AF82D6D2DAB002C5A38 /* es */,
-				01B71AF92D6D2DAB002C5A38 /* et */,
-				01B71AFC2D6D2DAB002C5A38 /* fi */,
 				01B71AFD2D6D2DAB002C5A38 /* fr */,
 				01B71B032D6D2DAB002C5A38 /* it */,
-				01B71B042D6D2DAB002C5A38 /* ja */,
-				01B71B072D6D2DAB002C5A38 /* lt */,
-				01B71B0B2D6D2DAB002C5A38 /* nl */,
-				01B71B0D2D6D2DAB002C5A38 /* pl */,
 				01B71B0F2D6D2DAB002C5A38 /* pt-BR */,
 				01B71B112D6D2DAB002C5A38 /* ru */,
-				01B71B142D6D2DAB002C5A38 /* sl */,
-				01B71B1A2D6D2DAB002C5A38 /* tr */,
-				01B71B1B2D6D2DAB002C5A38 /* uk */,
 				01B71B1E2D6D2DAB002C5A38 /* zh-Hans */,
-				01B71B1F2D6D2DAB002C5A38 /* zh-Hant */,
 			);
 			name = InfoPlist.strings;
 			sourceTree = "<group>";
@@ -2023,26 +2009,14 @@
 		01B71B532D6D2DAB002C5A38 /* Localizable.strings */ = {
 			isa = PBXVariantGroup;
 			children = (
-				01B71B212D6D2DAB002C5A38 /* ar */,
 				01B71B222D6D2DAB002C5A38 /* Base */,
-				01B71B282D6D2DAB002C5A38 /* da */,
 				01B71B292D6D2DAB002C5A38 /* de */,
 				01B71B2B2D6D2DAB002C5A38 /* es */,
-				01B71B2C2D6D2DAB002C5A38 /* et */,
-				01B71B2F2D6D2DAB002C5A38 /* fi */,
 				01B71B302D6D2DAB002C5A38 /* fr */,
 				01B71B362D6D2DAB002C5A38 /* it */,
-				01B71B372D6D2DAB002C5A38 /* ja */,
-				01B71B3A2D6D2DAB002C5A38 /* lt */,
-				01B71B3E2D6D2DAB002C5A38 /* nl */,
-				01B71B402D6D2DAB002C5A38 /* pl */,
 				01B71B422D6D2DAB002C5A38 /* pt-BR */,
 				01B71B442D6D2DAB002C5A38 /* ru */,
-				01B71B472D6D2DAB002C5A38 /* sl */,
-				01B71B4D2D6D2DAB002C5A38 /* tr */,
-				01B71B4E2D6D2DAB002C5A38 /* uk */,
 				01B71B512D6D2DAB002C5A38 /* zh-Hans */,
-				01B71B522D6D2DAB002C5A38 /* zh-Hant */,
 			);
 			name = Localizable.strings;
 			sourceTree = "<group>";
@@ -2050,26 +2024,14 @@
 		01B71B862D6D2DAB002C5A38 /* Localizable.stringsdict */ = {
 			isa = PBXVariantGroup;
 			children = (
-				01B71B542D6D2DAB002C5A38 /* ar */,
 				01B71B552D6D2DAB002C5A38 /* Base */,
-				01B71B5B2D6D2DAB002C5A38 /* da */,
 				01B71B5C2D6D2DAB002C5A38 /* de */,
 				01B71B5E2D6D2DAB002C5A38 /* es */,
-				01B71B5F2D6D2DAB002C5A38 /* et */,
-				01B71B622D6D2DAB002C5A38 /* fi */,
 				01B71B632D6D2DAB002C5A38 /* fr */,
 				01B71B692D6D2DAB002C5A38 /* it */,
-				01B71B6A2D6D2DAB002C5A38 /* ja */,
-				01B71B6D2D6D2DAB002C5A38 /* lt */,
-				01B71B712D6D2DAB002C5A38 /* nl */,
-				01B71B732D6D2DAB002C5A38 /* pl */,
 				01B71B752D6D2DAB002C5A38 /* pt-BR */,
 				01B71B772D6D2DAB002C5A38 /* ru */,
-				01B71B7A2D6D2DAB002C5A38 /* sl */,
-				01B71B802D6D2DAB002C5A38 /* tr */,
-				01B71B812D6D2DAB002C5A38 /* uk */,
 				01B71B842D6D2DAB002C5A38 /* zh-Hans */,
-				01B71B852D6D2DAB002C5A38 /* zh-Hant */,
 			);
 			name = Localizable.stringsdict;
 			sourceTree = "<group>";
@@ -2457,8 +2419,9 @@
 					"@executable_path/Frameworks",
 				);
 				LIBRARY_SEARCH_PATHS = "$(inherited)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
-				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = YES;
 				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SWIFT_COMPILATION_MODE = singlefile;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -2474,8 +2437,9 @@
 					"@executable_path/Frameworks",
 				);
 				LIBRARY_SEARCH_PATHS = "$(inherited)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
-				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = YES;
 				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
@@ -2485,6 +2449,7 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = 01B71A962D6D2DAB002C5A38 /* Tests-Debug.xcconfig */;
 			buildSettings = {
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
@@ -2497,11 +2462,151 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = 01B71A962D6D2DAB002C5A38 /* Tests-Debug.xcconfig */;
 			buildSettings = {
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				VALIDATE_WORKSPACE = NO;
+			};
+			name = Release;
+		};
+		C90EFB8A307E274300818217 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = C90EFB91307E27A000818217 /* Live-Activity-Extension-Debug.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				"DEVELOPMENT_TEAM[sdk=iphoneos*]" = EDF3JCE8BC;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Wire Live Activity";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright © 2026 Zeta Project Germany GmbH. All rights reserved.";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		C90EFB8B307E274300818217 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = C90EFB92307E27A000818217 /* Live-Activity-Extension-Release.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Wire Live Activity";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright © 2026 Zeta Project Germany GmbH. All rights reserved.";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
 			};
 			name = Release;
 		};
@@ -2753,6 +2858,15 @@
 			buildConfigurations = (
 				BACB885A1AF7C48900DDCDB0 /* Debug */,
 				BACB885B1AF7C48900DDCDB0 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		C90EFB8C307E274300818217 /* Build configuration list for PBXNativeTarget "Wire Live Activity Extension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C90EFB8A307E274300818217 /* Debug */,
+				C90EFB8B307E274300818217 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
@@ -3064,6 +3178,18 @@
 			productName = WireLocators;
 		};
 		76EF748F2E9E6380006A1579 /* WireLocators */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = WireLocators;
+		};
+		C90EFB8E307E276800818217 /* WireMessagingDomain */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = WireMessagingDomain;
+		};
+		C90EFB97307E27A000818217 /* WireDesign */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = WireDesign;
+		};
+		C90EFB9B307E27A000818217 /* WireLocators */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = WireLocators;
 		};

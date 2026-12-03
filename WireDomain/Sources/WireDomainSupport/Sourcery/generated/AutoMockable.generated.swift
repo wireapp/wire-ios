@@ -753,6 +753,21 @@ public class MockConversationLocalStoreProtocol: ConversationLocalStoreProtocol 
         await mock(conversation, timestamp, isFederationEnabled, isMLSEnabled, markAsRead)
     }
 
+    // MARK: - storeRefreshedGroup
+
+    public var storeRefreshedGroupIdIsFederationEnabledIsMLSEnabledShouldApply_Invocations: [(conversation: WireDomain.Conversation, id: QualifiedID, isFederationEnabled: Bool, isMLSEnabled: Bool, shouldApply: (ZMConversation, NSManagedObjectContext) -> Bool)] = []
+    public var storeRefreshedGroupIdIsFederationEnabledIsMLSEnabledShouldApply_MockMethod: ((WireDomain.Conversation, QualifiedID, Bool, Bool, @Sendable @escaping (ZMConversation, NSManagedObjectContext) -> Bool) async -> Void)?
+
+    public func storeRefreshedGroup(_ conversation: WireDomain.Conversation, id: QualifiedID, isFederationEnabled: Bool, isMLSEnabled: Bool, shouldApply: @Sendable @escaping (ZMConversation, NSManagedObjectContext) -> Bool) async {
+        storeRefreshedGroupIdIsFederationEnabledIsMLSEnabledShouldApply_Invocations.append((conversation: conversation, id: id, isFederationEnabled: isFederationEnabled, isMLSEnabled: isMLSEnabled, shouldApply: shouldApply))
+
+        guard let mock = storeRefreshedGroupIdIsFederationEnabledIsMLSEnabledShouldApply_MockMethod else {
+            fatalError("no mock for `storeRefreshedGroupIdIsFederationEnabledIsMLSEnabledShouldApply`")
+        }
+
+        await mock(conversation, id, isFederationEnabled, isMLSEnabled, shouldApply)
+    }
+
     // MARK: - storeConversation
 
     public var storeConversationNeedsBackendUpdateConversationIDConversationDomain_Invocations: [(needsBackendUpdate: Bool, conversationID: UUID, conversationDomain: String)] = []
@@ -1837,6 +1852,26 @@ public class MockConversationRepositoryProtocol: ConversationRepositoryProtocol,
         try await mock(id, domain)
     }
 
+    // MARK: - refreshConversation
+
+    public var refreshConversationIdDomain_Invocations: [(id: UUID, domain: String)] = []
+    public var refreshConversationIdDomain_MockError: Error?
+    public var refreshConversationIdDomain_MockMethod: ((UUID, String) async throws -> Void)?
+
+    public func refreshConversation(id: UUID, domain: String) async throws {
+        refreshConversationIdDomain_Invocations.append((id: id, domain: domain))
+
+        if let error = refreshConversationIdDomain_MockError {
+            throw error
+        }
+
+        guard let mock = refreshConversationIdDomain_MockMethod else {
+            fatalError("no mock for `refreshConversationIdDomain`")
+        }
+
+        try await mock(id, domain)
+    }
+
     // MARK: - fetchConversation
 
     public var fetchConversationIdDomain_Invocations: [(id: UUID, domain: String?)] = []
@@ -2335,6 +2370,21 @@ public class MockFeatureConfigRepositoryProtocol: FeatureConfigRepositoryProtoco
         await mock(featureConfig)
     }
 
+    // MARK: - acknowledgeFeatureChange
+
+    public var acknowledgeFeatureChangeFor_Invocations: [Feature.Name] = []
+    public var acknowledgeFeatureChangeFor_MockMethod: ((Feature.Name) async -> Void)?
+
+    public func acknowledgeFeatureChange(for name: Feature.Name) async {
+        acknowledgeFeatureChangeFor_Invocations.append(name)
+
+        guard let mock = acknowledgeFeatureChangeFor_MockMethod else {
+            fatalError("no mock for `acknowledgeFeatureChangeFor`")
+        }
+
+        await mock(name)
+    }
+
     // MARK: - fetchAllowedGlobalOperations
 
     public var fetchAllowedGlobalOperations_Invocations: [Void] = []
@@ -2447,6 +2497,29 @@ public class MockFeatureConfigRepositoryProtocol: FeatureConfigRepositoryProtoco
             return mock
         } else {
             fatalError("no mock for `fetchCellsInternal`")
+        }
+    }
+
+    // MARK: - fetchE2EIConfig
+
+    public var fetchE2EIConfig_Invocations: [Void] = []
+    public var fetchE2EIConfig_MockError: Error?
+    public var fetchE2EIConfig_MockMethod: (() async throws -> LocalFeature<Feature.E2EI.Config>)?
+    public var fetchE2EIConfig_MockValue: LocalFeature<Feature.E2EI.Config>?
+
+    public func fetchE2EIConfig() async throws -> LocalFeature<Feature.E2EI.Config> {
+        fetchE2EIConfig_Invocations.append(())
+
+        if let error = fetchE2EIConfig_MockError {
+            throw error
+        }
+
+        if let mock = fetchE2EIConfig_MockMethod {
+            return try await mock()
+        } else if let mock = fetchE2EIConfig_MockValue {
+            return mock
+        } else {
+            fatalError("no mock for `fetchE2EIConfig`")
         }
     }
 

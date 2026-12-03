@@ -75,7 +75,9 @@ struct ConversationMLSMessageAddEventProcessor: ConversationMLSMessageAddEventPr
 
         let logAttributes: LogAttributes = [
             .messageType: "conversation.mls-message-add",
-            .conversationId: conversationID.id.safeForLoggingDescription
+            .conversationId: conversationID.id.safeForLoggingDescription,
+            .senderUserId: senderID.id.safeForLoggingDescription,
+            .public: true
         ]
 
         // Ensure is self conversation, sender is self user and conversation is not read-only
@@ -109,7 +111,7 @@ struct ConversationMLSMessageAddEventProcessor: ConversationMLSMessageAddEventPr
 
         // If `content` is `nil` it probably means that the message content types have been extended and another client
         // or user sent a message which this version doesn't understand yet.
-        if genericMessage.content == nil {
+        if genericMessage.content == nil || genericMessage.hasUnsupportedContent {
             return await handleMessageContentNil(
                 messageID: genericMessage.messageID,
                 payload: payload,
@@ -177,7 +179,6 @@ struct ConversationMLSMessageAddEventProcessor: ConversationMLSMessageAddEventPr
             return nil
         }
 
-        let isRemoteMute = callContent.type == "REMOTEMUTE"
         let callingConversationID = genericMessage.calling.qualifiedConversationID
         let senderID = event.senderID
         let eventTimestamp = event.timestamp
@@ -201,7 +202,7 @@ struct ConversationMLSMessageAddEventProcessor: ConversationMLSMessageAddEventPr
             userDomain: senderID.domain,
             eventTimestamp: eventTimestamp,
             clientID: clientID,
-            isMuted: isRemoteMute
+            remoteMuteTargets: callContent.remoteMuteTargets
         )
     }
 

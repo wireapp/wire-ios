@@ -135,6 +135,8 @@
 "conversation.wireCells.files.item.menu.versionHistory" = "Versionsverlauf";
 "conversation.wireCells.files.item.menu.makeAvailableOffline" = "Offline bereitstellen";
 "conversation.wireCells.files.item.menu.removeAvailableOffline" = "Offlinezugriff entfernen";
+"conversation.wireCells.files.offline.folderSelectionWarning" = "Sie können Ordner nicht offline verfügbar machen.\nEntfernen Sie den Ordner, um fortzufahren.";
+"conversation.wireCells.files.offline.folderSelectionWarningMultiple" = "Sie können Ordner nicht offline verfügbar machen.\nEntfernen Sie die %d Ordner, um fortzufahren.";
 "conversation.wireCells.files.item.deleteConfirmation.title" = "Dies wird die Datei %@ für alle Teilnehmer endgültig löschen. Alle verlieren den Zugriff und es gibt keine Möglichkeit, die Datei wiederherzustellen.";
 "conversation.wireCells.files.item.deleteConfirmation.deletePermanently" = "Endgültig löschen";
 "conversation.wireCells.files.item.menu.delete" = "Löschen";
@@ -160,6 +162,7 @@
 "conversation.wireCells.files.error.noConnection.message" = "Ihre Datei-Liste konnte nicht geladen werden. Bitte überprüfen Sie Ihre Internetverbindung und versuchen Sie es erneut.";
 "conversation.wireCells.files.error.noConnection.retry" = "Erneut versuchen";
 "conversation.wireCells.files.search.title" = "Dateien suchen";
+"conversation.wireCells.files.list.selectItems" = "Auswählen";
 "conversation.wireCells.files.list.createFolder" = "Ordner erstellen";
 "conversation.wireCells.files.list.createFile" = "Datei erstellen";
 "conversation.wireCells.files.list.createFile.presentation" = "Präsentation";
@@ -192,7 +195,56 @@
 "conversation.wireCells.files.downloadingFile" = "Datei wird heruntergeladen...";
 "conversation.wireCells.files.offlineModeHint" = "Sie können weiterhin auf Ihre Offline-Dateien zugreifen.";
 "conversation.wireCells.files.time.just_now" = "Gerade eben";
+"conversation.wireCells.files.deletePermanently.title" = "Dies wird die %@ Objekte für alle Teilnehmer endgültig löschen. Alle verlieren den Zugriff und es gibt keine Möglichkeit, sie wiederherzustellen.";
+"conversation.wireCells.files.deletePermanently.confirmation" = "Endgültig löschen";
+"conversation.wireCells.files.deleteToRecycleBin.title" = "%@ Objekte werden in den Papierkorb verschoben.";
+"conversation.wireCells.files.deleteToRecycleBin.confirmation" = "Löschen";
+"conversation.wireCells.files.restore.title" = "%@ Objekte werden wiederhergestellt und sind für alle Teilnehmer dieser Unterhaltung wieder verfügbar.";
+"conversation.wireCells.files.restore.confirmation" = "Wiederherstellen";
+"conversation.wireCells.files.selection.selectItems" = "Objekte auswählen";
+"conversation.wireCells.files.selection.oneItem" = "1 Objekt";
+"conversation.wireCells.files.selection.items" = "%@ Objekte";
+"conversation.wireCells.files.selection.selectAll" = "Alles auswählen";
+"conversation.wireCells.files.selection.deselectAll" = "Alle abwählen";
 
+
+// MARK: - Shared Drive uploads
+
+"conversation.wireCells.files.upload.menu.upload" = "Hochladen";
+"conversation.wireCells.files.upload.menu.file" = "Datei hochladen";
+"conversation.wireCells.files.upload.menu.media" = "Foto oder Video hochladen";
+
+"conversation.wireCells.files.upload.destination" = "auf %@";
+
+"conversation.wireCells.files.upload.uploadingFile" = "Datei wird hochgeladen...";
+"conversation.wireCells.files.upload.uploadedFile" = "Hochgeladen";
+"conversation.wireCells.files.upload.failedFile" = "Datei nicht hochgeladen";
+
+"conversation.wireCells.files.upload.uploadingOne" = "Eine Datei hochladen";
+"conversation.wireCells.files.upload.uploadingMany" = "%d Dateien hochladen";
+"conversation.wireCells.files.upload.completeOne" = "Upload abgeschlossen";
+"conversation.wireCells.files.upload.completeMany" = "%d von %d hochgeladen";
+"conversation.wireCells.files.upload.progress" = "%d von %d hochgeladen";
+"conversation.wireCells.files.upload.failedOne" = "Datei nicht hochgeladen";
+"conversation.wireCells.files.upload.failedMany" = "%d Dateien nicht hochgeladen";
+"conversation.wireCells.files.upload.someFailedOne" = "1 nicht hochgeladen";
+"conversation.wireCells.files.upload.someFailedMany" = "%d nicht hochgeladen";
+"conversation.wireCells.files.upload.tapToReview" = "Zum Überprüfen auswählen";
+
+"conversation.wireCells.files.upload.cancel" = "Abbrechen";
+"conversation.wireCells.files.upload.cancelAll" = "Alle abbrechen";
+"conversation.wireCells.files.upload.retry" = "Wiederholen";
+"conversation.wireCells.files.upload.retryAll" = "Alle wiederholen";
+
+"conversation.wireCells.files.upload.tooManyFiles.title" = "Zu viele Dateien";
+"conversation.wireCells.files.upload.tooManyFiles.message" = "Sie können bis zu %d Dateien gleichzeitig hochladen.";
+"conversation.wireCells.files.upload.prepareFailed.title" = "Upload konnte nicht beginnen";
+"conversation.wireCells.files.upload.prepareFailed.message" = "„%@“ konnte nicht für den Upload vorbereitet werden. Stellen Sie sicher, dass die Datei verfügbar ist und auf Ihrem Gerät genügend Speicherplatz vorhanden ist.";
+"conversation.wireCells.files.upload.importFailed.title" = "Dateien konnten nicht importiert werden";
+"conversation.wireCells.files.upload.importFailed.message" = "Einige der ausgewählten Dateien konnten nicht hochgeladen werden.";
+"conversation.wireCells.files.upload.permissionWarning.title" = "Wire benötigt Zugriff auf Ihre Fotos.";
+"conversation.wireCells.files.upload.permissionWarning.restrictions.message" = "Wire konnte nicht auf Ihre Bibliothek zugreifen, da Einschränkungen aktiviert sind.";
+"conversation.wireCells.files.upload.permissionWarning.denied.message" = "Erlauben Sie Wire Zugriff auf Ihre Fotos in den Einstellungen.";
 
 // MARK: - Shared Drive uploads
 
@@ -217,6 +269,8 @@
 "conversation.wireCells.recycleBin.item.restoreParentConfirmation.title" = "Sie können keine Ordner oder Dateien aus einem gelöschten Ordner wiederherstellen. Um das gewünschte Objekt wiederzuverwenden, müssen Sie den übergeordneten Ordner wiederherstellen.\n\nDer Ordner \"%@\" mit allen Dateien und Unterordnern wird wiederhergestellt und steht allen Teilnehmern dieser Unterhaltung zur Verfügung.";
 "conversation.wireCells.recycleBin.emptyFolder.title" = "Leerer Ordner";
 "conversation.wireCells.recycleBin.emptyFolder.message" = "Dieser Ordner enthält keine Dateien oder Ordner.";
+"conversation.wireCells.recycleBin.emptyConfirmation.title" = "Dies wird alle Objekte endgültig löschen, einschließlich aller Dateien und Ordner. Alle verlieren den Zugriff und es gibt keine Möglichkeit, sie wiederherzustellen.";
+"conversation.wireCells.recycleBin.emptyConfirmation.button" = "Papierkorb leeren";
 
 // MARK: - File Tags View
 "conversation.wireCells.tags.title" = "Tags hinzufügen oder entfernen";

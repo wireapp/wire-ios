@@ -17,6 +17,7 @@
 //
 
 import SwiftUI
+import UIKit
 import WireCallingDomain
 import WireCallingDomainSupport
 import WireDesign
@@ -43,6 +44,16 @@ struct MeetingFormView: View {
                     scheduleSection
                 }
                 participantsSection
+                if viewModel.canSetPassword {
+                    passwordSection
+                }
+                if viewModel.canChangeMeetingLink {
+                    Section {
+                        Button(L10n.Localizable.WireMeetings.Link.title, action: viewModel.meetingLinkTapped)
+                            .accessibilityIdentifier(Locators.WireMeetings.MeetingRow.meetingLink)
+                            .disabled(viewModel.isLoading)
+                    }
+                }
             }
             .listSectionSpacing(.compact)
             .onAppear {
@@ -52,6 +63,7 @@ struct MeetingFormView: View {
                     isTitleFieldFocused = true
                 }
             }
+            .task { await viewModel.loadInvitedEmails() }
             .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
                 formatter = MeetingsFormatter()
             }
@@ -83,6 +95,9 @@ struct MeetingFormView: View {
             .toolbarBackground(ColorTheme.Backgrounds.background.color, for: .navigationBar)
             .sheet(isPresented: $isPresentingMemberSelection) {
                 MemberSelectionView(viewModel: viewModel.makeMemberSelectionViewModel())
+            }
+            .sheet(item: $viewModel.presentedLink) { model in
+                MeetingLinkView(viewModel: model)
             }
             .alert(viewModel.errorTitle, isPresented: $viewModel.hasError) {
                 Button(Strings.Error.Alert.ok) {
@@ -152,6 +167,12 @@ struct MeetingFormView: View {
                 TextField(Strings.SetupTitle.placeholder, text: $viewModel.meetingTitle)
                     .accessibilityIdentifier(Locators.WireMeetings.MeetingForm.title)
                     .focused($isTitleFieldFocused)
+                    .onChange(of: viewModel.meetingTitle) { oldValue, newValue in
+                        if newValue.count > MeetingFormViewModel.maximumConversationNameLength,
+                           newValue.count > oldValue.count {
+                            viewModel.meetingTitle = oldValue
+                        }
+                    }
                 if !viewModel.meetingTitle.isEmpty {
                     Image(systemName: "xmark.circle.fill")
                         .foregroundStyle(Color(.lightGray))
@@ -203,13 +224,25 @@ struct MeetingFormView: View {
         }
     }
 
+    private var passwordSection: some View {
+        MeetingPasswordSection(
+            password: $viewModel.password,
+            confirmPassword: $viewModel.confirmPassword,
+            isPasswordValid: viewModel.isPasswordValid,
+            passwordsMatch: viewModel.passwordsMatch,
+            isDisabled: viewModel.isLoading,
+            generatePassword: viewModel.generatePassword,
+            copyPassword: { viewModel.copyPassword() }
+        )
+    }
+
     private var participantsSection: some View {
-        Section(Strings.SetupParticipants.header) {
+        Section {
             Button {
                 isPresentingMemberSelection = true
             } label: {
                 HStack {
-                    if viewModel.selectedMembers.isEmpty {
+                    if viewModel.selectedParticipantCount == 0 {
                         Text(Strings.SetupParticipants.placeholder)
                             .foregroundStyle(Color(.placeholderText))
                         Spacer()
@@ -218,7 +251,7 @@ struct MeetingFormView: View {
                             .foregroundStyle(.primary)
                             .lineLimit(1)
                         Spacer()
-                        Text("\(viewModel.selectedMembers.count)")
+                        Text("\(viewModel.selectedParticipantCount)")
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
                             .truncationMode(.tail)
@@ -231,7 +264,24 @@ struct MeetingFormView: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier(Locators.WireMeetings.MeetingForm.participants)
-            .accessibilityValue(String(viewModel.selectedMembers.count))
+            .accessibilityValue(String(viewModel.selectedParticipantCount))
+            .disabled(viewModel.isLoading || viewModel.needsInvitedEmails)
+        } header: {
+            Text(Strings.SetupParticipants.header)
+        } footer: {
+            if viewModel.isLoadingInvitedEmails {
+                ProgressView()
+                    .accessibilityLabel(Strings.SetupParticipants.header)
+            } else if viewModel.hasEmailLoadError {
+                VStack(alignment: .leading) {
+                    Text(Strings.Email.loadFailed)
+                        .foregroundStyle(ColorTheme.Base.error.color)
+                    Button(Strings.Members.Retry.button) {
+                        Task { await viewModel.loadInvitedEmails() }
+                    }
+                    .accessibilityIdentifier("meetingEmailsRetry")
+                }
+            }
         }
         .textCase(nil)
     }
@@ -543,4 +593,127 @@ private extension MeetingMember {
             avatarImageData: nil
         )
     }
+}
+
+struct MeetingPasswordSection: View {
+    private typealias Strings = L10n.Localizable.WireMeetings.Schedule
+
+    @Environment(\.isClipboardEnabled) private var isClipboardEnabled
+    @Binding var password: String
+    @Binding var confirmPassword: String
+    let isPasswordValid: Bool
+    let passwordsMatch: Bool
+    let isDisabled: Bool
+    let generatePassword: () -> Void
+    let copyPassword: () -> Void
+
+    @State private var isPasswordVisible = false
+    @State private var isPasswordCopied = false
+    @ScaledMetric private var passwordFieldHeight: CGFloat = 44
+
+    var body: some View {
+        Section {
+            passwordField(
+                $password,
+                placeholder: Strings.Password.placeholder,
+                isValid: isPasswordValid,
+                locator: .password
+            )
+            passwordField(
+                $confirmPassword,
+                placeholder: Strings.Password.confirm,
+                isValid: confirmPassword.isEmpty || passwordsMatch,
+                locator: .confirmPassword
+            )
+            Button(Strings.Password.generate, action: generatePassword)
+                .accessibilityIdentifier(Locators.WireMeetings.MeetingForm.generatePassword)
+            Button(isPasswordCopied ? Strings.Password.copied : Strings.Password.copy) {
+                copyPassword()
+                isPasswordCopied = true
+            }
+            .disabled(password.isEmpty || !isClipboardEnabled || !isPasswordValid)
+            .accessibilityIdentifier(Locators.WireMeetings.MeetingForm.copyPassword)
+            .task(id: isPasswordCopied) {
+                guard isPasswordCopied else { return }
+                do {
+                    try await Task.sleep(for: .seconds(3))
+                    isPasswordCopied = false
+                } catch {}
+            }
+            .onChange(of: Array(password.unicodeScalars)) {
+                isPasswordCopied = false
+            }
+        } header: {
+            VStack(alignment: .leading) {
+                Text(Strings.Password.title)
+                Text(Strings.Password.reminder)
+                    .fontWeight(.semibold)
+                    .accessibilityIdentifier(Locators.WireMeetings.MeetingForm.passwordReminder)
+            }
+        } footer: {
+            VStack(alignment: .leading) {
+                if !confirmPassword.isEmpty, !passwordsMatch {
+                    Text(Strings.Password.mismatch)
+                        .foregroundStyle(ColorTheme.Base.error.color)
+                }
+                Text(Strings.Password.requirements(MeetingFormViewModel.minimumPasswordLength))
+                    .foregroundStyle(isPasswordValid ? ColorTheme.Base.secondaryText.color : ColorTheme.Base
+                        .error.color)
+                    .accessibilityIdentifier(Locators.WireMeetings.MeetingForm.passwordRequirements)
+            }
+        }
+        .disabled(isDisabled)
+        .textCase(nil)
+    }
+
+    private func passwordField(
+        _ text: Binding<String>,
+        placeholder: String,
+        isValid: Bool,
+        locator: Locators.WireMeetings.MeetingForm
+    ) -> some View {
+        HStack {
+            ContextMenuControllableTextField(
+                text: text,
+                placeholder: placeholder,
+                isSecureTextEntry: !isPasswordVisible,
+                isContextMenuAllowed: isClipboardEnabled,
+                textContentType: .newPassword,
+                textColor: UIColor(isValid ? ColorTheme.Backgrounds.onSurface.color : ColorTheme.Base.error.color)
+            )
+            .id(isPasswordVisible)
+            .frame(height: passwordFieldHeight)
+            .accessibilityLabel(locator == .password ? Strings.Password.title : placeholder)
+            .accessibilityHint(locator == .password ?
+                Strings.Password.requirements(MeetingFormViewModel.minimumPasswordLength) : "")
+            .accessibilityIdentifier(locator)
+            if !text.wrappedValue.isEmpty {
+                Button {
+                    text.wrappedValue = ""
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(ColorTheme.Base.secondaryText.color)
+                        .frame(width: 44, height: 44)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.borderless)
+                .accessibilityLabel(locator == .password ? Strings.Password.clear : Strings.Password.clearConfirmation)
+                .accessibilityIdentifier(locator == .password ? Locators.WireMeetings.MeetingForm.clearPassword :
+                    Locators.WireMeetings.MeetingForm.clearConfirmPassword)
+            }
+            Button {
+                isPasswordVisible.toggle()
+            } label: {
+                Label(
+                    isPasswordVisible ? Strings.Password.hide : Strings.Password.show,
+                    systemImage: isPasswordVisible ? "eye.slash" : "eye"
+                )
+                .labelStyle(.iconOnly)
+            }
+            .buttonStyle(.borderless)
+            .accessibilityIdentifier(locator == .password ? Locators.WireMeetings.MeetingForm.passwordVisibility :
+                Locators.WireMeetings.MeetingForm.confirmPasswordVisibility)
+        }
+    }
+
 }

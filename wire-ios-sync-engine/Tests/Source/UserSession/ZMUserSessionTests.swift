@@ -22,6 +22,7 @@ import WireDataModelSupport
 import WireTesting
 import WireTestingPackage
 
+@testable import WireDomain
 @testable import WireSyncEngine
 @testable import WireSyncEngineSupport
 
@@ -127,6 +128,125 @@ final class ZMUserSessionTests: ZMUserSessionTestsBase {
         XCTAssertNotNil(sut.managedObjectContext)
         // WHEN & THEN
         XCTAssertEqual(sut.managedObjectContext.zm_sync, sut.syncManagedObjectContext)
+    }
+
+    func testRemoteMuteRequiresSelfClientActiveCallAndAdmin() throws {
+        let domain = "example.com"
+        let (selfUserID, clientID) = syncMOC.performAndWait {
+            let selfUser = ZMUser.selfUser(in: syncMOC)
+            selfUser.domain = domain
+            let selfClient = createSelfClient()
+            syncMOC.saveOrRollback()
+            return (selfUser.remoteIdentifier!.transportString(), selfClient.remoteIdentifier!)
+        }
+        uiMOC.refreshAllObjects()
+
+        let callCenter = syncMOC.performAndWait {
+            createCallCenter(localDomain: domain, isFederationEnabled: true)
+        }
+
+        let selfUser = ZMUser.selfUser(in: uiMOC)
+        let conversation = ZMConversation.insertNewObject(in: uiMOC)
+        conversation.remoteIdentifier = UUID()
+        conversation.domain = domain
+        conversation.conversationType = .group
+        let otherConversation = ZMConversation.insertNewObject(in: uiMOC)
+        otherConversation.remoteIdentifier = UUID()
+        otherConversation.domain = domain
+        otherConversation.conversationType = .group
+        let admin = ZMUser.insertNewObject(in: uiMOC)
+        admin.remoteIdentifier = UUID()
+        admin.domain = domain
+        let adminName = "Admin <Zoë> & Co."
+        admin.name = adminName
+        let adminRole = Role.create(
+            managedObjectContext: uiMOC,
+            name: ZMConversation.defaultAdminRoleName,
+            conversation: conversation
+        )
+        conversation.addParticipantAndUpdateConversationState(user: selfUser)
+        conversation.addParticipantAndUpdateConversationState(user: admin, role: adminRole)
+        uiMOC.saveOrRollback()
+        callCenter.setMockCallState(
+            .established,
+            conversationId: conversation.avsIdentifier!,
+            callerId: admin.avsIdentifier,
+            isVideo: false
+        )
+
+        let conversationID = try XCTUnwrap(conversation.remoteIdentifier)
+        let adminID = try XCTUnwrap(admin.remoteIdentifier)
+        let adminParticipant = try XCTUnwrap(admin.participantRoles.first)
+        let matchingTargets = [domain: [selfUserID: [clientID]]]
+        let remoteMuteNotice = expectation(description: "remote mute notices include the sender name")
+        remoteMuteNotice.expectedFulfillmentCount = 2
+        remoteMuteNotice.assertForOverFulfill = true
+        let otherConversationNotice = expectation(description: "remote mute notices are scoped to their conversation")
+        otherConversationNotice.isInverted = true
+        let noticeObserver = CallRemoteMuteNotification.addObserver(for: conversation, context: uiMOC) { senderName in
+            XCTAssertEqual(senderName, adminName)
+            remoteMuteNotice.fulfill()
+        }
+        let otherConversationObserver = CallRemoteMuteNotification.addObserver(
+            for: otherConversation,
+            context: uiMOC
+        ) { _ in
+            otherConversationNotice.fulfill()
+        }
+
+        func assertMute(
+            _ targets: [String: [String: [String]]],
+            conversationID: UUID,
+            expected: Bool,
+            resetMuteState: Bool = true
+        ) {
+            if resetMuteState {
+                callCenter.isMuted = false
+            }
+            sut.onProcessedCallEvent(callEventInfo: CallEventInfo(
+                data: Data(),
+                conversationID: conversationID,
+                conversationDomain: domain,
+                userID: adminID,
+                userDomain: domain,
+                eventTimestamp: .now,
+                clientID: "sender-client",
+                remoteMuteTargets: targets
+            ))
+            let muteCheck = expectation(description: "check remote mute result")
+            uiMOC.perform {
+                XCTAssertEqual(callCenter.isMuted, expected)
+                muteCheck.fulfill()
+            }
+            wait(for: [muteCheck], timeout: 1)
+        }
+
+        assertMute(matchingTargets, conversationID: conversationID, expected: true)
+        assertMute(matchingTargets, conversationID: conversationID, expected: true, resetMuteState: false)
+        assertMute([domain: [selfUserID: ["other-client"]]], conversationID: conversationID, expected: false)
+        assertMute(["other.example": [selfUserID: [clientID]]], conversationID: conversationID, expected: false)
+        assertMute([domain: [UUID().transportString(): [clientID]]], conversationID: conversationID, expected: false)
+        adminParticipant.role = nil
+        assertMute(matchingTargets, conversationID: conversationID, expected: false)
+        adminParticipant.role = adminRole
+        assertMute(matchingTargets, conversationID: UUID(), expected: false)
+
+        callCenter.removeMockActiveCalls()
+        assertMute(matchingTargets, conversationID: conversationID, expected: false)
+
+        wait(for: [remoteMuteNotice, otherConversationNotice], timeout: 1)
+        withExtendedLifetime((noticeObserver, otherConversationObserver)) {}
+    }
+
+    func testThatTearDownCancelsPendingSends() throws {
+        // GIVEN
+        let strategyDirectory = try XCTUnwrap(sut.strategyDirectory as? MockStrategyDirectory)
+
+        // WHEN
+        sut.tearDown()
+
+        // THEN
+        XCTAssertEqual(strategyDirectory.cancelPendingSendsCallCount, 1)
     }
 
     func testThatLinkedUIContextIsNotStrongReferenced() {
@@ -465,28 +585,14 @@ final class ZMUserSessionTests: ZMUserSessionTestsBase {
 
     func test_itRecoversPendingConversationsAfterQuickSyncWhileActive() async throws {
         // GIVEN
-        sut.journal[.isBackendMLSEnabled] = true
-        mockMLSService.updateKeyMaterialForAllStaleGroupsIfNeeded_MockMethod = {}
         mockMLSService.recoverPendingConversationBatchIfNeeded_MockMethod = {
             self.mockMLSService.recoverPendingConversationBatchIfNeeded_Invocations.count == 1
         }
-        mockCoreCryptoProvider.registerMlsTransport_MockMethod = { _ in }
-        await syncMOC.perform { [self, syncMOC] in
-            LegacyFeatureRepository(context: syncMOC).storeMLS(.init(status: .enabled))
-            let domain = "anta.com"
-            ZMUser.selfUser(in: syncMOC).domain = domain
-            let selfUserClient = createSelfClient()
-            // MLS client has been registered
-            selfUserClient.mlsPublicKeys = UserClient.MLSPublicKeys(ed25519: "somekey")
-            selfUserClient.needsToUploadMLSPublicKeys = false
-            ZMUser.selfUser(in: self.syncMOC).domain = domain
-            sut.didRegisterSelfUserClient(selfUserClient)
-            syncMOC.saveOrRollback()
+        await setUpSessionForPendingConversationRecovery()
 
-            sut.setUpSyncAgent(clientID: selfUserClient.remoteIdentifier!, isNewClient: false)
-
-            // WHEN
-            sut.didFinishIncrementalSync(isRecovering: false)
+        // WHEN
+        await syncMOC.perform {
+            self.sut.didFinishIncrementalSync(isRecovering: false)
         }
 
         // THEN
@@ -503,6 +609,110 @@ final class ZMUserSessionTests: ZMUserSessionTestsBase {
         // Then
         XCTAssertTrue(waitForAllGroupsToBeEmpty(withTimeout: 0.5))
         XCTAssertEqual(mockMLSService.recoverPendingConversationBatchIfNeeded_Invocations.count, 2)
+    }
+
+    func test_itRecoversPendingConversationsWhenBecomingActiveAfterQuickSyncWhileInactive() async throws {
+        // GIVEN
+        mockMLSService.recoverPendingConversationBatchIfNeeded_MockMethod = {
+            self.mockMLSService.recoverPendingConversationBatchIfNeeded_Invocations.count == 1
+        }
+        await setUpSessionForPendingConversationRecovery()
+
+        // the app is still inactive while foregrounding when the quick sync finishes
+        application.applicationState = .inactive
+        await syncMOC.perform {
+            self.sut.didFinishIncrementalSync(isRecovering: false)
+        }
+        XCTAssertTrue(waitForAllGroupsToBeEmpty(withTimeout: 0.5))
+        XCTAssertEqual(mockMLSService.uploadKeyPackagesIfNeeded_Invocations.count, 1)
+        XCTAssertEqual(mockMLSService.recoverPendingConversationBatchIfNeeded_Invocations.count, 0)
+
+        // WHEN
+        await simulateApplicationDidBecomeActive()
+
+        // THEN
+        XCTAssertTrue(waitForAllGroupsToBeEmpty(withTimeout: 0.5))
+        XCTAssertEqual(mockMLSService.uploadKeyPackagesIfNeeded_Invocations.count, 1)
+        XCTAssertEqual(mockMLSService.recoverPendingConversationBatchIfNeeded_Invocations.count, 2)
+
+        // When becoming active again without a deferred recovery
+        await simulateApplicationDidBecomeActive()
+
+        // Then
+        XCTAssertTrue(waitForAllGroupsToBeEmpty(withTimeout: 0.5))
+        XCTAssertEqual(mockMLSService.recoverPendingConversationBatchIfNeeded_Invocations.count, 2)
+    }
+
+    func test_itResumesPendingConversationRecoveryWhenBecomingActiveAfterBackgroundingBetweenBatches() async throws {
+        // GIVEN
+        mockMLSService.recoverPendingConversationBatchIfNeeded_MockMethod = {
+            let invocationCount = self.mockMLSService.recoverPendingConversationBatchIfNeeded_Invocations.count
+            if invocationCount == 1 {
+                // the app is backgrounded while the first batch is recovered
+                self.application.applicationState = .background
+            }
+            return invocationCount < 3
+        }
+        await setUpSessionForPendingConversationRecovery()
+
+        await syncMOC.perform {
+            self.sut.didFinishIncrementalSync(isRecovering: false)
+        }
+        XCTAssertTrue(waitForAllGroupsToBeEmpty(withTimeout: 0.5))
+        XCTAssertEqual(mockMLSService.recoverPendingConversationBatchIfNeeded_Invocations.count, 1)
+
+        // WHEN
+        await simulateApplicationDidBecomeActive()
+
+        // THEN
+        XCTAssertTrue(waitForAllGroupsToBeEmpty(withTimeout: 0.5))
+        XCTAssertEqual(mockMLSService.recoverPendingConversationBatchIfNeeded_Invocations.count, 3)
+    }
+
+    func test_itDoesNotDeferPendingConversationRecoveryWhenBackendMLSIsDisabled() async throws {
+        // GIVEN
+        mockMLSService.recoverPendingConversationBatchIfNeeded_MockMethod = { false }
+        await setUpSessionForPendingConversationRecovery()
+        sut.journal[.isBackendMLSEnabled] = false
+
+        application.applicationState = .inactive
+        await syncMOC.perform {
+            self.sut.didFinishIncrementalSync(isRecovering: false)
+        }
+        XCTAssertTrue(waitForAllGroupsToBeEmpty(withTimeout: 0.5))
+
+        // WHEN
+        await simulateApplicationDidBecomeActive()
+
+        // THEN
+        XCTAssertTrue(waitForAllGroupsToBeEmpty(withTimeout: 0.5))
+        XCTAssertEqual(mockMLSService.recoverPendingConversationBatchIfNeeded_Invocations.count, 0)
+    }
+
+    private func setUpSessionForPendingConversationRecovery() async {
+        sut.journal[.isBackendMLSEnabled] = true
+        mockMLSService.updateKeyMaterialForAllStaleGroupsIfNeeded_MockMethod = {}
+        mockCoreCryptoProvider.registerMlsTransport_MockMethod = { _ in }
+        await syncMOC.perform { [self, syncMOC] in
+            LegacyFeatureRepository(context: syncMOC).storeMLS(.init(status: .enabled))
+            let domain = "anta.com"
+            ZMUser.selfUser(in: syncMOC).domain = domain
+            let selfUserClient = createSelfClient()
+            // MLS client has been registered
+            selfUserClient.mlsPublicKeys = UserClient.MLSPublicKeys(ed25519: "somekey")
+            selfUserClient.needsToUploadMLSPublicKeys = false
+            ZMUser.selfUser(in: self.syncMOC).domain = domain
+            sut.didRegisterSelfUserClient(selfUserClient)
+            syncMOC.saveOrRollback()
+
+            sut.setUpSyncAgent(clientID: selfUserClient.remoteIdentifier!, isNewClient: false)
+        }
+    }
+
+    @MainActor
+    private func simulateApplicationDidBecomeActive() {
+        application.applicationState = .active
+        application.simulateApplicationDidBecomeActive()
     }
 
     func test_OnSelfClientInvalidated() async throws {

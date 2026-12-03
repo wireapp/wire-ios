@@ -35,6 +35,11 @@ public class ZMClientMessage: ZMOTRMessage {
     /// Link Preview state
     @NSManaged public var updatedTimestamp: Date?
 
+    /// Whether a request with the current nonce may have reached the backend. Defaults to true for
+    /// stored messages with unknown send history. New outgoing messages explicitly start with false,
+    /// and every send attempt sets it to true regardless of the offline-pending feature flag.
+    @NSManaged public var sendAttemptStarted: Bool
+
     /// In memory cache
     var cachedUnderlyingMessage: GenericMessage?
 
@@ -44,7 +49,7 @@ public class ZMClientMessage: ZMOTRMessage {
 
     open override var ignoredKeys: Set<AnyHashable>? {
         (super.ignoredKeys ?? Set())
-            .union([#keyPath(updatedTimestamp)])
+            .union([#keyPath(updatedTimestamp), #keyPath(sendAttemptStarted)])
     }
 
     public override var updatedAt: Date? {
@@ -133,12 +138,17 @@ public class ZMClientMessage: ZMOTRMessage {
     public override func resend() {
         if let genericMessage = underlyingMessage,
            case .edited? = genericMessage.content {
-            // Re-apply the edit since we've restored the orignal nonce when the message expired
+            // Re-apply the edit since we've restored the original nonce when the message expired.
+            // The re-applied edit gets a new nonce, but it's still the same edit, so it keeps its creation time.
             editText(
                 textMessageData?.messageText ?? "",
                 mentions: textMessageData?.mentions ?? [],
-                fetchLinkPreview: true
+                fetchLinkPreview: true,
+                keepingClientCreatedAtOf: genericMessage
             )
+        }
+        if canStayPendingWhileOffline {
+            restartPendingPeriodIfPassed()
         }
         super.resend()
     }
