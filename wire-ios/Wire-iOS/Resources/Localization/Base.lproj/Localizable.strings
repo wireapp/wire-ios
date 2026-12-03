@@ -1644,7 +1644,7 @@
 
 // Join Meeting Alert
 "join.meeting.alert.message" = "This meeting is password protected";
-"join.meeting.alert.textfield.placeholder" = "Enter Meeting password";
+"join.meeting.alert.textfield.placeholder" = "Enter meeting password";
 "join.meeting.alert.joinAction.title" = "Join Meeting";
 
 // Apps Options
