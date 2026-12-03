@@ -202,6 +202,11 @@ class ActiveConversationPage: PageModel {
         app.descendants(matching: .any)[Locators.ConversationsPage.useLeftSystemMessage.rawValue]
     }
 
+    var scheduledForDeletionSystemMessage: XCUIElement {
+        app.descendants(matching: .any)[Locators.ActiveConversationPage.scheduledForDeletionSystemMessage.rawValue]
+            .firstMatch
+    }
+
     var photoButton: XCUIElement {
         app.buttons[Locators.ActiveConversationPage.photoButton.rawValue]
     }
@@ -412,16 +417,6 @@ class ActiveConversationPage: PageModel {
         selfDeletingMessageTimerPicker.adjust(toPickerWheelValue: duration)
         selfDeletingMessageButton.waitAndTap()
         return self
-    }
-
-    /// Photos grid sorts newest-first; 3 seeded videos always occupy indices 0-2,
-    /// so the first real image sits at index 3.
-    func imageToChoose(at index: Int = 3) -> XCUIElement {
-        app.images.element(boundBy: index).firstMatch
-    }
-
-    func videoToChoose(at index: Int = 0) -> XCUIElement {
-        app.images.element(boundBy: index).firstMatch
     }
 
     func fetchMessages() -> [String] {
@@ -717,25 +712,39 @@ class ActiveConversationPage: PageModel {
         return self
     }
 
-    func selectImageAndSendInDriveEnabledConversation(at index: Int = 3) throws -> ActiveConversationPage {
-        if !imageToChoose(at: index).waitForExistence(timeout: 5) {
+    func selectImageAndSendInDriveEnabledConversation() throws -> ActiveConversationPage {
+        if !cameraRollButton.waitForExistence(timeout: 3) {
             photoButton.waitAndTap()
         }
         XCTAssertTrue(
-            imageToChoose(at: index).waitForExistence(timeout: 5),
-            "No image found in simulator photo library"
+            cameraRollButton.waitAndTap(),
+            "cameraRollButton did not show up"
         )
-        imageToChoose(at: index).waitAndTap()
+
+        let image = app.images.matching(NSPredicate(
+            format: "identifier == %@ AND NOT (label BEGINSWITH %@)",
+            Locators.PhotosAppPage.imageTile.rawValue,
+            "Video"
+        )).firstMatch
+        XCTAssertTrue(image.waitForExistence(timeout: 10), "No image found in camera roll")
+        image.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
 
         XCTAssertTrue(
-            attachmentImagePreview.waitForExistence(timeout: 5),
+            addButton.waitAndTap(),
+            "Not able to add media after selecting"
+        )
+
+        XCTAssertTrue(
+            attachmentImagePreview.waitForExistence(timeout: 10),
             "Image attachment preview did not appear"
         )
 
-        XCTAssertTrue(
-            sendButton.waitAndTap(timeout: 10),
-            "Send button did not become hittable for attachment"
-        )
+        guard sendButton.wait(for: \.isEnabled, toEqual: true, timeout: 30) else {
+            throw RuntimeError("Send stayed disabled while waiting for the Drive image upload")
+        }
+        guard sendButton.waitAndTap(timeout: 10) else {
+            throw RuntimeError("Send was enabled but could not be tapped for the Drive image")
+        }
         return self
     }
 
@@ -772,16 +781,30 @@ class ActiveConversationPage: PageModel {
     }
 
     func selectVideoAndSend(at index: Int = 0) throws -> ActiveConversationPage {
-        if !videoToChoose(at: index).waitForExistence(timeout: 2) {
-            photoButton.waitAndTap()
+        if !cameraRollButton.waitForExistence(timeout: 3) {
+            XCTAssertTrue(photoButton.waitAndTap(), "Photo button did not become hittable")
         }
-        videoToChoose(at: index).waitAndTap()
+        XCTAssertTrue(
+            cameraRollButton.waitAndTap(),
+            "Camera roll button did not become hittable"
+        )
+
+        let video = app.images.matching(NSPredicate(
+            format: "identifier == %@ AND label BEGINSWITH %@",
+            Locators.PhotosAppPage.imageTile.rawValue,
+            "Video"
+        )).element(boundBy: index)
+        XCTAssertTrue(
+            video.waitForExistence(timeout: 10),
+            "No video found at index \(index) in the simulator photo library"
+        )
+        // Photos grid cells are not always directly hittable in UI tests.
+        video.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
 
         XCTAssertTrue(
-            okToSend.waitForExistence(timeout: 3),
-            "OK button did not appear after selecting media"
+            app.buttons["Choose"].waitAndTap(timeout: 10),
+            "Choose button did not become hittable after selecting video"
         )
-        okToSend.waitAndTap()
         return self
     }
 
@@ -815,21 +838,18 @@ class ActiveConversationPage: PageModel {
     @MainActor
     @discardableResult
     func recordAudioAndSend() async throws -> ActiveConversationPage {
-        audioButton.waitAndTap()
-        app.dismissAllowIfPresent()
-
-        if !startRecording.waitForExistence(timeout: 1) || !startRecording.isHittable {
-            if audioButton.waitForExistence(timeout: 2), audioButton.isHittable {
-                audioButton.tap()
-            }
+        guard audioButton.waitAndTap() else {
+            throw RuntimeError("Audio button could not be tapped")
         }
-        startRecording.waitAndTap()
-        XCTAssertTrue(
-            stopRecording.waitForExistence(timeout: 5),
-            "Audio recording not started"
-        )
+        app.dismissAllowIfPresent(timeout: 5)
 
-        stopRecording.waitAndTap()
+        guard startRecording.waitAndTap(timeout: 10) else {
+            throw RuntimeError("Record button did not become tappable after opening the audio recorder")
+        }
+        guard stopRecording.waitAndTap() else {
+            throw RuntimeError("Stop button did not become tappable after starting audio recording")
+        }
+
         heliumButton.waitAndTap()
         sendAudioButton.waitAndTap()
         return self
@@ -1002,7 +1022,7 @@ class ActiveConversationPage: PageModel {
     func verifyImagePreviewIsVisible(
     ) -> ActiveConversationPage {
         XCTAssertTrue(
-            imagePreview.waitForExistence(timeout: 10),
+            imagePreview.waitForExistence(timeout: 15),
             "Image preview did not appear"
         )
         return self
@@ -1012,7 +1032,7 @@ class ActiveConversationPage: PageModel {
     func verifyVideoPreviewIsVisible(
     ) -> ActiveConversationPage {
         XCTAssertTrue(
-            videoPreview.waitForExistence(timeout: 10),
+            videoPreview.waitForExistence(timeout: 15),
             "Video preview did not appear"
         )
         return self

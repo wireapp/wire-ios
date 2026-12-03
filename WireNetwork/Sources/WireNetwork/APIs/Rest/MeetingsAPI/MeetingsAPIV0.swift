@@ -40,6 +40,10 @@ class MeetingsAPIV0: MeetingsAPI, VersionedAPI {
         throw MeetingsAPIError.unsupportedEndpointForAPIVersion
     }
 
+    func joinMeeting(domain: String, key: String, code: String, password: String?) async throws -> MeetingJoinResponse {
+        throw MeetingsAPIError.unsupportedEndpointForAPIVersion
+    }
+
     // MARK: - Create meeting
 
     func createMeeting(parameters: CreateMeetingParameters) async throws -> MeetingResponse {
@@ -52,9 +56,23 @@ class MeetingsAPIV0: MeetingsAPI, VersionedAPI {
         throw MeetingsAPIError.unsupportedEndpointForAPIVersion
     }
 
+    // MARK: - Meeting invitations
+
+    func addMeetingInvitations(id: QualifiedID, emails: [String]) async throws {
+        throw MeetingsAPIError.unsupportedEndpointForAPIVersion
+    }
+
+    func removeMeetingInvitations(id: QualifiedID, emails: [String]) async throws {
+        throw MeetingsAPIError.unsupportedEndpointForAPIVersion
+    }
+
     // MARK: - Delete meeting
 
     func deleteMeeting(id: QualifiedID) async throws {
+        throw MeetingsAPIError.unsupportedEndpointForAPIVersion
+    }
+
+    func refreshMeetingLink(id: QualifiedID, password: String?) async throws -> MeetingResponse {
         throw MeetingsAPIError.unsupportedEndpointForAPIVersion
     }
 

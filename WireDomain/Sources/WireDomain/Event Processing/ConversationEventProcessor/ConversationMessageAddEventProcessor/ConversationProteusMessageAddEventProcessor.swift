@@ -56,7 +56,9 @@ struct ConversationProteusMessageAddEventProcessor: ConversationProteusMessageAd
 
         let logAttributes: LogAttributes = [
             .messageType: "conversation.otr-message-add",
-            .conversationId: conversationID.id.safeForLoggingDescription
+            .conversationId: conversationID.id.safeForLoggingDescription,
+            .senderUserId: senderID.id.safeForLoggingDescription,
+            .public: true
         ]
 
         // Deserialize early so availability updates can be handled before conversation-level
@@ -101,7 +103,7 @@ struct ConversationProteusMessageAddEventProcessor: ConversationProteusMessageAd
             )
         }
 
-        if genericMessage.content == nil {
+        if genericMessage.content == nil || genericMessage.hasUnsupportedContent {
             return await handleMessageContentNil(
                 messageID: genericMessage.messageID,
                 payload: payload,
@@ -213,7 +215,6 @@ struct ConversationProteusMessageAddEventProcessor: ConversationProteusMessageAd
             return nil
         }
 
-        let isRemoteMute = callContent.type == "REMOTEMUTE"
         let callingConversationID = genericMessage.calling.qualifiedConversationID
         let senderID = event.senderID
         let eventTimestamp = event.timestamp
@@ -233,7 +234,7 @@ struct ConversationProteusMessageAddEventProcessor: ConversationProteusMessageAd
             userDomain: senderID.domain,
             eventTimestamp: eventTimestamp,
             clientID: clientID,
-            isMuted: isRemoteMute
+            remoteMuteTargets: callContent.remoteMuteTargets
         )
     }
 

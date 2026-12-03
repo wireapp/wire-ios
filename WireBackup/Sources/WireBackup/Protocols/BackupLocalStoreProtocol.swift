@@ -47,6 +47,11 @@ public protocol BackupLocalStoreProtocol: Sendable {
 
     // MARK: -
 
+    /// Permanently deletes the messages that are hidden because their conversation was cleared.
+    ///
+    /// Call this before `fetchAllMessageIDs()`, so that cleared messages contained in the backup are imported again.
+    func deleteMessagesHiddenByClearedTimestamp() async throws
+
     /// Returns the IDs of all messages stored in the local database, including deleted ones.
     func fetchAllMessageIDs() async throws -> Set<UUID>
 

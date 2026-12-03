@@ -538,7 +538,275 @@ final class BackupLocalStoreMessagesTests: XCTestCase {
         }
     }
 
+    // MARK: - clearedTimeStamp
+
+    func test_AddMessages_ResetsClearedTimeStamp_WhenRestoringMessagesOlderThanClear() async throws {
+        // GIVEN: the conversation content was cleared after the messages were sent
+        let clearedTimeStamp = Date(timeIntervalSince1970: 3_000_000)
+        try await context.perform { [context, conversationID] in
+            let conversation = try XCTUnwrap(ZMConversation.fetch(
+                with: conversationID!.id,
+                domain: conversationID!.domain,
+                in: context!
+            ))
+            conversation.clearedTimeStamp = clearedTimeStamp
+            try context!.save()
+        }
+
+        let messages = [
+            makeValidTextMessage(
+                conversationID: conversationID,
+                senderID: senderID,
+                creationDate: Date(timeIntervalSince1970: 1_000_000)
+            ),
+            makeValidTextMessage(
+                conversationID: conversationID,
+                senderID: senderID,
+                creationDate: Date(timeIntervalSince1970: 2_000_000)
+            )
+        ]
+
+        // WHEN
+        _ = try await sut.addMessages(messages)
+
+        // THEN: the restored messages are visible in the conversation
+        try await context.perform { [context, conversationID] in
+            let conversation = try XCTUnwrap(ZMConversation.fetch(
+                with: conversationID!.id,
+                domain: conversationID!.domain,
+                in: context!
+            ))
+            XCTAssertNil(conversation.clearedTimeStamp)
+            XCTAssertFalse(conversation.hasLocalModifications(forKey: ZMConversationClearedTimeStampKey))
+
+            let fetchRequest = ZMMessage.fetchRequest()
+            fetchRequest.predicate = conversation.visibleMessagesPredicate
+            XCTAssertEqual(try context!.count(for: fetchRequest), 2)
+        }
+    }
+
+    func test_AddMessages_ResetsClearedTimeStamp_WhenRestoringMessageAtClearedTimeStamp() async throws {
+        // GIVEN: visibleMessagesPredicate only shows messages newer than clearedTimeStamp
+        let clearedTimeStamp = Date(timeIntervalSince1970: 3_000_000)
+        try await context.perform { [context, conversationID] in
+            let conversation = try XCTUnwrap(ZMConversation.fetch(
+                with: conversationID!.id,
+                domain: conversationID!.domain,
+                in: context!
+            ))
+            conversation.clearedTimeStamp = clearedTimeStamp
+            try context!.save()
+        }
+
+        let messages = [
+            makeValidTextMessage(
+                conversationID: conversationID,
+                senderID: senderID,
+                creationDate: clearedTimeStamp
+            )
+        ]
+
+        // WHEN
+        _ = try await sut.addMessages(messages)
+
+        // THEN
+        try await context.perform { [context, conversationID] in
+            let conversation = try XCTUnwrap(ZMConversation.fetch(
+                with: conversationID!.id,
+                domain: conversationID!.domain,
+                in: context!
+            ))
+            XCTAssertNil(conversation.clearedTimeStamp)
+        }
+    }
+
+    func test_AddMessages_ResetsClearedTimeStamp_WhenConversationWasClearedAfterCreatingBackup() async throws {
+        // GIVEN: a stored message
+        let messageDate = Date(timeIntervalSince1970: 1_000_000)
+        let nonce = try await context.perform { [context, conversationID, senderID] in
+            let conversation = try XCTUnwrap(ZMConversation.fetch(
+                with: conversationID!.id,
+                domain: conversationID!.domain,
+                in: context!
+            ))
+            let message = try Self.insertSentTextMessage(
+                senderID: senderID!,
+                serverTimestamp: messageDate,
+                in: conversation
+            )
+            try context!.save()
+            return try XCTUnwrap(message.nonce)
+        }
+
+        // creating a backup loads the not yet cleared conversation into the backup context
+        var backupMessages: [MessageBackupModel] = []
+        for try await message in sut.fetchAllMessages() {
+            backupMessages.append(message)
+        }
+        XCTAssertEqual(backupMessages.map(\.id), [nonce.uuidString])
+
+        // the conversation content is cleared
+        try await context.perform { [context, conversationID] in
+            let conversation = try XCTUnwrap(ZMConversation.fetch(
+                with: conversationID!.id,
+                domain: conversationID!.domain,
+                in: context!
+            ))
+            conversation.clearedTimeStamp = Date(timeIntervalSince1970: 3_000_000)
+            conversation.deleteOlderMessages()
+            try context!.save()
+        }
+
+        // WHEN
+        try await sut.deleteMessagesHiddenByClearedTimestamp()
+        _ = try await sut.addMessages(backupMessages)
+
+        // THEN
+        try await context.perform { [context, conversationID] in
+            let conversation = try XCTUnwrap(ZMConversation.fetch(
+                with: conversationID!.id,
+                domain: conversationID!.domain,
+                in: context!
+            ))
+            context!.refresh(conversation, mergeChanges: false)
+            XCTAssertNil(conversation.clearedTimeStamp)
+
+            let fetchRequest = ZMMessage.fetchRequest()
+            fetchRequest.predicate = conversation.visibleMessagesPredicate
+            XCTAssertEqual(try context!.count(for: fetchRequest), 1)
+        }
+    }
+
+    func test_DeleteMessagesHiddenByClearedTimestamp_DeletesOnlyClearedMessages() async throws {
+        // GIVEN
+        let clearedTimeStamp = Date(timeIntervalSince1970: 3_000_000)
+        let nonces = try await context.perform { [context, conversationID, senderID] in
+            let conversation = try XCTUnwrap(ZMConversation.fetch(
+                with: conversationID!.id,
+                domain: conversationID!.domain,
+                in: context!
+            ))
+            let clearedMessage = try Self.insertSentTextMessage(
+                senderID: senderID!,
+                serverTimestamp: Date(timeIntervalSince1970: 1_000_000),
+                in: conversation
+            )
+            let visibleMessage = try Self.insertSentTextMessage(
+                senderID: senderID!,
+                serverTimestamp: Date(timeIntervalSince1970: 4_000_000),
+                in: conversation
+            )
+            let tombstone = try Self.insertSentTextMessage(
+                senderID: senderID!,
+                serverTimestamp: Date(timeIntervalSince1970: 2_000_000),
+                in: conversation
+            )
+            tombstone.removeClearingSender(true)
+
+            // e.g. cleared on another device, which doesn't delete the messages
+            conversation.clearedTimeStamp = clearedTimeStamp
+            try context!.save()
+
+            return try (
+                cleared: XCTUnwrap(clearedMessage.nonce),
+                visible: XCTUnwrap(visibleMessage.nonce),
+                tombstone: XCTUnwrap(tombstone.nonce)
+            )
+        }
+
+        // WHEN
+        try await sut.deleteMessagesHiddenByClearedTimestamp()
+
+        // THEN
+        let storedMessageIDs = try await sut.fetchAllMessageIDs()
+        XCTAssertFalse(storedMessageIDs.contains(nonces.cleared))
+        XCTAssertTrue(storedMessageIDs.contains(nonces.visible))
+        XCTAssertTrue(storedMessageIDs.contains(nonces.tombstone))
+    }
+
+    func test_DeleteMessagesHiddenByClearedTimestamp_DeletesMoreMessagesThanBatchSize() async throws {
+        // GIVEN
+        let messageCount = BackupLocalStore.deletionBatchSize + 1
+        let nonces = try await context.perform { [context, conversationID, senderID] in
+            let conversation = try XCTUnwrap(ZMConversation.fetch(
+                with: conversationID!.id,
+                domain: conversationID!.domain,
+                in: context!
+            ))
+            var nonces = Set<UUID>()
+            for index in 0 ..< messageCount {
+                let message = try Self.insertSentTextMessage(
+                    senderID: senderID!,
+                    serverTimestamp: Date(timeIntervalSince1970: TimeInterval(1_000_000 + index)),
+                    in: conversation
+                )
+                try nonces.insert(XCTUnwrap(message.nonce))
+            }
+            conversation.clearedTimeStamp = Date(timeIntervalSince1970: 3_000_000)
+            try context!.save()
+            return nonces
+        }
+        XCTAssertEqual(nonces.count, messageCount)
+
+        // WHEN
+        try await sut.deleteMessagesHiddenByClearedTimestamp()
+
+        // THEN
+        let storedMessageIDs = try await sut.fetchAllMessageIDs()
+        XCTAssertTrue(storedMessageIDs.isDisjoint(with: nonces))
+    }
+
+    func test_AddMessages_KeepsClearedTimeStamp_WhenRestoringMessagesNewerThanClear() async throws {
+        // GIVEN: the conversation content was cleared before the messages were sent
+        let clearedTimeStamp = Date(timeIntervalSince1970: 500_000)
+        try await context.perform { [context, conversationID] in
+            let conversation = try XCTUnwrap(ZMConversation.fetch(
+                with: conversationID!.id,
+                domain: conversationID!.domain,
+                in: context!
+            ))
+            conversation.clearedTimeStamp = clearedTimeStamp
+            try context!.save()
+        }
+
+        let messages = [
+            makeValidTextMessage(
+                conversationID: conversationID,
+                senderID: senderID,
+                creationDate: Date(timeIntervalSince1970: 1_000_000)
+            )
+        ]
+
+        // WHEN
+        _ = try await sut.addMessages(messages)
+
+        // THEN
+        try await context.perform { [context, conversationID] in
+            let conversation = try XCTUnwrap(ZMConversation.fetch(
+                with: conversationID!.id,
+                domain: conversationID!.domain,
+                in: context!
+            ))
+            XCTAssertEqual(conversation.clearedTimeStamp, clearedTimeStamp)
+        }
+    }
+
     // MARK: - Helper Methods
+
+    private static func insertSentTextMessage(
+        senderID: QualifiedID,
+        serverTimestamp: Date,
+        in conversation: ZMConversation
+    ) throws -> ZMClientMessage {
+        let context = try XCTUnwrap(conversation.managedObjectContext)
+        let message = try XCTUnwrap(
+            conversation.appendText(content: "Test message \(UUID().uuidString)") as? ZMClientMessage
+        )
+        message.sender = ZMUser.fetch(with: senderID.id, domain: senderID.domain, in: context)
+        message.serverTimestamp = serverTimestamp
+        message.markAsSent()
+        return message
+    }
 
     private func makeValidTextMessage(
         conversationID: QualifiedID,

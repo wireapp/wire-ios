@@ -46,6 +46,9 @@
 "wireMeetings.list.header.yesterday" = "Gestern";
 "wireMeetings.list.header.ongoing" = "Aktuell";
 "wireMeetings.list.attending" = "Anwesend";
+"wireMeetings.list.emailInvitees.count" = "%d E-Mail-Empfänger";
+"wireMeetings.list.emailInvitees.expanded" = "Erweitert";
+"wireMeetings.list.emailInvitees.collapsed" = "Ausgeblendet";
 "wireMeetings.list.actions.edit" = "Meeting bearbeiten";
 "wireMeetings.list.actions.delete" = "Meeting für alle löschen";
 "wireMeetings.list.actions.deleteForMe" = "Meeting für mich löschen";
@@ -61,6 +64,27 @@
 "wireMeetings.list.join.error.alert.ok" = "OK";
 "wireMeetings.list.delete.error.alert.title" = "Ein Fehler ist aufgetreten";
 "wireMeetings.list.delete.error.alert.ok" = "OK";
+
+// MARK: - Meeting link
+
+"wireMeetings.link.title" = "Meeting-Link";
+"wireMeetings.link.description" = "Personen mit dem Link haben Zugang zu dem Meeting.";
+"wireMeetings.link.passwordProtected" = "Der Link ist passwortgeschützt. Um ein neues Passwort zu verwenden, erstellen Sie einen neuen Link.";
+"wireMeetings.link.notPasswordProtected" = "Dieser Link ist nicht passwortgeschützt. Stellen Sie sicher, dass Sie ihn nur mit den richtigen Personen teilen. Um ein Passwort hinzuzufügen, erstellen Sie einen neuen Link.";
+"wireMeetings.link.copy" = "Link kopieren";
+"wireMeetings.link.confirmation.description" = "Wir haben diesen Link per E-Mail an die Teilnehmer verschickt. Teilen Sie diesen Link, wenn Sie weitere Teilnehmer einladen möchten.";
+"wireMeetings.link.confirmation.sharingDescription" = "Teilen Sie diesen Link, um Teilnehmer einzuladen.";
+"wireMeetings.link.confirmation.instantTitle" = "Gäste per Link einladen";
+"wireMeetings.link.confirmation.close" = "Schließen";
+"wireMeetings.link.copied" = "Link in Zwischenablage kopiert";
+"wireMeetings.link.generate" = "Neuen Link erstellen";
+"wireMeetings.link.consequence" = "Alle bisherigen Links zu diesem Meeting werden ungültig und es wird ein neuer Link erstellt.";
+"wireMeetings.link.creating" = "Wird erstellt...";
+"wireMeetings.link.created" = "Neuer Link erstellt. Vorherige Links funktionieren nicht mehr.";
+"wireMeetings.link.close" = "Schließen";
+"wireMeetings.link.createError" = "Der Meeting-Link konnte nicht erstellt werden. Bitte versuchen Sie es erneut.";
+"wireMeetings.link.unavailable" = "Der Meeting-Link ist nicht verfügbar.";
+"wireMeetings.link.loadError" = "Der Meeting-Link konnte nicht geladen werden. Bitte versuchen Sie es erneut.";
 
 // MARK: - Schedule a meeting
 
@@ -98,6 +122,19 @@
 "wireMeetings.schedule.setupTitle.header" = "Titel";
 "wireMeetings.schedule.setupTitle.placeholder" = "Meeting-Titel eingeben";
 "wireMeetings.schedule.setupTitle.error.tooLong" = "Zu viele Zeichen";
+"wireMeetings.schedule.password.title" = "Legen Sie ein Passwort für den Meeting-Link fest (optional)";
+"wireMeetings.schedule.password.reminder" = "Kopieren Sie dieses Passwort, bevor Sie den Link erstellen. Sie können es danach nicht mehr einsehen.";
+"wireMeetings.schedule.password.placeholder" = "Passwort eingeben";
+"wireMeetings.schedule.password.requirements" = "Verwenden Sie mindestens %d Zeichen mit einem Kleinbuchstaben, einem Großbuchstaben, einer Zahl und einem Sonderzeichen.";
+"wireMeetings.schedule.password.copy" = "Passwort kopieren";
+"wireMeetings.schedule.password.copied" = "Kopiert";
+"wireMeetings.schedule.password.clear" = "Passwort entfernen";
+"wireMeetings.schedule.password.clear_confirmation" = "Passwortbestätigung entfernen";
+"wireMeetings.schedule.password.generate" = "Passwort generieren";
+"wireMeetings.schedule.password.confirm" = "Passwort bestätigen";
+"wireMeetings.schedule.password.mismatch" = "Passwörter stimmen nicht überein";
+"wireMeetings.schedule.password.show" = "Passwort anzeigen";
+"wireMeetings.schedule.password.hide" = "Passwort ausblenden";
 "wireMeetings.schedule.setupParticipants.header" = "Teilnehmer";
 "wireMeetings.schedule.setupParticipants.placeholder" = "Teilnehmer hinzufügen";
 "wireMeetings.schedule.error.alert.title" = "Ein Fehler ist aufgetreten";
@@ -132,16 +169,25 @@
 "wireMeetings.schedule.members.retry.button" = "Wiederholen";
 "wireMeetings.schedule.members.selected.title" = "Ausgewählt";
 "wireMeetings.schedule.members.contacts.title" = "Kontakte";
-"wireMeetings.schedule.members.groups.importButton" = "Aus Gruppe importieren";
+"wireMeetings.schedule.members.groups.importButton" = "Gruppen-Mitglieder hinzufügen";
 "wireMeetings.schedule.members.groups.title" = "Gruppen und Channels";
 "wireMeetings.schedule.members.groups.searchPlaceholder" = "Gruppen und Channels suchen";
 "wireMeetings.schedule.members.groups.group" = "Gruppe";
 "wireMeetings.schedule.members.groups.channel" = "Channel";
 "wireMeetings.schedule.members.groups.emptyTitle" = "Keine Gruppen oder Channels gefunden";
-"wireMeetings.schedule.members.groups.emptyDescription" = "Es werden nur Gruppen und Channels angezeigt, denen Sie beigetreten sind.";
+"wireMeetings.schedule.members.groups.emptyDescription" = "Die Liste zeigt nur Gruppen und Channels, denen Sie beigetreten sind.";
 "wireMeetings.schedule.members.groups.loading" = "Gruppen oder Channels werden geladen";
-"wireMeetings.schedule.members.groups.importing" = "Teilnehmer werden importiert";
-"wireMeetings.schedule.members.groups.importError" = "Teilnehmer konnten nicht importiert werden";
+"wireMeetings.schedule.members.groups.importing" = "Teilnehmer werden hinzugefügt";
+"wireMeetings.schedule.members.groups.importError" = "Teilnehmer konnten nicht hinzugefügt werden";
 
 "wireMeetings.schedule.error.expiredStartDate.title" = "Wählen Sie eine spätere Startzeit";
 "wireMeetings.schedule.error.expiredStartDate.message" = "Sie können nur Meetings bearbeiten, die vor weniger als 24 Stunden begonnen haben. Wählen Sie einen späteren Beginn aus und versuchen Sie es erneut.";
+
+"wireMeetings.schedule.members.email.title" = "Einladung per E-Mail";
+"wireMeetings.schedule.members.email.placeholder" = "E-Mail-Adresse eingeben";
+"wireMeetings.schedule.members.email.add" = "Hinzufügen";
+"wireMeetings.schedule.members.email.invalidAddress" = "Geben Sie eine gültige E-Mail-Adresse ein.";
+"wireMeetings.schedule.members.email.duplicateAddress" = "Die E-Mail-Adresse wurde bereits hinzugefügt.";
+"wireMeetings.schedule.members.email.remove" = "%@ entfernen";
+"wireMeetings.schedule.email.loadFailed" = "Liste der Einladungen per E-Mail konnte nicht geladen werden.";
+"wireMeetings.schedule.email.saveFailed" = "Das Meeting wurde gespeichert, einige Änderungen an den Einladungen konnten jedoch nicht abgeschlossen werden. Öffnen Sie „Bearbeiten“, um die Teilnehmer zu bestätigen.";
