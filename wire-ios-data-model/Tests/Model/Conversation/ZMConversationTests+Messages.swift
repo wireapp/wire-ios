@@ -546,4 +546,79 @@ final class ZMConversationMessagesTests: ZMConversationTestsBase {
         XCTAssertEqual(message?.underlyingMessage?.buttonAction.buttonID, buttonId)
         XCTAssertEqual(message?.underlyingMessage?.buttonAction.referenceMessageID, messageId.transportString())
     }
+
+    // MARK: - Client creation time
+
+    func testThatATextMessageHasAClientCreationTime() throws {
+        // GIVEN
+        let conversation = ZMConversation.insertNewObject(in: uiMOC)
+        conversation.remoteIdentifier = UUID()
+        let before = Date.now.addingTimeInterval(-1)
+
+        // WHEN
+        let message = try XCTUnwrap(conversation.appendText(content: "Hello") as? ZMClientMessage)
+
+        // THEN
+        let createdAt = try XCTUnwrap(message.underlyingMessage?.clientCreatedAt)
+        XCTAssertGreaterThanOrEqual(createdAt, before)
+        XCTAssertLessThanOrEqual(createdAt, Date.now.addingTimeInterval(1))
+    }
+
+    func testThatALocationMessageHasAClientCreationTime() throws {
+        // GIVEN
+        let conversation = ZMConversation.insertNewObject(in: uiMOC)
+        conversation.remoteIdentifier = UUID()
+
+        // WHEN
+        let message = try XCTUnwrap(conversation.appendLocation(with: locationData()) as? ZMClientMessage)
+
+        // THEN
+        XCTAssertEqual(message.underlyingMessage?.hasClientCreatedAtMillis, true)
+    }
+
+    func testThatAKnockMessageHasAClientCreationTime() throws {
+        // GIVEN
+        let conversation = ZMConversation.insertNewObject(in: uiMOC)
+        conversation.remoteIdentifier = UUID()
+
+        // WHEN
+        let message = try XCTUnwrap(conversation.appendKnock() as? ZMClientMessage)
+
+        // THEN
+        XCTAssertEqual(message.underlyingMessage?.hasClientCreatedAtMillis, true)
+    }
+
+    func testThatAFileMessageHasAClientCreationTime() throws {
+        // GIVEN
+        let documents = try XCTUnwrap(
+            NSSearchPathForDirectoriesInDomains(.documentDirectory, .userDomainMask, true).first
+        )
+        let fileURL = URL(fileURLWithPath: documents).appendingPathComponent("file.txt")
+        try Data.randomEncryptionKey().write(to: fileURL)
+        let conversation = ZMConversation.insertNewObject(in: uiMOC)
+        conversation.remoteIdentifier = UUID()
+
+        // WHEN
+        let message = try XCTUnwrap(
+            conversation.appendFile(with: ZMFileMetadata(fileURL: fileURL)) as? ZMAssetClientMessage
+        )
+
+        // THEN
+        XCTAssertEqual(message.underlyingMessage?.hasClientCreatedAtMillis, true)
+    }
+
+    func testThatAButtonActionMessageHasNoClientCreationTime() throws {
+        // GIVEN
+        let conversation = ZMConversation.insertNewObject(in: uiMOC)
+        conversation.remoteIdentifier = UUID()
+
+        // WHEN
+        let message = try conversation.appendButtonAction(
+            havingId: UUID().transportString(),
+            referenceMessageId: UUID()
+        )
+
+        // THEN
+        XCTAssertEqual(message.underlyingMessage?.hasClientCreatedAtMillis, false)
+    }
 }

@@ -107,11 +107,12 @@ public extension ZMConversation {
             $0.zoom = locationData.zoomLevel
         }
 
-        let message = GenericMessage(
+        var message = GenericMessage(
             content: locationContent,
             nonce: nonce,
             expiresAfter: activeMessageDestructionTimeoutValue
         )
+        message.setClientCreatedAt(.now)
         return try appendClientMessage(with: message)
     }
 
@@ -129,7 +130,8 @@ public extension ZMConversation {
     @discardableResult
     func appendKnock(nonce: UUID = UUID()) throws -> ZMConversationMessage {
         let content = Knock.with { $0.hotKnock = false }
-        let message = GenericMessage(content: content, nonce: nonce, expiresAfter: activeMessageDestructionTimeoutValue)
+        var message = GenericMessage(content: content, nonce: nonce, expiresAfter: activeMessageDestructionTimeoutValue)
+        message.setClientCreatedAt(.now)
         return try appendClientMessage(with: message)
     }
 
@@ -167,11 +169,12 @@ public extension ZMConversation {
             linkPreviews: [],
             replyingTo: quotedMessage as? ZMOTRMessage
         )
-        let genericMessage = GenericMessage(
+        var genericMessage = GenericMessage(
             content: text,
             nonce: nonce,
             expiresAfter: activeMessageDestructionTimeoutValue
         )
+        genericMessage.setClientCreatedAt(.now)
 
         let clientMessage = try appendClientMessage(with: genericMessage, expires: true, hidden: false, configure: {
             $0.linkPreviewState = fetchLinkPreview ? .waitingToBeProcessed : .done
@@ -233,10 +236,11 @@ public extension ZMConversation {
             }
         }
 
-        let genericMessage = GenericMessage(
+        var genericMessage = GenericMessage(
             content: multipart,
             nonce: nonce
         )
+        genericMessage.setClientCreatedAt(.now)
 
         let clientMessage = try appendClientMessage(with: genericMessage, expires: true, hidden: false, configure: {
             $0.linkPreviewState = fetchLinkPreview ? .waitingToBeProcessed : .done
