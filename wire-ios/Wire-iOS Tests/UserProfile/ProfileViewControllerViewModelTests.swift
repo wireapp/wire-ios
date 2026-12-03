@@ -215,6 +215,26 @@ final class ProfileViewControllerViewModelTests: XCTestCase {
     }
 
     @MainActor
+    func test_ContactStatus_NonContactableUserCannotBeSentConnectionRequest() async {
+        contactability = false
+
+        await sut.refreshContactStatus()
+        sut.sendConnectionRequest()
+
+        XCTAssertEqual(user.connectCallCount, 0)
+    }
+
+    @MainActor
+    func test_ContactStatus_ConnectionRequestIsSent_WhenUserIsContactable() async {
+        contactability = true
+
+        await sut.refreshContactStatus()
+        sut.sendConnectionRequest()
+
+        XCTAssertEqual(user.connectCallCount, 1)
+    }
+
+    @MainActor
     func test_ContactStatus_RefreshCanRemoveRestriction() async {
         contactability = false
         await sut.refreshContactStatus()
