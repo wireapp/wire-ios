@@ -22,7 +22,7 @@ import GenericMessageProtocol
 public extension ZMOTRMessage {
 
     /// How long a message waits for the network before it fails and has to be retried manually.
-    static let maxPendingDuration: TimeInterval = 2 * 60 // TEMP for QA, release value: 7 * 24 * 60 * 60
+    static let maxPendingDuration: TimeInterval = 2 * 60 // TEMP for QA, release value: 7 * .oneDay
 
     /// Until when the message waits for the network. Until the message is sent, its server timestamp is the
     /// time it was created or last retried after its deadline passed. An edit reuses the message it edits, so

@@ -222,9 +222,9 @@ public class ZMAssetClientMessage: ZMOTRMessage {
         progress = 0
         setLocallyModifiedKeys([#keyPath(ZMAssetClientMessage.transferState)])
 
-        if DeveloperFlag.offlinePendingMessages.isOn, !isEphemeral {
-            restartPendingPeriodIfPassed()
-        }
+        // Also without the offline pending messages flag and for self-deleting messages, since uploads that passed
+        // their deadline are failed at launch in both cases - WPB-30213.
+        restartPendingPeriodIfPassed()
         super.resend()
     }
 
