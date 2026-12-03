@@ -17,6 +17,7 @@
 //
 
 @import Foundation;
+#import <WireSystem/WireSystem-Swift.h>
 @import WireImages;
 @import WireUtilities;
 @import WireTransport;
@@ -626,7 +627,7 @@ const NSUInteger ZMConversationMaxTextMessageLength = ZMConversationMaxEncodedTe
     ZMMessage *lastMessageCanBeMarkedUnread = [self lastMessageCanBeMarkedUnread];
     
     if (lastMessageCanBeMarkedUnread == nil) {
-        // TODO: port to WireLogger – Cannot mark as read: no message to mark in %@
+        [WireLoggerObjC logError:@"Cannot mark conversation as read without a message." tag:@"message-processing"];
         return;
     }
     

@@ -193,7 +193,7 @@ class UserProfileByQualifiedIDTranscoder: IdentifierObjectSyncTranscoder {
                 let rawData = response.rawData,
                 let payload = Payload.UserProfiles(rawData, decoder: decoder)
             else {
-                // TODO: port to WireLogger – Can't process response, aborting.
+                WireLogger.network.warn("Can't process response, aborting.", attributes: .safePublic)
                 return
             }
 
@@ -210,7 +210,7 @@ class UserProfileByQualifiedIDTranscoder: IdentifierObjectSyncTranscoder {
                 let rawData = response.rawData,
                 let payload = Payload.UserProfilesV4(rawData, decoder: decoder)
             else {
-                // TODO: port to WireLogger – Can't process response, aborting.
+                WireLogger.network.warn("Can't process response, aborting.", attributes: .safePublic)
                 return
             }
 

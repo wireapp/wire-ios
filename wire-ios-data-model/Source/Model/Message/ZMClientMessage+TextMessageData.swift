@@ -18,6 +18,7 @@
 
 import Foundation
 import GenericMessageProtocol
+import WireLogging
 
 extension ZMClientMessage: TextMessageData {
 
@@ -99,7 +100,7 @@ extension ZMClientMessage: TextMessageData {
         do {
             try setUnderlyingMessage(updatedMessage)
         } catch {
-            // TODO: port to WireLogger – Failed to edit text message. Reason: \(error.localizedDescription)
+            WireLogger.messageProcessing.warn("Failed to edit text message.", attributes: .safePublic)
             return
         }
 

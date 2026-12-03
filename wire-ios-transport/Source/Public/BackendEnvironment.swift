@@ -18,6 +18,7 @@
 
 import Foundation
 import WireFoundation
+import WireLogging
 
 public enum EnvironmentType: Equatable {
     case `default`
@@ -89,7 +90,10 @@ public extension EnvironmentType {
         if let value = userDefaults.string(forKey: EnvironmentType.defaultsKey) {
             self.init(stringValue: value)
         } else {
-            // TODO: port to WireLogger – Could not load environment type from user defaults, falling back to default
+            WireLogger.environment.error(
+                "Could not load environment type from user defaults, falling back to default.",
+                attributes: .safePublic
+            )
             self = .default
         }
     }
@@ -150,7 +154,7 @@ public final class BackendEnvironment: NSObject {
                 certificateTrust: certificateTrust
             )
         } catch {
-            // TODO: port to WireLogger – Could not decode information from data
+            WireLogger.environment.error("Could not decode information from data.", attributes: .safePublic)
             return nil
         }
     }

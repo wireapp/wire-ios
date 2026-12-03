@@ -17,6 +17,7 @@
 //
 
 @import CoreGraphics;
+#import <WireSystem/WireSystem-Swift.h>
 @import MobileCoreServices;
 @import WireSystem;
 @import WireMockTransport;
@@ -47,7 +48,7 @@
         self.type = [MockEvent typeFromString:payload[@"type"]];
         
         if(self.type == ZMUpdateEventTypeUnknown) {
-            // TODO: port to WireLogger – "Unknown event type in event: %@"
+            [WireLoggerObjC logError:@"Unknown event type in event." tag:@"network"];
             return nil;
         }
     }
@@ -68,12 +69,12 @@
     BOOL transient = [dictionary optionalNumberForKey:@"transient"].boolValue;
     
     if(payloadArray == nil) {
-        // TODO: port to WireLogger – "Push event payload is invalid: %@"
+        [WireLoggerObjC logError:@"Push event payload is invalid." tag:@"network"];
         return nil;
     }
     
     if(uuid == nil) {
-        // TODO: port to WireLogger – "Push event id missing"
+        [WireLoggerObjC logError:@"Push event id missing." tag:@"network"];
         return nil;
     }
     
@@ -83,7 +84,7 @@
 + (NSArray *)eventsArrayWithUUID:(NSUUID *)uuid payloadArray:(NSArray *)payloadArray transient:(BOOL)transient
 {
     if (payloadArray == nil) {
-        // TODO: port to WireLogger – "Push event payload is invalid"
+        [WireLoggerObjC logError:@"Push event payload is invalid." tag:@"network"];
         return @[];
     }
     

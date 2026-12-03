@@ -68,7 +68,7 @@ extension GenericMessage {
         let externalSha256 = externalData?.zmSHA256Digest()
 
         guard externalSha256 == external.sha256 else {
-            // TODO: port to WireLogger – Invalid hash for external data: \(externalSha256 ?? Data()) != \(external.sha256), updateEvent: \(updateEvent)
+            WireLogger.messageProcessing.error("External message digest validation failed.", attributes: .safePublic)
             return nil
         }
 

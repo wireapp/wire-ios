@@ -17,6 +17,7 @@
 //
 
 @import SystemConfiguration;
+#import <WireSystem/WireSystem-Swift.h>
 @import WireSystem;
 @import WireUtilities;
 
@@ -80,7 +81,7 @@ NSString * const ZMReachabilityChangedNotificationName = @"ZMReachabilityChanged
         self.reachabilityReferences = nil;
         self.referenceToFlag = nil;
     } else {
-        // TODO: port to WireLogger – "Tearing down <%@: %p> when it's already torn down."
+        [WireLoggerObjC logWarning:@"Reachability is already torn down." tag:@"network"];
     }
 }
 
@@ -193,7 +194,7 @@ static CFStringRef copyDescription(const void *info)
         BOOL serverReachable = (0 != (flags & flagsofInterest));
 
         if(!serverReachable) {
-            // TODO: port to WireLogger – "REACHABILITY: %@ NOT reachable!"
+            [WireLoggerObjC logWarning:@"Server is not reachable." tag:@"network"];
         }
         globalReachable &= serverReachable;
 

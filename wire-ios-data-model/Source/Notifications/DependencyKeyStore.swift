@@ -17,6 +17,7 @@
 //
 
 import Foundation
+import WireLogging
 
 struct Observable {
 
@@ -128,7 +129,7 @@ class DependencyKeyStore {
         case ButtonState.entityName():
             return Set([#keyPath(ButtonState.stateValue), #keyPath(ButtonState.isExpired)])
         default:
-            // TODO: port to WireLogger – There are no observable keys defined for \(classIdentifier)
+            WireLogger.notifications.warn("No observable keys defined for entity.", attributes: .safePublic)
             return Set()
         }
     }
@@ -171,7 +172,7 @@ class DependencyKeyStore {
         case ButtonState.entityName():
             return observableKeys.mapToDictionary { ButtonState.keyPathsForValuesAffectingValue(forKey: $0) }
         default:
-            // TODO: port to WireLogger – There is no path to affecting keys defined for \(classIdentifier)
+            WireLogger.notifications.warn("No affecting key paths defined for entity.", attributes: .safePublic)
             return [:]
         }
     }

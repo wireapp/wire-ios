@@ -17,6 +17,7 @@
 //
 
 import Foundation
+import WireLogging
 
 public extension BackendEnvironment {
     enum FetchError: String, Error {
@@ -27,7 +28,7 @@ public extension BackendEnvironment {
     static func fetchEnvironment(url: URL, onCompletion: @escaping (Result<BackendEnvironment, Error>) -> Void) {
         URLSession.shared.dataTask(with: url) { data, _, error in
             if let error {
-                // TODO: port to WireLogger – Error fetching configuration from url
+                WireLogger.environment.error("Error fetching configuration from url.", attributes: .safePublic)
                 onCompletion(.failure(error))
             } else if let data {
                 if let environment = BackendEnvironment(environmentType: .custom(url: url), data: data) {

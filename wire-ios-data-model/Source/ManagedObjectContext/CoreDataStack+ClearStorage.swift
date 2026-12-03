@@ -17,6 +17,7 @@
 //
 
 import Foundation
+import WireLogging
 
 extension CoreDataStack {
 
@@ -118,7 +119,7 @@ extension CoreDataStack {
         do {
             try clearStorage()
         } catch {
-            // TODO: port to WireLogger – Failed to clear storage: \(error)
+            WireLogger.localStorage.error("Failed to clear storage.", attributes: .safePublic)
         }
     }
 

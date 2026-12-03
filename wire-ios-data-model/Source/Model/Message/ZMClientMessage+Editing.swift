@@ -18,6 +18,7 @@
 
 import Foundation
 import GenericMessageProtocol
+import WireLogging
 
 extension ZMClientMessage {
     static func editMessage(
@@ -63,7 +64,7 @@ extension ZMClientMessage {
             let genericMessage = GenericMessage(content: originalText.applyEdit(from: messageEdit.text), nonce: nonce)
             try setUnderlyingMessage(genericMessage)
         } catch {
-            // TODO: port to WireLogger – Failed to process message edit. Reason: \(error.localizedDescription)
+            WireLogger.messageProcessing.warn("Failed to process message edit.", attributes: .safePublic)
             return false
         }
 

@@ -17,6 +17,7 @@
 //
 
 import Foundation
+import WireLogging
 
 
 extension TypingUsersTimeout {
@@ -32,7 +33,7 @@ extension TypingUsersTimeout {
                 do {
                     try user.managedObjectContext?.obtainPermanentIDs(for: [user, conversation])
                 } catch {
-                    // TODO: port to WireLogger – Failed to obtain permanent object ids
+                    WireLogger.localStorage.error("Failed to obtain permanent object ids.", attributes: .safePublic)
                 }
             }
 

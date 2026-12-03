@@ -18,6 +18,7 @@
 
 import Foundation
 import GenericMessageProtocol
+import WireLogging
 
 public extension ZMMessage {
 
@@ -97,7 +98,7 @@ public extension ZMMessage {
 
             return clientMessage
         } catch {
-            // TODO: port to WireLogger – Failed to append reaction. Reason: \(error.localizedDescription)
+            WireLogger.messageProcessing.warn("Failed to append reaction.", attributes: .safePublic)
             return nil
         }
     }

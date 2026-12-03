@@ -17,6 +17,7 @@
 //
 
 import Foundation
+import WireLogging
 
 public extension UserDefaults {
     /// Creates an instance with a random (UUID string based) `suiteName`.
@@ -63,7 +64,7 @@ private final class SuiteCleanUp {
                 try fileManager.removeItem(at: url)
             }
         } catch {
-            // TODO: port to WireLogger – Could not remove temporary user defaults file
+            WireLogger.system.warn("Could not remove temporary user defaults file.", attributes: .safePublic)
         }
     }
 }

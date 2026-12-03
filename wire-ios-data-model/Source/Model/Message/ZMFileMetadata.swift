@@ -19,6 +19,7 @@
 import Foundation
 import GenericMessageProtocol
 import MobileCoreServices
+import WireLogging
 import WireSystem
 import WireUtilities
 
@@ -124,7 +125,7 @@ public extension ZMFileMetadata {
             let size = attributes.fileSize ?? 0
             return UInt64(size)
         } catch {
-            // TODO: port to WireLogger – Couldn't read file size of \(fileURL)
+            WireLogger.localStorage.error("Failed to read file size.", attributes: .safePublic)
             return 0
         }
     }

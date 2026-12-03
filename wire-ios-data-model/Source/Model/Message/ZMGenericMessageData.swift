@@ -61,7 +61,7 @@ public class ZMGenericMessageData: ZMManagedObject {
         do {
             return try GenericMessage(serializedBytes: getProtobufData())
         } catch {
-            // TODO: port to WireLogger – Could not retrieve GenericMessage: \(error.localizedDescription)
+            WireLogger.messageProcessing.warn("Could not retrieve GenericMessage.", attributes: .safePublic)
             return nil
         }
     }

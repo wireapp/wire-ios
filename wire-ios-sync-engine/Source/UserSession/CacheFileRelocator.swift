@@ -17,6 +17,7 @@
 //
 
 import Foundation
+import WireLogging
 
 struct CacheFileRelocator {
 
@@ -55,7 +56,10 @@ struct CacheFileRelocator {
                 do {
                     try fm.moveItem(at: oldLocation, to: newLocation)
                 } catch {
-                    // TODO: port to WireLogger – Failed to move non-assigned Cache folder from old to new location
+                    WireLogger.localStorage.error(
+                        "Failed to move non-assigned Cache folder from old to new location.",
+                        attributes: .safePublic
+                    )
                     do {
                         try fm.removeItem(at: oldLocation)
                     } catch let anError {

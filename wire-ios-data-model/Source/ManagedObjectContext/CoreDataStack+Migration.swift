@@ -17,6 +17,7 @@
 //
 
 import Foundation
+import WireLogging
 
 extension CoreDataStack {
 
@@ -131,7 +132,7 @@ extension CoreDataStack {
         do {
             try await task.value
         } catch {
-            // TODO: port to WireLogger – Migrating local store failed: \(error)
+            WireLogger.localStorage.error("Migrating local store failed.", attributes: .safePublic)
 
             // Clean up temporary migration store
             removeDirectory(at: Self.migrationDirectory)

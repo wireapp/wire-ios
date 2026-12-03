@@ -17,6 +17,7 @@
 //
 
 @import WireSystem;
+#import <WireSystem/WireSystem-Swift.h>
 #import "NSData+ZMSCrypto.h"
 #import <CommonCrypto/CommonCrypto.h>
 
@@ -265,7 +266,7 @@
     );
 
     if(status != kCCSuccess) {
-        // TODO: port to WireLogger – "Error in decryption: %d"
+        [WireLoggerObjC logError:@"Error in decryption." tag:@"proteus"];
         return nil;
     }
     

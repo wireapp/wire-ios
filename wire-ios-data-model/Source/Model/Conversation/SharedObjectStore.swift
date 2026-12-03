@@ -16,6 +16,8 @@
 // along with this program. If not, see http://www.gnu.org/licenses/.
 //
 
+import WireLogging
+
 private extension Notification {
 
     var contextDidSaveData: [AnyHashable: AnyObject] {
@@ -144,7 +146,7 @@ public class SharedObjectStore<T>: NSObject, NSKeyedUnarchiverDelegate {
             try archived.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
             return true
         } catch {
-            // TODO: port to WireLogger – Failed to write to url: \(url), error: \(error), object: \(object)
+            WireLogger.localStorage.error("Failed to write shared objects.", attributes: .safePublic)
             return false
         }
     }
@@ -162,7 +164,7 @@ public class SharedObjectStore<T>: NSObject, NSKeyedUnarchiverDelegate {
             let stored = unarchiver.decodeObject(forKey: NSKeyedArchiveRootObjectKey) as? [T]
             return stored ?? []
         } catch {
-            // TODO: port to WireLogger – Failed to read from url: \(url), error: \(error)
+            WireLogger.localStorage.error("Failed to read shared objects.", attributes: .safePublic)
             return []
         }
     }
@@ -185,7 +187,7 @@ public class SharedObjectStore<T>: NSObject, NSKeyedUnarchiverDelegate {
             guard fileManager.fileExists(atPath: url.path) else { return }
             try fileManager.removeItem(at: url)
         } catch {
-            // TODO: port to WireLogger – Failed to remove item at url: \(url), error: \(error)
+            WireLogger.localStorage.error("Failed to remove shared objects.", attributes: .safePublic)
         }
     }
 

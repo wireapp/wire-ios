@@ -223,7 +223,7 @@ final class CreateGroupConversationActionHandler: ActionHandler<CreateGroupConve
                 in: context
             )
         else {
-            // TODO: port to WireLogger – Can't process response, aborting.
+            WireLogger.network.warn("Can't process response, aborting.", attributes: .safePublic)
             await context.perform {
                 action.fail(with: .proccessingError("Can't process response, aborting."))
             }

@@ -195,7 +195,7 @@ public final class AssetV3DownloadRequestStrategy: AbstractRequestStrategy, ZMDo
         precondition(asset.original.hasRasterImage, "Should only be called for assets with image")
 
         guard data.zmSHA256Digest() == keys.sha256 else {
-            // TODO: port to WireLogger – v3 asset (image) message: …, nonce:… digest is not valid, discarding...
+            WireLogger.assets.warn("Image asset digest validation failed.", attributes: .safePublic)
             return false
         }
 
@@ -216,7 +216,7 @@ public final class AssetV3DownloadRequestStrategy: AbstractRequestStrategy, ZMDo
         precondition(!asset.original.hasRasterImage, "Should not be called for assets with image")
 
         guard data.zmSHA256Digest() == keys.sha256 else {
-            // TODO: port to WireLogger – v3 asset (file) message: …, nonce:… digest is not valid, discarding...
+            WireLogger.assets.warn("File asset digest validation failed.", attributes: .safePublic)
             return false
         }
 

@@ -17,6 +17,7 @@
 //
 
 import Foundation
+import WireLogging
 
 /// This object holds information about a message draft that has not yet been sent
 /// by the user but was put into the input field.
@@ -151,7 +152,7 @@ extension ZMConversation {
                     draftMessageData = data
                     draftMessageNonce = nonce
                 } catch {
-                    // TODO: port to WireLogger – Could not encrypt draft message data: \(error.localizedDescription)
+                    WireLogger.messageProcessing.warn("Could not encrypt draft message data.", attributes: .safePublic)
                 }
             } else {
                 draftMessageData = nil

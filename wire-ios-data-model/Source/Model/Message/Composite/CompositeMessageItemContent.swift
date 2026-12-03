@@ -18,6 +18,7 @@
 
 import Foundation
 import GenericMessageProtocol
+import WireLogging
 
 final class CompositeMessageItemContent: NSObject {
     private let parentMessage: ZMClientMessage
@@ -139,7 +140,7 @@ extension CompositeMessageItemContent: ButtonMessageData {
                 try parentMessage.conversation?.appendButtonAction(havingId: buttonID, referenceMessageId: messageID)
                 parentMessage.buttonStates?.confirmButtonState(buttonID: buttonID)
             } catch {
-                // TODO: port to WireLogger – Failed to append button action. Reason: \(error.localizedDescription)
+                WireLogger.messageProcessing.warn("Failed to append button action.", attributes: .safePublic)
             }
 
             context.saveOrRollback()

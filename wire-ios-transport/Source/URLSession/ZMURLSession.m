@@ -17,6 +17,7 @@
 //
 
 @import WireUtilities;
+#import <WireSystem/WireSystem-Swift.h>
 
 #import "ZMURLSession+Internal.h"
 
@@ -460,7 +461,7 @@ totalBytesExpectedToSend:(int64_t)totalBytesExpectedToSend
     NSURLSessionTask *task;
     
     if (self.tornDown) {
-        // TODO: port to WireLogger – "%@: cannot create the task for request (%@), isTornDown = %d"
+        [WireLoggerObjC logError:@"Cannot create request task after session teardown." tag:@"network"];
         return nil;
     }
     

@@ -17,6 +17,7 @@
 //
 
 @import ImageIO;
+#import <WireSystem/WireSystem-Swift.h>
 @import MobileCoreServices;
 @import WireSystem;
 
@@ -136,11 +137,11 @@
                 case ZMTransportSessionErrorCodeCancelled:
                     return ZMTransportResponseStatusCancelled;
                 default:
-                    // TODO: port to WireLogger – "Invalid ZMTransportSessionErrorCode %d"
+                    [WireLoggerObjC logWarning:@"Unexpected transport session error code." tag:@"network"];
                     break;
             }
         } else {
-            // TODO: port to WireLogger – "Unknown error domain: %@"
+            [WireLoggerObjC logError:@"Unexpected transport session error domain." tag:@"network"];
             return ZMTransportResponseStatusTryAgainLater;
         }
     }

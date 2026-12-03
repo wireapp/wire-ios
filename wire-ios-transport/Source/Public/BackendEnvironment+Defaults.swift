@@ -17,6 +17,7 @@
 //
 
 import Foundation
+import WireLogging
 import WireUtilities
 
 public extension BackendEnvironment {
@@ -32,17 +33,20 @@ public extension BackendEnvironment {
         switch environmentType {
         case .default, .staging, .anta, .bella, .chala, .diya, .elna, .foma:
             guard let path = configurationBundle.path(forResource: environmentType.stringValue, ofType: "json") else {
-                // TODO: port to WireLogger – Could not find configuration for environment type
+                WireLogger.environment.error(
+                    "Could not find configuration for environment type.",
+                    attributes: .safePublic
+                )
                 return nil
             }
             guard let data = try? Data(contentsOf: URL(fileURLWithPath: path)) else {
-                // TODO: port to WireLogger – Could not read configuration at path
+                WireLogger.environment.error("Could not read configuration at path.", attributes: .safePublic)
                 return nil
             }
             self.init(environmentType: environmentType, data: data)
         case .custom:
             guard let data = userDefaults.data(forKey: BackendEnvironment.defaultsKey) else {
-                // TODO: port to WireLogger – Could not read data from user defaults
+                WireLogger.environment.error("Could not read data from user defaults.", attributes: .safePublic)
                 return nil
             }
             self.init(environmentType: environmentType, data: data)

@@ -20,6 +20,7 @@ import Foundation
 import GenericMessageProtocol
 import WireDataModel
 import WireLinkPreview
+import WireLogging
 import WireUtilities
 
 @objcMembers
@@ -92,7 +93,7 @@ public final class LinkPreviewPreprocessor: LinkPreprocessor<LinkMetadata> {
         do {
             try message.setUnderlyingMessage(updatedMessage)
         } catch {
-            // TODO: port to WireLogger – Failed to set link preview on client message. Reason: … Resetting state to tr...
+            WireLogger.assets.warn("Failed to set link preview; resetting state for retry.", attributes: .safePublic)
             message.linkPreviewState = .waitingToBeProcessed
             return
         }

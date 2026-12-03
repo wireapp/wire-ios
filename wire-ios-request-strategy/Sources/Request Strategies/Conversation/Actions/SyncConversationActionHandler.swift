@@ -18,6 +18,7 @@
 
 import Foundation
 import WireDataModel
+import WireLogging
 
 final class SyncConversationActionHandler: ActionHandler<SyncConversationAction> {
 
@@ -111,7 +112,10 @@ final class SyncConversationActionHandler: ActionHandler<SyncConversationAction>
                     do {
                         try context.save()
                     } catch {
-                        // TODO: port to WireLogger – SyncConversationActionHandler: failed to save context: …
+                        WireLogger.network.warn(
+                            "SyncConversationActionHandler: failed to save context.",
+                            attributes: .safePublic
+                        )
                         assertionFailure("SyncConversationActionHandler: failed to save context: \(error)")
                     }
                 }

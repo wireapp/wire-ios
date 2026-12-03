@@ -130,7 +130,7 @@ extension Encodable {
         do {
             return try encoder.encode(self)
         } catch {
-            // TODO: port to WireLogger – Failed to encode payload: …
+            WireLogger.network.warn("Failed to encode payload.", attributes: .safePublic)
             return nil
         }
     }

@@ -18,6 +18,7 @@
 
 import Foundation
 import GenericMessageProtocol
+import WireLogging
 
 // MARK: - SignatureObserver
 
@@ -156,7 +157,7 @@ public final class SignatureStatus: NSObject {
         do {
             try data.write(to: cmsURL)
         } catch {
-            // TODO: port to WireLogger – Failed to decode SignatureRetrieveResponse with \(error)
+            WireLogger.localStorage.error("Failed to write signature data.", attributes: .safePublic)
         }
 
         return CMSFileMetadataInfo(url: cmsURL, fileName: cmsFileName)

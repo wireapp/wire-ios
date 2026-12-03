@@ -17,6 +17,7 @@
 //
 
 @import CoreFoundation;
+#import <WireSystem/WireSystem-Swift.h>
 @import WireSystem;
 
 #import "ZMEncodedNSUUIDWithTimestamp.h"
@@ -103,7 +104,7 @@ static unsigned long ReferenceTimestamp = 1388534400; // 01 Jan 2014 00:00:00
     // 14 bytes random data
     int result = SecRandomCopyBytes(kSecRandomDefault, RANDOM_DATA_SIZE, initialData);
     if (result != 0) {
-        // TODO: port to WireLogger – "ZMEncodedNSUUIDWithTimestamp cannot copy random bytes: %d"
+        [WireLoggerObjC logError:@"ZMEncodedNSUUIDWithTimestamp cannot copy random bytes." tag:@"proteus"];
         return;
     }
     
@@ -111,13 +112,13 @@ static unsigned long ReferenceTimestamp = 1388534400; // 01 Jan 2014 00:00:00
     uint16_t hours = [self.class hoursBetweenReferenceDateAndDate:self.timestampDate];
     uint16_t hours_BE = CFSwapInt16HostToBig(hours);
     if(!memcpy(initialData + RANDOM_DATA_SIZE, &hours_BE, TIME_DATA_SIZE)) {
-        // TODO: port to WireLogger – "ZMEncodedNSUUIDWithTimestamp setting hours fail"
+        [WireLoggerObjC logError:@"ZMEncodedNSUUIDWithTimestamp setting hours fail." tag:@"proteus"];
         return;
     }
     
     // 16 bytes UUID
     if(self.uuid.data == nil || !memcpy(initialData + RANDOM_DATA_SIZE + TIME_DATA_SIZE, self.uuid.data.bytes, UUID_DATA_SIZE)) {
-        // TODO: port to WireLogger – "ZMEncodedNSUUIDWithTimestamp setting UUID fail"
+        [WireLoggerObjC logError:@"ZMEncodedNSUUIDWithTimestamp setting UUID fail." tag:@"proteus"];
         return;
     }
     
@@ -135,7 +136,7 @@ static unsigned long ReferenceTimestamp = 1388534400; // 01 Jan 2014 00:00:00
 {
     
     if(self.encodedData.length != BUFFER_SIZE) {
-        // TODO: port to WireLogger – "Trying to decrypt data of invalid length"
+        [WireLoggerObjC logWarning:@"Trying to decrypt data of invalid length." tag:@"proteus"];
     }
     RequireString((BUFFER_SIZE / kCCBlockSizeAES128 ) * kCCBlockSizeAES128 == BUFFER_SIZE, "Data to dencrypt is not a multiple of the block size");
     
@@ -147,7 +148,7 @@ static unsigned long ReferenceTimestamp = 1388534400; // 01 Jan 2014 00:00:00
     CCCryptorStatus status = CCCrypt(kCCDecrypt, kCCAlgorithmAES, 0, encryptionKey.bytes, encryptionKey.length, nil, self.encodedData.bytes, BUFFER_SIZE, &decryptedData, BUFFER_SIZE, &numBytes);
     
     if(status != kCCSuccess) {
-        // TODO: port to WireLogger – "Error in decryption: %d"
+        [WireLoggerObjC logError:@"Error in decryption." tag:@"proteus"];
         self.timestampDate = [NSDate distantPast];
         self.uuid = nil;
         return;

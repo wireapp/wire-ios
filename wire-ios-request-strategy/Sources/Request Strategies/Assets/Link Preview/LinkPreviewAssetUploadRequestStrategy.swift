@@ -269,7 +269,7 @@ extension LinkPreviewAssetUploadRequestStrategy: ZMUpstreamTranscoder {
             do {
                 try message.setUnderlyingMessage(genericMessage)
             } catch {
-                // TODO: port to WireLogger – Failed to update genericMessage. Reason: …
+                WireLogger.assets.warn("Failed to update genericMessage.", attributes: .safePublic)
                 return true
             }
 

@@ -17,6 +17,7 @@
 //
 
 @import WireMockTransport;
+#import <WireSystem/WireSystem-Swift.h>
 @import WireRequestStrategy;
 
 #import "MessagingTest.h"
@@ -234,7 +235,7 @@ static ZMReachability *sharedReachabilityMock = nil;
         NSError *error = nil;
         [NSFileManager.defaultManager removeItemAtURL:url error:&error];
         if (error) {
-            // TODO: port to WireLogger – Error cleaning up file in shared container
+            [WireLoggerObjC logError:@"Error cleaning up file in shared container." tag:@"network"];
         }
     }
 }

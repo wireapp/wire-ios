@@ -18,6 +18,7 @@
 
 import Foundation
 import GenericMessageProtocol
+import WireLogging
 
 public extension ZMMessage {
 
@@ -82,7 +83,7 @@ public extension ZMMessage {
         message.removePendingDeliveryReceipts()
 
         guard !message.hasBeenDeleted else {
-            // TODO: port to WireLogger – Attempt to delete the deleted message: \(deletedMessage), existing: \(message)
+            WireLogger.messageProcessing.error("Message is already deleted.", attributes: .safePublic)
             return
         }
 

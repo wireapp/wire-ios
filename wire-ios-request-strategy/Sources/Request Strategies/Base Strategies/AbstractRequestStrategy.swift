@@ -17,6 +17,7 @@
 //
 
 import Foundation
+import WireLogging
 
 @objcMembers
 open class AbstractRequestStrategy: NSObject, RequestStrategy {
@@ -45,7 +46,7 @@ open class AbstractRequestStrategy: NSObject, RequestStrategy {
 
     open func nextRequest(for apiVersion: APIVersion) -> ZMTransportRequest? {
         guard let applicationStatus else {
-            // TODO: port to WireLogger – applicationStatus is missing
+            WireLogger.network.error("applicationStatus is missing.", attributes: .safePublic)
             return nil
         }
 

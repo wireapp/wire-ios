@@ -17,6 +17,7 @@
 //
 
 import Foundation
+import WireLogging
 
 
 private extension ZMConversation {
@@ -121,7 +122,7 @@ public extension ZMConversation {
 
             case 404:
                 let error = WirelessLinkError(response: response) ?? .unknown
-                // TODO: port to WireLogger – Could not check guest link status
+                WireLogger.network.error("Could not check guest link status.", attributes: .safePublic)
                 completion(.failure(error))
 
             default:

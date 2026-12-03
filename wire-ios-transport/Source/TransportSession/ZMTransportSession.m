@@ -17,6 +17,7 @@
 //
 
 @import WireSystem;
+#import <WireSystem/WireSystem-Swift.h>
 @import WireUtilities;
 @import UIKit;
 
@@ -368,7 +369,7 @@ static NSInteger const DefaultMaximumRequests = 6;
                             self.sessionsDirectory.foregroundSession;
     
     if (session.configuration.timeoutIntervalForRequest < expirationDate.timeIntervalSinceNow) {
-        // TODO: port to WireLogger – "May not be able to time out request. timeoutIntervalForRequest is too low"
+        [WireLoggerObjC logWarning:@"May not be able to time out request. timeoutIntervalForRequest is too low." tag:@"network"];
     }
     
     NSURLSessionTask *task = [self suspendedTaskForRequest:request onSession:session];

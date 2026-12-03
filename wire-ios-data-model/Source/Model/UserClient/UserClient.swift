@@ -445,7 +445,7 @@ public extension UserClient {
     @objc
     func markForDeletion() {
         guard let context = managedObjectContext else {
-            // TODO: port to WireLogger – Object already deleted?
+            WireLogger.proteus.error("Cannot mark deleted client for deletion.", attributes: .safePublic)
             return
         }
         let selfUser = ZMUser.selfUser(in: context)
@@ -547,7 +547,7 @@ public extension UserClient {
             try await proteusService.establishSession(id: sessionId, fromPrekey: preKey)
             return true
         } catch {
-            // TODO: port to WireLogger – Cannot create session for prekey \(preKey): \(String(describing: error))
+            WireLogger.proteus.error("Failed to establish Proteus session.", attributes: .safePublic)
             return false
         }
     }

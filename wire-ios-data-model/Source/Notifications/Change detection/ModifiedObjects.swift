@@ -17,6 +17,7 @@
 //
 
 import Foundation
+import WireLogging
 
 struct ModifiedObjects {
 
@@ -71,7 +72,10 @@ struct ModifiedObjects {
             return managedObjects
 
         case let nsObjects as Set<NSObject>:
-            // TODO: port to WireLogger – Unable to cast userInfo content to Set of ZMManagedObject. Is there a new entity that does not inherit form it?
+            WireLogger.notifications.warn(
+                "Unable to cast userInfo content to Set of ZMManagedObject. Is there a new entity that does not inherit form it?.",
+                attributes: .safePublic
+            )
             let managedObjects = nsObjects.compactMap { $0 as? ZMManagedObject }
             return Set(managedObjects)
 

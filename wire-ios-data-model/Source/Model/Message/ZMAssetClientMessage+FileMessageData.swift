@@ -19,6 +19,7 @@
 import Foundation
 import GenericMessageProtocol
 import MobileCoreServices
+import WireLogging
 
 // MARK: - ZMFileMessageData
 
@@ -234,7 +235,7 @@ extension ZMAssetClientMessage: ZMFileMessageData {
                 message.update(asset: assetData)
                 try replaceGenericMessageForThumbnail(with: message)
             } catch {
-                // TODO: port to WireLogger – Failed to set thumbnail asset id. Reason: \(error.localizedDescription)
+                WireLogger.assets.warn("Failed to set thumbnail asset id.", attributes: .safePublic)
             }
         }
     }

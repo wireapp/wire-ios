@@ -17,6 +17,7 @@
 //
 
 @import WireUtilities;
+#import <WireSystem/WireSystem-Swift.h>
 @import MobileCoreServices;
 @import ImageIO;
 
@@ -323,7 +324,7 @@ NSString * const ZMSystemMessageConversationScheduledDeletionDateKey = @"convers
     if (sender != nil && !sender.isZombieObject && self.managedObjectContext == sender.managedObjectContext) {
         self.sender = sender;
     } else {
-        // TODO: port to WireLogger – Sender is nil or from a different context than message (sender zombie status and message details)
+        [WireLoggerObjC logError:@"Sender is missing or belongs to a different context." tag:@"message-processing"];
     }
     
     [self updateQuoteRelationships];
@@ -379,13 +380,13 @@ NSString * const ZMSystemMessageConversationScheduledDeletionDateKey = @"convers
 {
     NSUUID *nonce = [self nonceFromPostPayload:payload];
     if (nonce != nil && ![self.nonce isEqual:nonce]) {
-        // TODO: port to WireLogger – send message response nonce does not match
+        [WireLoggerObjC logWarning:@"Message response nonce does not match." tag:@"message-processing"];
         return;
     }
     
     NSDate *timestamp = [payload dateFor:@"time"];
     if (timestamp == nil) {
-        // TODO: port to WireLogger – No time in message post response from backend.
+        [WireLoggerObjC logWarning:@"Message response has no timestamp." tag:@"message-processing"];
     } else {
         self.serverTimestamp = timestamp;
     }

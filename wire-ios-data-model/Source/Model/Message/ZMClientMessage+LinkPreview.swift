@@ -19,6 +19,7 @@
 import Foundation
 import GenericMessageProtocol
 import WireLinkPreview
+import WireLogging
 
 public extension ZMClientMessage {
 
@@ -297,7 +298,7 @@ extension ZMClientMessage: ZMImageOwner {
                 let genericMessage = GenericMessage(content: messageUpdate, nonce: nonce)
                 try setUnderlyingMessage(genericMessage)
             } catch {
-                // TODO: port to WireLogger – Failed to link preview image data. Reason: \(error.localizedDescription)
+                WireLogger.assets.warn("Failed to link preview image data.", attributes: .safePublic)
                 return
             }
         }

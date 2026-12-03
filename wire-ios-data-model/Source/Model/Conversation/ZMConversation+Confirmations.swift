@@ -18,6 +18,7 @@
 
 import Foundation
 import GenericMessageProtocol
+import WireLogging
 
 public extension ZMConversation {
 
@@ -49,7 +50,7 @@ public extension ZMConversation {
                 )
                 confirmationMessages.append(confirmationMessage)
             } catch {
-                // TODO: port to WireLogger – Failed to append confirmation. Reason: \(error.localizedDescription)
+                WireLogger.messageProcessing.warn("Failed to append confirmation.", attributes: .safePublic)
             }
 
         }
