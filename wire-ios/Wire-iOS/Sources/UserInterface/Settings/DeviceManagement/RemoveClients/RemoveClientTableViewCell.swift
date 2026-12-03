@@ -71,6 +71,9 @@ final class RemoveClientTableViewCell: UITableViewCell {
         deviceNameLabel.accessibilityIdentifier = "device name"
         proteusIdLabel.accessibilityIdentifier = "device proteus ID"
         activationDateLabel.accessibilityIdentifier = "activation date"
+        deviceNameLabel.numberOfLines = 0
+        proteusIdLabel.numberOfLines = 0
+        activationDateLabel.numberOfLines = 0
 
         backgroundColor = SemanticColors.View.backgroundUserCell
 
