@@ -51,10 +51,9 @@ jobs:
     name: Run tests
     runs-on: >-
       ${{
-        inputs.mac_runner == 'in-house' && inputs.run_critical_flows && fromJSON('["self-hosted", "in-house", "ui-tests"]') ||
-        inputs.mac_runner == 'in-house' && fromJSON('["self-hosted", "in-house", "tests"]') ||
         inputs.mac_runner == 'github' && 'macos-26' ||
-        'ghcr.io/cirruslabs/macos-runner:tahoe'
+        inputs.run_critical_flows && fromJSON('["self-hosted", "in-house", "ui-tests"]') ||
+        fromJSON('["self-hosted", "in-house", "tests"]')
       }}
     timeout-minutes: 90
     permissions:
@@ -64,7 +63,7 @@ jobs:
     outputs:
       xcresult_files: ${{ steps.find-xcresults.outputs.xcresult_files }}
     env:
-      IN_HOUSE_RUNNER: ${{ inputs.mac_runner == 'in-house' }}
+      IN_HOUSE_RUNNER: ${{ inputs.mac_runner != 'github' }}
       GITHUB_ACCESS_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       GITHUB_USERNAME: ${{ secrets.ZENKINS_USERNAME }}
       WIRE_WEBHOOK_URL: ${{ secrets[format('{0}_URL', inputs.notify_secret)] }}
@@ -118,7 +117,7 @@ jobs:
 
         # Restore Swift Package Dependencies Cache
       - name: Restore Swift Package Dependencies Cache
-        if: ${{ inputs.mac_runner != 'in-house' }}
+        if: ${{ inputs.mac_runner == 'github' }}
         id: cache-swift-packages
         uses: actions/cache@6f8efc29b200d32929f49075959781ed54ec270c # v3.5.0
         with:
@@ -136,7 +135,7 @@ jobs:
           bundler-cache: true
 
       - name: Install ImageMagick
-        if: ${{ inputs.mac_runner != 'in-house' }}
+        if: ${{ inputs.mac_runner == 'github' }}
         uses: gerlero/brew-install@5e2f576b2a0ede9d50a5b08c0099c70fdda0b0b9 # v1.1.2
         with:
           packages: imagemagick ghostscript freetype
