@@ -88,6 +88,7 @@ final class ConversationCallingEventNotificationBuilderTests: XCTestCase {
         }
     }
 
+<<<<<<< HEAD
     func testCallContentDecodesConferenceTimestampWithoutDroppingCall() {
         let timestamps: [(String, String?)] = [
             ("\"1000\"", "1000"),
@@ -112,6 +113,8 @@ final class ConversationCallingEventNotificationBuilderTests: XCTestCase {
         }
     }
 
+=======
+>>>>>>> 30128773ee (fix: handle remote mute targets - WPB-29791 🍒 (#5625))
     func testGenerateCallKitNotification_Is_Group_Conversation_And_Is_Team_User() async throws {
 
         // Mock

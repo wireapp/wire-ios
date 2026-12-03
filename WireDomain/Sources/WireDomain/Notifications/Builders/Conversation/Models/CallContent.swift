@@ -40,9 +40,12 @@ struct CallContent: Decodable {
     let callerClientID: String
     let responded: Bool
     let remoteMuteTargets: [String: [String: [String]]]?
+<<<<<<< HEAD
     /// The AVS `CONFSTART` SFT timestamp, used as a best-effort conference identifier.
     /// `nil` if the field is absent or cannot be decoded.
     let conferenceTimestamp: String?
+=======
+>>>>>>> 30128773ee (fix: handle remote mute targets - WPB-29791 🍒 (#5625))
 
     enum CodingKeys: String, CodingKey {
         case type
@@ -50,7 +53,10 @@ struct CallContent: Decodable {
         case callerUserID = "src_userid"
         case callerClientID = "src_clientid"
         case responded = "resp"
+<<<<<<< HEAD
         case conferenceTimestamp = "timestamp"
+=======
+>>>>>>> 30128773ee (fix: handle remote mute targets - WPB-29791 🍒 (#5625))
         case data, targets
     }
 
@@ -69,7 +75,10 @@ struct CallContent: Decodable {
             self.callerClientID = try container.decode(String.self, forKey: .callerClientID)
             self.responded = try container.decode(Bool.self, forKey: .responded)
         }
+<<<<<<< HEAD
         self.conferenceTimestamp = try? container.decodeIfPresent(String.self, forKey: .conferenceTimestamp)
+=======
+>>>>>>> 30128773ee (fix: handle remote mute targets - WPB-29791 🍒 (#5625))
     }
 
     struct Properties: Decodable {

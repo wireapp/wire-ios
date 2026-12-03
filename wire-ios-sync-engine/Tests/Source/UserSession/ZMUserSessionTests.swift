@@ -198,6 +198,7 @@ final class ZMUserSessionTests: ZMUserSessionTestsBase {
         withExtendedLifetime((noticeObserver, otherConversationObserver)) {}
     }
 
+<<<<<<< HEAD
     func testThatTearDownCancelsPendingSends() throws {
         // GIVEN
         let strategyDirectory = try XCTUnwrap(sut.strategyDirectory as? MockStrategyDirectory)
@@ -209,6 +210,8 @@ final class ZMUserSessionTests: ZMUserSessionTestsBase {
         XCTAssertEqual(strategyDirectory.cancelPendingSendsCallCount, 1)
     }
 
+=======
+>>>>>>> 30128773ee (fix: handle remote mute targets - WPB-29791 🍒 (#5625))
     func testThatLinkedUIContextIsNotStrongReferenced() {
         // GIVEN
         let mocSync: NSManagedObjectContext? = NSManagedObjectContext(concurrencyType: .privateQueueConcurrencyType)
