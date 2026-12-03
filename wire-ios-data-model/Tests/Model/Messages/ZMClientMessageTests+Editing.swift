@@ -85,8 +85,7 @@ class ZMClientMessageTests_Editing: BaseZMClientMessageTests {
 
     func testThatAReceivedEditDoesNotAddAClientCreationTime() throws {
         // GIVEN
-        var original = GenericMessage(content: Text(content: "text"), nonce: UUID.create())
-        original.clearClientCreatedAtMillis()
+        let original = GenericMessage(content: Text(content: "text"), nonce: UUID.create())
 
         // WHEN
         let editedMessage = try applyReceivedEdit(to: original)
@@ -446,8 +445,7 @@ extension ZMClientMessageTests_Editing {
         let message = try XCTUnwrap(conversation.appendText(content: "Hallo") as? ZMClientMessage)
         message.markAsSent()
 
-        var editWithoutTime = GenericMessage(content: Text(content: "Hello"), nonce: UUID.create())
-        editWithoutTime.clearClientCreatedAtMillis()
+        let editWithoutTime = GenericMessage(content: Text(content: "Hello"), nonce: UUID.create())
         message.editText("Hello", mentions: [], fetchLinkPreview: false, keepingClientCreatedAtOf: editWithoutTime)
         message.expire(withReason: .other)
 

@@ -39,7 +39,8 @@ public class ZMAssetClientMessage: ZMOTRMessage {
         self.transferState = .uploading
         self.version = 3
 
-        let genericMessage = GenericMessage(content: asset, nonce: nonce, expiresAfterTimeInterval: timeout)
+        var genericMessage = GenericMessage(content: asset, nonce: nonce, expiresAfterTimeInterval: timeout)
+        genericMessage.setClientCreatedAt(.now)
         try mergeWithExistingData(message: genericMessage)
     }
 

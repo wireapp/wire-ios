@@ -110,6 +110,8 @@ extension ZMClientMessage: TextMessageData {
         var updatedMessage = GenericMessage(content: content, nonce: editNonce)
         if let previousEdit {
             updatedMessage.copyClientCreatedAt(from: previousEdit)
+        } else {
+            updatedMessage.setClientCreatedAt(.now)
         }
 
         do {
