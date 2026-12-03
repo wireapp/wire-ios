@@ -545,7 +545,7 @@ platform :ios do
 
         File.open(summary_file, "a") do |file|
           file.puts "## Fastlane Summary"
-          file.puts "- 🛠️ Version: '#{build.extra_info}'"
+          file.puts "- 🛠️ Version: #{build.version_from_xcconfig} (#{build.build_number})"
         end
       
         UI.message("Successfully wrote to GITHUB_STEP_SUMMARY.")
