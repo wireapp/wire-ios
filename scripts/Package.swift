@@ -35,8 +35,8 @@ let package = Package(
 
         .binaryTarget(
             name: "LicensePlist",
-            url: "https://github.com/mono0926/LicensePlist/releases/download/3.27.1/LicensePlistBinary-macos.artifactbundle.zip",
-            checksum: "24e066b23da58275a89a83cae05bf40cad8a48faacf10facbfa5c350efe02608"
+            url: "https://github.com/mono0926/LicensePlist/releases/download/3.28.3/LicensePlistBinary-macos.artifactbundle.zip",
+            checksum: "549883d24dbe2fbfd4c4ad47ad378db4fc35792d0a873fdcf5d2272fa78d423c"
         ),
         .binaryTarget(
             name: "SwiftLintBinary",
