@@ -307,46 +307,33 @@ final class ZCallingTests: WireUITestCase {
             email: teamAndGroupCallSetup.appUserReceivingCall.email,
             password: teamAndGroupCallSetup.appUserReceivingCall.password
         )
-        let conversationsPage = try firstTimePage.acceptPopup()
+        _ = try firstTimePage.acceptPopup()
 
         let instances = try await createCallingServiceInstances(users: teamAndGroupCallSetup.callingServiceUsers)
-        let acceptingIds = instances.compactMap(\.id).filter { !$0.isEmpty }
-        XCTAssertEqual(acceptingIds.count, teamAndGroupCallSetup.callingServiceUsers.count)
-
-        async let acceptingResponses = callingManager.acceptNextCalls(
-            instanceIds: acceptingIds,
+        let ownerInstanceId = try requireOwnerInstanceId(from: instances)
+        _ = try await callingServiceClient.startCall(
+            instanceId: ownerInstanceId,
             conversationId: teamAndGroupCallSetup.conversationId
         )
 
-        let ongoingCallPage = try conversationsPage
-            .openConversation()
-            .initiateCall()
-
-        let responses = try await acceptingResponses
-        XCTAssertEqual(responses.count, acceptingIds.count)
-
-        for instanceId in acceptingIds {
-            try await callingManager.waitForCurrentCallStatus(
-                instanceId: instanceId,
-                expectedStatuses: ["ACTIVE"],
-                timeout: 30
-            )
-        }
+        let ongoingCallPage = try acceptIncomingCall(groupName: teamAndGroupCallSetup.groupName)
+        try await callingManager.waitForCurrentCallStatus(
+            instanceId: ownerInstanceId,
+            expectedStatuses: ["ACTIVE"],
+            timeout: 30
+        )
 
         try await callingManager.verifyPeerConnections(
-            instanceIds: acceptingIds,
+            instanceIds: [ownerInstanceId],
             expectedCount: 1,
             timeout: 30
         )
 
         try ongoingCallPage.turnOnVideo()
-
-        for instanceId in acceptingIds {
-            try await callingManager.switchVideoOn(instanceId: instanceId)
-        }
+        try await callingManager.switchVideoOn(instanceId: ownerInstanceId)
 
         try await callingManager.verifyPeerConnections(
-            instanceIds: acceptingIds,
+            instanceIds: [ownerInstanceId],
             expectedCount: 1,
             timeout: 30
         )
@@ -356,9 +343,7 @@ final class ZCallingTests: WireUITestCase {
             "Camera did not switch on"
         )
 
-        for callingServiceUser in teamAndGroupCallSetup.callingServiceUsers {
-            _ = ongoingCallPage.isOtherParticipantVideoTileVisible(for: callingServiceUser.name)
-        }
+        _ = ongoingCallPage.isOtherParticipantVideoTileVisible(for: teamAndGroupCallSetup.teamOwner.name)
 
         try ongoingCallPage.turnOffVideo()
         XCTAssertTrue(

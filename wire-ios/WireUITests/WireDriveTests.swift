@@ -777,10 +777,15 @@ final class WireDriveTests: WireUITestCase {
         let positiveSearchTerm = sharedFileName.prefix(3).lowercased()
         let negativeSearchTerm = "my precious"
 
+        let matchingFile = sharedDrivePage.fileRow(named: sharedFileName)
         sharedDrivePage.searchFiles(named: positiveSearchTerm)
+        if !matchingFile.waitForExistence(timeout: 10), sharedDrivePage.noSearchResults.exists {
+            // A newly uploaded file may be missing from the first search result.
+            sharedDrivePage.searchFiles(named: positiveSearchTerm)
+        }
         XCTAssertTrue(
-            sharedDrivePage.fileRow(named: sharedFileName).waitForExistence(timeout: 10),
-            "Matching file did not appear in search results"
+            matchingFile.waitForExistence(timeout: 15),
+            "File '\(sharedFileName)' did not appear in search results for '\(positiveSearchTerm)'"
         )
         let positiveSearchResults = sharedDrivePage.numberOfFilesInList
 

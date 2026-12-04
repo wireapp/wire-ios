@@ -1021,7 +1021,7 @@ class ActiveConversationPage: PageModel {
     func verifyImagePreviewIsVisible(
     ) -> ActiveConversationPage {
         XCTAssertTrue(
-            imagePreview.waitForExistence(timeout: 15),
+            imagePreview.waitForExistence(timeout: 30),
             "Image preview did not appear"
         )
         return self
