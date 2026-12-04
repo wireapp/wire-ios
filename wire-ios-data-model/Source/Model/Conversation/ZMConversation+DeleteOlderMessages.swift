@@ -41,9 +41,24 @@ public extension ZMConversation {
 
         let result = try! managedObjectContext.fetch(fetchRequest) as! [ZMMessage]
 
-        for element in result {
+        // Keep "delete for everyone" tombstones, so that restoring a backup doesn't bring those messages back.
+        for element in result where !element.isDeletedForEveryoneTombstone {
             managedObjectContext.delete(element)
         }
 
+    }
+}
+
+private extension ZMMessage {
+
+    /// A message deleted for everyone is kept as a hidden message without content.
+    var isDeletedForEveryoneTombstone: Bool {
+        guard
+            visibleInConversation == nil,
+            hiddenInConversation != nil,
+            let message = self as? ZMOTRMessage
+        else { return false }
+
+        return message.dataSet.array.isEmpty
     }
 }

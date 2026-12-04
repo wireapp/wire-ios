@@ -135,6 +135,58 @@ final class ZMAssetClientMessageTests: BaseZMAssetClientMessageTests {
 
 extension ZMAssetClientMessageTests {
 
+    func testThatItPreservesUnicodeFilenamesWhenDisplayingAndExportingFiles() throws {
+        let source = createFileMetadata()
+        let filenames = ["Täst.txt", "Straße.pdf", "Größe Übersicht 2026.xlsx", "日本語 📄.txt", "Ta\u{0308}st.txt"]
+
+        for filename in filenames {
+            let metadata = ZMFileMetadata(fileURL: source.fileURL, name: filename)
+            let sut = try XCTUnwrap(appendFileMessage(to: conversation, fileMetaData: metadata))
+
+            XCTAssertEqual(sut.filename, filename)
+            let exportedURL = try XCTUnwrap(sut.temporaryURLToDecryptedFile())
+            XCTAssertEqual(exportedURL.lastPathComponent, filename)
+            XCTAssertEqual(try Data(contentsOf: exportedURL), try Data(contentsOf: source.fileURL))
+        }
+    }
+
+    func testThatExportedUnicodeFilenamesStayInTheTemporaryDirectory() throws {
+        let source = createFileMetadata()
+        let metadata = ZMFileMetadata(fileURL: source.fileURL, name: "../../Straße.txt")
+        let sut = try XCTUnwrap(appendFileMessage(to: conversation, fileMetaData: metadata))
+
+        let exportedURL = try XCTUnwrap(sut.temporaryURLToDecryptedFile())
+
+        XCTAssertEqual(exportedURL.lastPathComponent, "Straße.txt")
+        XCTAssertEqual(exportedURL.deletingLastPathComponent().path, sut.temporaryDirectoryURL?.path)
+    }
+
+    func testThatItDoesNotExportInvalidPathComponents() throws {
+        let source = createFileMetadata()
+
+        for filename in ["", ".", "..", "/", "../..", "file\u{0000}.txt", "bad\u{0000}/Straße.txt"] {
+            let metadata = ZMFileMetadata(fileURL: source.fileURL, name: filename)
+            let sut = try XCTUnwrap(appendFileMessage(to: conversation, fileMetaData: metadata))
+
+            XCTAssertNil(sut.temporaryURLToDecryptedFile(), filename)
+        }
+    }
+
+    func testThatReceivedFilenamesFilterExcessiveCombiningMarks() throws {
+        let sut = try XCTUnwrap(appendFileMessage(to: conversation))
+        let filename = "Straße" + String(repeating: "\u{0308}", count: 20) + ".txt"
+        let asset = GenericMessageProtocol.Asset.with {
+            $0.original = GenericMessageProtocol.Asset.Original.with {
+                $0.name = filename
+                $0.mimeType = "text/plain"
+                $0.size = 1024
+            }
+        }
+        try sut.setUnderlyingMessage(GenericMessage(content: asset, nonce: sut.nonce!))
+
+        XCTAssertEqual(sut.filename, "Straße\u{0308}\u{0308}\u{0308}.txt")
+    }
+
     func testThatItCreatesFileAssetMessageWithNotRelativePath() {
         // given
         let metadata = createFileMetadata(filename: "../../fileName")
@@ -1294,8 +1346,9 @@ extension ZMAssetClientMessageTests {
         checkThatFileMessageCanBeDeleted(true, .failedToSend)
     }
 
-    func testThatAnAssetClientMessageWithFileDataCan_Not_BeDeleted_Pending() {
-        checkThatFileMessageCanBeDeleted(false, .pending)
+    // An uploading asset is deleted without sending a delete, see `ZMAssetClientMessageTests_PendingDeletion`.
+    func testThatAnAssetClientMessageWithFileDataCanBeDeleted_Pending() {
+        checkThatFileMessageCanBeDeleted(true, .pending)
     }
 
     func testThatAnAssetClientMessageWithImageDataCanBeDeleted_Sent() throws {
@@ -1310,8 +1363,9 @@ extension ZMAssetClientMessageTests {
         try checkThatImageAssetMessageCanBeDeleted(true, .failedToSend)
     }
 
-    func testThatAnAssetClientMessageWithImageDataCan_Not_BeDeleted_Pending() throws {
-        try checkThatImageAssetMessageCanBeDeleted(false, .pending)
+    // An uploading asset is deleted without sending a delete, see `ZMAssetClientMessageTests_PendingDeletion`.
+    func testThatAnAssetClientMessageWithImageDataCanBeDeleted_Pending() throws {
+        try checkThatImageAssetMessageCanBeDeleted(true, .pending)
     }
 }
 
@@ -1687,17 +1741,6 @@ extension ZMAssetClientMessageTests {
 
 final class ZMAssetClientMessageTests_PendingDeletion: BaseZMAssetClientMessageTests {
 
-    override func setUp() {
-        super.setUp()
-        DeveloperFlag.storage = .temporary()
-        DeveloperFlag.offlinePendingMessages.enable(true)
-    }
-
-    override func tearDown() {
-        DeveloperFlag.storage = .standard
-        super.tearDown()
-    }
-
     private func makeUploadingAsset() -> ZMAssetClientMessage {
         let conversation = ZMConversation.insertNewObject(in: uiMOC)
         conversation.remoteIdentifier = UUID.create()
@@ -1711,13 +1754,6 @@ final class ZMAssetClientMessageTests_PendingDeletion: BaseZMAssetClientMessageT
         XCTAssertEqual(message.deliveryState, .pending)
         XCTAssertTrue(message.isDeletableWhilePending)
         XCTAssertTrue(message.canBeDeleted)
-    }
-
-    func testThatUploadingAssetCanNotBeDeleted_WhenFlagIsDisabled() {
-        DeveloperFlag.offlinePendingMessages.enable(false)
-        let message = makeUploadingAsset()
-        XCTAssertFalse(message.isDeletableWhilePending)
-        XCTAssertFalse(message.canBeDeleted)
     }
 
     func testThatUploadedAssetCanNotBeDeletedWithoutSendingADelete() {
@@ -1748,5 +1784,56 @@ final class ZMAssetClientMessageTests_PendingDeletion: BaseZMAssetClientMessageT
         XCTAssertTrue(message.isZombieObject)
         XCTAssertEqual(conversation.allMessages.count, messageCount - 1)
         XCTAssertEqual(conversation.hiddenMessages.count, 0)
+    }
+
+    func testThatResendStartsANewPendingPeriod() {
+        // GIVEN
+        let message = makeUploadingAsset()
+        message.serverTimestamp = Date(timeIntervalSinceNow: -ZMAssetClientMessage.maxPendingDuration - 1)
+        message.expire(withReason: .timeout)
+        XCTAssertTrue(message.hasPassedPendingDeadline)
+        let timeBeforeResend = Date()
+
+        // WHEN
+        message.resend()
+
+        // THEN
+        XCTAssertGreaterThanOrEqual(message.serverTimestamp!, timeBeforeResend)
+        XCTAssertFalse(message.hasPassedPendingDeadline)
+        XCTAssertEqual(message.transferState, .uploading)
+    }
+
+    // Uploads that passed their deadline are failed at launch also for self-deleting messages - WPB-30213.
+    func testThatResendStartsANewPendingPeriod_ForSelfDeletingMessage() {
+        // GIVEN
+        let conversation = ZMConversation.insertNewObject(in: uiMOC)
+        conversation.remoteIdentifier = UUID.create()
+        conversation.setMessageDestructionTimeoutValue(.custom(15), for: .selfUser)
+        let message = appendFileMessage(to: conversation)!
+        XCTAssertTrue(message.isEphemeral)
+        message.serverTimestamp = Date(timeIntervalSinceNow: -ZMAssetClientMessage.maxPendingDuration - 1)
+        message.expire(withReason: .timeout)
+        let timeBeforeResend = Date()
+
+        // WHEN
+        message.resend()
+
+        // THEN
+        XCTAssertGreaterThanOrEqual(message.serverTimestamp!, timeBeforeResend)
+        XCTAssertFalse(message.hasPassedPendingDeadline)
+    }
+
+    func testThatResendKeepsServerTimestamp_WhenPendingPeriodHasNotPassed() {
+        // GIVEN
+        let message = makeUploadingAsset()
+        let serverTimestamp = Date(timeIntervalSinceNow: -60)
+        message.serverTimestamp = serverTimestamp
+        message.expire(withReason: .other)
+
+        // WHEN
+        message.resend()
+
+        // THEN
+        XCTAssertEqual(message.serverTimestamp, serverTimestamp)
     }
 }

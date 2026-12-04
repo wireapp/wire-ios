@@ -19,6 +19,7 @@
 import GenericMessageProtocol
 import WireDataModelSupport
 import WireRequestStrategySupport
+import WireUtilities
 
 @testable import WireRequestStrategy
 
@@ -73,6 +74,31 @@ final class ProteusMessagePayloadBuilderTests: XCTestCase {
         }
         let clientSet = Set(clientIds)
         XCTAssertEqual(clientSet.count, 1)
+    }
+
+    func testThatAnExternalMessageHasTheClientCreationTimeOnlyOnTheInnerMessage() async throws {
+        // GIVEN
+        var message = GenericMessage(content: Text(content: stringLargeEnoughToRequireExternal), nonce: UUID())
+        message.setClientCreatedAt(Date(timeIntervalSince1970: 1000))
+
+        // WHEN
+        let data = try await internalTestEncryptForTransport(genericMessage: message, qualifiedIds: false)
+
+        // THEN
+        let createdMessage = try Proteus_NewOtrMessage.with {
+            try $0.merge(serializedData: data)
+        }
+        let clientPayload = try XCTUnwrap(createdMessage.recipients.first?.clients.first?.text)
+        let wrapper = try XCTUnwrap(GenericMessage(from: clientPayload, validate: false))
+        guard case let .external(external)? = wrapper.content else {
+            return XCTFail("Expected an external message")
+        }
+        XCTAssertFalse(wrapper.hasClientCreatedAtMillis)
+
+        let innerData = try XCTUnwrap(createdMessage.blob.zmDecryptPrefixedPlainTextIV(key: external.otrKey))
+        let innerMessage = try XCTUnwrap(GenericMessage(from: innerData, validate: false))
+        XCTAssertEqual(innerMessage.messageID, message.messageID)
+        XCTAssertEqual(innerMessage.clientCreatedAtMillis, 1_000_000)
     }
 
     func testThatCorruptedClientsReceiveBogusPayloadWhenSentAsExternal() async throws {

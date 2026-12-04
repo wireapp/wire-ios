@@ -102,7 +102,12 @@ final class CreateAndImportBackupUseCaseTests: XCTestCase {
         // import
 
         backupLocalStoreMock.fetchAllUserIDsSetQualifiedIDReturnValue = []
-        backupLocalStoreMock.fetchAllMessageIDsSetUUIDReturnValue = []
+        // cleared messages must be deleted before the stored message IDs are read,
+        // otherwise they're skipped and stay hidden
+        backupLocalStoreMock.fetchAllMessageIDsSetUUIDClosure = { [backupLocalStoreMock] in
+            XCTAssertEqual(backupLocalStoreMock?.deleteMessagesHiddenByClearedTimestampVoidCallsCount, 1)
+            return []
+        }
 
         let importBackupUseCase = importBackupUseCaseFactory(backupURL)
         let importEvents = try await importBackupUseCase.invoke(password: password)
@@ -110,6 +115,8 @@ final class CreateAndImportBackupUseCaseTests: XCTestCase {
         await fulfillment(of: [syncTriggerExpectation], timeout: 1)
 
         XCTAssertEqual(importEvents.last, .done)
+        XCTAssertEqual(backupLocalStoreMock.deleteMessagesHiddenByClearedTimestampVoidCallsCount, 1)
+        XCTAssertEqual(backupLocalStoreMock.fetchAllMessageIDsSetUUIDCallsCount, 1)
         XCTAssertEqual(backupLocalStoreMock.addUserUserUserBackupModelVoidReceivedInvocations, [user])
         XCTAssertEqual(
             backupLocalStoreMock

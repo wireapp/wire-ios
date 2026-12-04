@@ -179,6 +179,7 @@
 		598D04302C89C67E00B64D71 /* WireFoundation in Frameworks */ = {isa = PBXBuildFile; productRef = 598D042F2C89C67E00B64D71 /* WireFoundation */; };
 		598D04332C89C6CF00B64D71 /* WireFoundation in Frameworks */ = {isa = PBXBuildFile; productRef = 598D04322C89C6CF00B64D71 /* WireFoundation */; };
 		598E870D2BF4E08100FC5438 /* WireUtilitiesSupport.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 598E870C2BF4E08100FC5438 /* WireUtilitiesSupport.framework */; };
+		59D1F83730C03BAC00297BF7 /* PendingUploadDeadlineTimer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59D1F83630C03BAC00297BF7 /* PendingUploadDeadlineTimer.swift */; };
 		59D398D22D5525DB001C9C5F /* WireTestingPackage in Frameworks */ = {isa = PBXBuildFile; productRef = 59D398D12D5525DB001C9C5F /* WireTestingPackage */; };
 		5E68F22722452CDC00298376 /* LinkPreprocessor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E68F22622452CDC00298376 /* LinkPreprocessor.swift */; };
 		5E9EA4DE2243C10400D401B2 /* LinkAttachmentsPreprocessor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E9EA4DD2243C10400D401B2 /* LinkAttachmentsPreprocessor.swift */; };
@@ -467,38 +468,14 @@
 		0649D15B24F644B7001DDC78 /* pt-BR */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = "pt-BR"; path = "pt-BR.lproj/Push.stringsdict"; sourceTree = "<group>"; };
 		0649D15C24F644DB001DDC78 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/Push.strings; sourceTree = "<group>"; };
 		0649D15D24F644DB001DDC78 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = es; path = es.lproj/Push.stringsdict; sourceTree = "<group>"; };
-		0649D15E24F644E7001DDC78 /* uk */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = uk; path = uk.lproj/Push.strings; sourceTree = "<group>"; };
-		0649D15F24F644E7001DDC78 /* uk */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = uk; path = uk.lproj/Push.stringsdict; sourceTree = "<group>"; };
 		0649D16024F644F3001DDC78 /* ru */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ru; path = ru.lproj/Push.strings; sourceTree = "<group>"; };
 		0649D16124F644F3001DDC78 /* ru */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = ru; path = ru.lproj/Push.stringsdict; sourceTree = "<group>"; };
-		0649D16224F644F7001DDC78 /* ja */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ja; path = ja.lproj/Push.strings; sourceTree = "<group>"; };
-		0649D16324F644F8001DDC78 /* ja */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = ja; path = ja.lproj/Push.stringsdict; sourceTree = "<group>"; };
 		0649D16424F64520001DDC78 /* it */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = it; path = it.lproj/Push.strings; sourceTree = "<group>"; };
 		0649D16524F64520001DDC78 /* it */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = it; path = it.lproj/Push.stringsdict; sourceTree = "<group>"; };
-		0649D16624F6452C001DDC78 /* nl */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = nl; path = nl.lproj/Push.strings; sourceTree = "<group>"; };
-		0649D16724F6452C001DDC78 /* nl */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = nl; path = nl.lproj/Push.stringsdict; sourceTree = "<group>"; };
-		0649D16824F64537001DDC78 /* tr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = tr; path = tr.lproj/Push.strings; sourceTree = "<group>"; };
-		0649D16924F64537001DDC78 /* tr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = tr; path = tr.lproj/Push.stringsdict; sourceTree = "<group>"; };
 		0649D16A24F64540001DDC78 /* fr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fr; path = fr.lproj/Push.strings; sourceTree = "<group>"; };
 		0649D16B24F64540001DDC78 /* fr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = fr; path = fr.lproj/Push.stringsdict; sourceTree = "<group>"; };
-		0649D16C24F64549001DDC78 /* da */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = da; path = da.lproj/Push.strings; sourceTree = "<group>"; };
-		0649D16D24F6454A001DDC78 /* da */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = da; path = da.lproj/Push.stringsdict; sourceTree = "<group>"; };
-		0649D16E24F6454E001DDC78 /* ar */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ar; path = ar.lproj/Push.strings; sourceTree = "<group>"; };
-		0649D16F24F6454E001DDC78 /* ar */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = ar; path = ar.lproj/Push.stringsdict; sourceTree = "<group>"; };
 		0649D17024F64565001DDC78 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/Push.strings"; sourceTree = "<group>"; };
 		0649D17124F64565001DDC78 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = "zh-Hans"; path = "zh-Hans.lproj/Push.stringsdict"; sourceTree = "<group>"; };
-		0649D17224F6458E001DDC78 /* sl */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = sl; path = sl.lproj/Push.strings; sourceTree = "<group>"; };
-		0649D17324F6458F001DDC78 /* sl */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = sl; path = sl.lproj/Push.stringsdict; sourceTree = "<group>"; };
-		0649D17424F6459F001DDC78 /* fi */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fi; path = fi.lproj/Push.strings; sourceTree = "<group>"; };
-		0649D17524F6459F001DDC78 /* fi */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = fi; path = fi.lproj/Push.stringsdict; sourceTree = "<group>"; };
-		0649D17624F645B1001DDC78 /* et */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = et; path = et.lproj/Push.strings; sourceTree = "<group>"; };
-		0649D17724F645B1001DDC78 /* et */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = et; path = et.lproj/Push.stringsdict; sourceTree = "<group>"; };
-		0649D17824F645C6001DDC78 /* pl */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = pl; path = pl.lproj/Push.strings; sourceTree = "<group>"; };
-		0649D17924F645C6001DDC78 /* pl */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = pl; path = pl.lproj/Push.stringsdict; sourceTree = "<group>"; };
-		0649D17A24F645CC001DDC78 /* zh-Hant */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hant"; path = "zh-Hant.lproj/Push.strings"; sourceTree = "<group>"; };
-		0649D17B24F645CC001DDC78 /* zh-Hant */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = "zh-Hant"; path = "zh-Hant.lproj/Push.stringsdict"; sourceTree = "<group>"; };
-		0649D17C24F645E8001DDC78 /* lt */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = lt; path = lt.lproj/Push.strings; sourceTree = "<group>"; };
-		0649D17D24F645E8001DDC78 /* lt */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = lt; path = lt.lproj/Push.stringsdict; sourceTree = "<group>"; };
 		0649D19E24F6717C001DDC78 /* ZMLocalNotificationSet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZMLocalNotificationSet.swift; sourceTree = "<group>"; };
 		0649D1A524F673E7001DDC78 /* Logging.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Logging.swift; sourceTree = "<group>"; };
 		066A3D812CDE6EE80089C5C2 /* FetchBackendMLSPublicKeysRequestStrategy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FetchBackendMLSPublicKeysRequestStrategy.swift; sourceTree = "<group>"; };
@@ -655,6 +632,7 @@
 		597B70CA2B03CC7D006C2121 /* UpdateConversationProtocolActionHandlerTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = UpdateConversationProtocolActionHandlerTests.swift; sourceTree = "<group>"; };
 		598E870C2BF4E08100FC5438 /* WireUtilitiesSupport.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; path = WireUtilitiesSupport.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		59D1C3112B1DF3AD0016F6B2 /* WireDataModelSupport.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; path = WireDataModelSupport.framework; sourceTree = BUILT_PRODUCTS_DIR; };
+		59D1F83630C03BAC00297BF7 /* PendingUploadDeadlineTimer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PendingUploadDeadlineTimer.swift; sourceTree = "<group>"; };
 		5E68F22622452CDC00298376 /* LinkPreprocessor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinkPreprocessor.swift; sourceTree = "<group>"; };
 		5E9EA4DD2243C10400D401B2 /* LinkAttachmentsPreprocessor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinkAttachmentsPreprocessor.swift; sourceTree = "<group>"; };
 		5E9EA4DF2243C6B200D401B2 /* LinkAttachmentsPreprocessorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinkAttachmentsPreprocessorTests.swift; sourceTree = "<group>"; };
@@ -1761,6 +1739,7 @@
 				164D007522256C6E00A8F264 /* AssetV3UploadRequestStrategyTests.swift */,
 				F184017B2073BE0800E9F4CC /* AssetClientMessageRequestStrategy.swift */,
 				F18401832073BE0800E9F4CC /* AssetClientMessageRequestStrategyTests.swift */,
+				59D1F83630C03BAC00297BF7 /* PendingUploadDeadlineTimer.swift */,
 				F18401852073BE0800E9F4CC /* Helpers */,
 			);
 			path = Assets;
@@ -2188,22 +2167,10 @@
 				de,
 				"pt-BR",
 				es,
-				uk,
 				ru,
-				ja,
 				it,
-				nl,
-				tr,
 				fr,
-				da,
-				ar,
 				"zh-Hans",
-				sl,
-				fi,
-				et,
-				pl,
-				"zh-Hant",
-				lt,
 			);
 			mainGroup = 166901601D707509000FE4AF;
 			packageReferences = (
@@ -2460,6 +2427,7 @@
 				638941FA2AFBED880051ABFD /* ConversationParticipantsService.swift in Sources */,
 				16A4893A268A080E001F9127 /* InsertedObjectSync.swift in Sources */,
 				1621D22F1D75AC36007108C2 /* ZMChangeTrackerBootstrap.m in Sources */,
+				59D1F83730C03BAC00297BF7 /* PendingUploadDeadlineTimer.swift in Sources */,
 				0649D19F24F6717C001DDC78 /* ZMLocalNotificationSet.swift in Sources */,
 				E6BBCF112C32C52600BD0259 /* HttpClient.swift in Sources */,
 				1622946D221C56E500A98679 /* AssetsPreprocessor.swift in Sources */,
@@ -2682,22 +2650,10 @@
 				0649D15924F644A9001DDC78 /* de */,
 				0649D15B24F644B7001DDC78 /* pt-BR */,
 				0649D15D24F644DB001DDC78 /* es */,
-				0649D15F24F644E7001DDC78 /* uk */,
 				0649D16124F644F3001DDC78 /* ru */,
-				0649D16324F644F8001DDC78 /* ja */,
 				0649D16524F64520001DDC78 /* it */,
-				0649D16724F6452C001DDC78 /* nl */,
-				0649D16924F64537001DDC78 /* tr */,
 				0649D16B24F64540001DDC78 /* fr */,
-				0649D16D24F6454A001DDC78 /* da */,
-				0649D16F24F6454E001DDC78 /* ar */,
 				0649D17124F64565001DDC78 /* zh-Hans */,
-				0649D17324F6458F001DDC78 /* sl */,
-				0649D17524F6459F001DDC78 /* fi */,
-				0649D17724F645B1001DDC78 /* et */,
-				0649D17924F645C6001DDC78 /* pl */,
-				0649D17B24F645CC001DDC78 /* zh-Hant */,
-				0649D17D24F645E8001DDC78 /* lt */,
 			);
 			name = Push.stringsdict;
 			sourceTree = "<group>";
@@ -2709,22 +2665,10 @@
 				0649D15824F644A9001DDC78 /* de */,
 				0649D15A24F644B7001DDC78 /* pt-BR */,
 				0649D15C24F644DB001DDC78 /* es */,
-				0649D15E24F644E7001DDC78 /* uk */,
 				0649D16024F644F3001DDC78 /* ru */,
-				0649D16224F644F7001DDC78 /* ja */,
 				0649D16424F64520001DDC78 /* it */,
-				0649D16624F6452C001DDC78 /* nl */,
-				0649D16824F64537001DDC78 /* tr */,
 				0649D16A24F64540001DDC78 /* fr */,
-				0649D16C24F64549001DDC78 /* da */,
-				0649D16E24F6454E001DDC78 /* ar */,
 				0649D17024F64565001DDC78 /* zh-Hans */,
-				0649D17224F6458E001DDC78 /* sl */,
-				0649D17424F6459F001DDC78 /* fi */,
-				0649D17624F645B1001DDC78 /* et */,
-				0649D17824F645C6001DDC78 /* pl */,
-				0649D17A24F645CC001DDC78 /* zh-Hant */,
-				0649D17C24F645E8001DDC78 /* lt */,
 			);
 			name = Push.strings;
 			sourceTree = "<group>";

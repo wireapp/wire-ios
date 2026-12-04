@@ -122,7 +122,7 @@ public extension ZMMessage {
                 break
             }
         }
-        if blockingMessage == nil, DeveloperFlag.offlinePendingMessages.isOn {
+        if blockingMessage == nil {
             blockingMessage = earlierPendingMessageOfSelfUser(in: conversation)
         }
         return blockingMessage

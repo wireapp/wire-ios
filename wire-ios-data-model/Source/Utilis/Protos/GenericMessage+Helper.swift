@@ -88,7 +88,60 @@ public extension GenericMessage {
     }
 }
 
+// MARK: - Client creation time
+
 public extension GenericMessage {
+
+    /// The time at which the sender's client created the message (`client_created_at_millis`).
+    ///
+    /// The sender claims this value and nobody can verify it. Use it only to tell users that a message was
+    /// written earlier than it was sent, never for ordering, unread state or expiry.
+    var clientCreatedAt: Date? {
+        guard hasClientCreatedAtMillis else { return nil }
+        return Date(timeIntervalSince1970: TimeInterval(clientCreatedAtMillis) / 1000)
+    }
+
+    /// Sets `client_created_at_millis` to the given date.
+    ///
+    /// The initializers don't set it, so that only messages the user writes get a creation time. Set it to `.now`
+    /// where such a message is created.
+    mutating func setClientCreatedAt(_ date: Date) {
+        clientCreatedAtMillis = Int64(date.timeIntervalSince1970 * 1000)
+    }
+
+    /// Takes over the creation time of `message`, or clears it if `message` has none.
+    ///
+    /// Use it when a message is rebuilt from another one, so the rebuilt message doesn't get the time of the
+    /// rebuild.
+    mutating func copyClientCreatedAt(from message: GenericMessage) {
+        if message.hasClientCreatedAtMillis {
+            clientCreatedAtMillis = message.clientCreatedAtMillis
+        } else {
+            clearClientCreatedAtMillis()
+        }
+    }
+
+    /// Keeps the creation time of an earlier version of the same message.
+    ///
+    /// Messages are rebuilt, for example to add a link preview, and the rebuilt message has no creation time. The
+    /// value must stay the same, so if `existing` has the same message ID, this message takes over its creation
+    /// time, or none if `existing` has none, e.g. because an older client sent it.
+    mutating func keepClientCreatedAt(of existing: GenericMessage?) {
+        guard let existing, existing.messageID == messageID else { return }
+        copyClientCreatedAt(from: existing)
+    }
+}
+
+public extension GenericMessage {
+    var hasUnsupportedContent: Bool {
+        switch content {
+        case .historyClientAvailable, .historyClientRequest, .historyClientResponse, .poll, .pollVote:
+            true
+        default:
+            false
+        }
+    }
+
     var messageData: MessageCapable? {
         guard let content else { return nil }
         switch content {
@@ -140,6 +193,8 @@ public extension GenericMessage {
             return data
         case let .inCallHandRaise(data):
             return data
+        case .historyClientAvailable, .historyClientRequest, .historyClientResponse, .poll, .pollVote:
+            return nil
         }
     }
 
@@ -254,7 +309,7 @@ public extension GenericMessage {
 
 public extension Text {
     func isMentioningSelf(_ selfUser: ZMUser) -> Bool {
-        mentions.any { $0.userID.uppercased() == selfUser.remoteIdentifier.uuidString }
+        mentions.any { $0.everyone || $0.userID.uppercased() == selfUser.remoteIdentifier.uuidString }
     }
 
     func isQuotingSelf(_ quotedMessage: ZMOTRMessage?) -> Bool {
@@ -762,6 +817,13 @@ public extension GenericMessageProtocol.Mention {
 
 public extension WireDataModel.Mention {
     func convertToProtosMention() -> GenericMessageProtocol.Mention? {
+        if isEveryone {
+            return GenericMessageProtocol.Mention.with {
+                $0.start = Int32(range.location)
+                $0.length = Int32(range.length)
+                $0.everyone = true
+            }
+        }
         guard let userID = (user as? ZMUser)?.remoteIdentifier.transportString() else { return nil }
 
         return GenericMessageProtocol.Mention.with {
@@ -769,7 +831,7 @@ public extension WireDataModel.Mention {
             $0.length = Int32(range.length)
             $0.userID = userID
 
-            guard let domain = user.domain else { return }
+            guard let domain = user?.domain else { return }
 
             $0.qualifiedUserID = GenericMessageProtocol.QualifiedUserId.with {
                 $0.id = userID

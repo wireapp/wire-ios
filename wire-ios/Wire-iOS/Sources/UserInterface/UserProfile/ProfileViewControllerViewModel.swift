@@ -313,6 +313,8 @@ final class ProfileViewControllerViewModel: NSObject, ProfileViewControllerViewM
     // MARK: Connect
 
     func sendConnectionRequest() {
+        guard !isUserNonContactable else { return }
+
         user.connect { [weak self] error in
             if let error = error as? ConnectToUserError {
                 self?.viewModelDelegate?.presentError(error)

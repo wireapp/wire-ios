@@ -330,6 +330,10 @@ internal enum L10n {
         /// Record an audio message
         internal static let description = L10n.tr("Accessibility", "conversation.audioButton.description", fallback: "Record an audio message")
       }
+      internal enum AudioButtonDisabled {
+        /// Record an audio message, disabled in viewer access
+        internal static let description = L10n.tr("Accessibility", "conversation.audioButtonDisabled.description", fallback: "Record an audio message, disabled in viewer access")
+      }
       internal enum BackButton {
         /// Go back to conversation list
         internal static let description = L10n.tr("Accessibility", "conversation.backButton.description", fallback: "Go back to conversation list")
@@ -1972,6 +1976,10 @@ internal enum L10n {
         internal static let save = L10n.tr("Localizable", "content.message.save", fallback: "Save")
         /// Sign
         internal static let sign = L10n.tr("Localizable", "content.message.sign", fallback: "Sign")
+        /// %1$@ (written: %2$@)
+        internal static func timestampWrittenEarlier(_ p1: Any, _ p2: Any) -> String {
+          return L10n.tr("Localizable", "content.message.timestamp_written_earlier", String(describing: p1), String(describing: p2), fallback: "%1$@ (written: %2$@)")
+        }
         /// Unlike
         internal static let unlike = L10n.tr("Localizable", "content.message.unlike", fallback: "Unlike")
         internal enum AudioMessage {
@@ -2940,6 +2948,10 @@ internal enum L10n {
             /// Tap to send
             internal static let tapSend = L10n.tr("Localizable", "conversation.input_bar.audio_message.tooltip.tap_send", fallback: "Tap to send")
           }
+        }
+        internal enum MentionAll {
+          /// Mention everyone in this conversation
+          internal static let subtitle = L10n.tr("Localizable", "conversation.input_bar.mention_all.subtitle", fallback: "Mention everyone in this conversation")
         }
         internal enum MessagePreview {
           /// Replying to message: %@
@@ -4294,6 +4306,20 @@ internal enum L10n {
           }
         }
       }
+      internal enum Meeting {
+        internal enum Alert {
+          /// This meeting is password protected
+          internal static let message = L10n.tr("Localizable", "join.meeting.alert.message", fallback: "This meeting is password protected")
+          internal enum JoinAction {
+            /// Join Meeting
+            internal static let title = L10n.tr("Localizable", "join.meeting.alert.joinAction.title", fallback: "Join Meeting")
+          }
+          internal enum Textfield {
+            /// Enter meeting password
+            internal static let placeholder = L10n.tr("Localizable", "join.meeting.alert.textfield.placeholder", fallback: "Enter meeting password")
+          }
+        }
+      }
     }
     internal enum KeyboardPhotosAccess {
       internal enum Denied {
@@ -4696,6 +4722,10 @@ internal enum L10n {
       /// Sent: %@
       internal static func subtitleSendDate(_ p1: Any) -> String {
         return L10n.tr("Localizable", "message_details.subtitle_send_date", String(describing: p1), fallback: "Sent: %@")
+      }
+      /// Written: %@
+      internal static func subtitleWrittenDate(_ p1: Any) -> String {
+        return L10n.tr("Localizable", "message_details.subtitle_written_date", String(describing: p1), fallback: "Written: %@")
       }
       /// Username
       internal static let userHandleSubtitleLabel = L10n.tr("Localizable", "message_details.user_handle_subtitle_label", fallback: "Username")
@@ -6707,6 +6737,22 @@ internal enum L10n {
             internal enum LinkIsInvalid {
               /// The conversation link is invalid.
               internal static let message = L10n.tr("Localizable", "url_action.join_conversation.error.alert.link_is_invalid.message", fallback: "The conversation link is invalid.")
+            }
+          }
+        }
+      }
+      internal enum JoinMeeting {
+        internal enum Error {
+          internal enum Alert {
+            /// You could not join the meeting
+            internal static let title = L10n.tr("Localizable", "url_action.join_meeting.error.alert.title", fallback: "You could not join the meeting")
+            internal enum LinkIsInvalid {
+              /// The meeting link is invalid.
+              internal static let message = L10n.tr("Localizable", "url_action.join_meeting.error.alert.link_is_invalid.message", fallback: "The meeting link is invalid.")
+            }
+            internal enum MeetingIsFull {
+              /// The meeting is full.
+              internal static let message = L10n.tr("Localizable", "url_action.join_meeting.error.alert.meeting_is_full.message", fallback: "The meeting is full.")
             }
           }
         }

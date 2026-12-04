@@ -61,7 +61,6 @@ class ClientMessageRequestStrategyTests: MessagingTestBase {
         LinkAttachmentDetectorHelper.tearDown()
         mockReachability = nil
         sut = nil
-        DeveloperFlag.storage = .standard
 
         super.tearDown()
     }
@@ -78,11 +77,6 @@ class ClientMessageRequestStrategyTests: MessagingTestBase {
             messageSender: mockMessageSender,
             reachability: mockReachability
         )
-    }
-
-    func enableOfflinePendingMessages() {
-        DeveloperFlag.storage = .temporary()
-        DeveloperFlag.offlinePendingMessages.enable(true)
     }
 
     func makeTryAgainLaterError() -> any Error {
@@ -300,37 +294,14 @@ extension ClientMessageRequestStrategyTests {
             XCTAssertTrue(self.waitForCustomExpectations(withTimeout: 0.5))
         }
     }
-
-    func testThatItExpiresStaleMessage() {
-        syncMOC.performGroupedAndWait {
-            // GIVEN
-            makeSut(hasMLSClient: true)
-            self.mockMessageSender.sendMessageMessage_MockMethod = { _ in }
-            let text = "Lorem ipsum"
-            let message = try! self.groupConversation.appendText(content: text) as! ZMClientMessage
-            self.syncMOC.saveOrRollback()
-            XCTAssertFalse(message.isExpired)
-
-            // WHEN
-            let didComplete = XCTestExpectation(description: "didComplete")
-            self.sut.insert(object: message, isFresh: false, completion: {
-                didComplete.fulfill()
-            })
-
-            wait(for: [didComplete])
-            XCTAssertTrue(message.isExpired)
-            XCTAssertEqual(self.mockMessageSender.sendMessageMessage_Invocations.count, 0)
-        }
-    }
 }
 
 // MARK: - Offline pending messages
 
 extension ClientMessageRequestStrategyTests {
 
-    func testThatItSendsStaleMessage_OfflinePendingMessages() {
+    func testThatItSendsStaleMessage() {
         // GIVEN
-        enableOfflinePendingMessages()
         var message: ZMClientMessage!
         var didComplete: XCTestExpectation!
         syncMOC.performAndWait {
@@ -351,10 +322,9 @@ extension ClientMessageRequestStrategyTests {
         }
     }
 
-    func testThatItExpiresStaleEphemeralMessage_OfflinePendingMessages() {
+    func testThatItExpiresStaleEphemeralMessage() {
         syncMOC.performAndWait {
             // GIVEN
-            self.enableOfflinePendingMessages()
             self.groupConversation.setMessageDestructionTimeoutValue(.tenSeconds, for: .selfUser)
             let message = try! self.groupConversation.appendText(content: "Lorem ipsum") as! ZMClientMessage
             self.syncMOC.saveOrRollback()
@@ -370,9 +340,8 @@ extension ClientMessageRequestStrategyTests {
         }
     }
 
-    func testThatItWaitsForNetworkBeforeSending_OfflinePendingMessages() {
+    func testThatItWaitsForNetworkBeforeSending() {
         // GIVEN
-        enableOfflinePendingMessages()
         mockReachability.mayBeReachable = false
         var message: ZMClientMessage!
         var didComplete: XCTestExpectation!
@@ -399,9 +368,8 @@ extension ClientMessageRequestStrategyTests {
         }
     }
 
-    func testThatItMarksSendAttemptBeforeSending_OfflinePendingMessages() {
+    func testThatItMarksSendAttemptBeforeSending() {
         // GIVEN
-        enableOfflinePendingMessages()
         var message: ZMClientMessage!
         var wasMarkedWhenSending: Bool?
         var didComplete: XCTestExpectation!
@@ -422,21 +390,13 @@ extension ClientMessageRequestStrategyTests {
         XCTAssertEqual(wasMarkedWhenSending, true)
     }
 
-    func testThatItDoesNotSendWhenSendAttemptCannotBePersisted_OfflinePendingMessages() {
-        enableOfflinePendingMessages()
-        verifyThatItDoesNotSendWhenSendAttemptCannotBePersisted()
-    }
-
     func testThatItDoesNotSendWhenSendAttemptCannotBePersisted() {
-        DeveloperFlag.storage = .temporary()
-        DeveloperFlag.offlinePendingMessages.enable(false)
         verifyThatItDoesNotSendWhenSendAttemptCannotBePersisted()
     }
 
-    func testThatItDoesNotSendWhenUnsavedSendAttemptCannotBePersisted_OfflinePendingMessages() {
+    func testThatItDoesNotSendWhenUnsavedSendAttemptCannotBePersisted() {
         // GIVEN: a saved message whose marker is false on disk but true in memory, e.g. because the link preview
         // strategy set it and hasn't saved it yet, and a context that fails to save.
-        enableOfflinePendingMessages()
         var message: ZMClientMessage!
         var didComplete: XCTestExpectation!
         syncMOC.performAndWait {
@@ -498,67 +458,8 @@ extension ClientMessageRequestStrategyTests {
         }
     }
 
-    func testThatRetryAfterEnablingOfflinePendingMessagesCannotReplacePreviouslySentText() {
-        // GIVEN: the recipient may receive the message while the feature is disabled,
-        // but the acknowledgement is lost.
-        DeveloperFlag.storage = .temporary()
-        DeveloperFlag.offlinePendingMessages.enable(false)
-        let failure = makeTryAgainLaterError()
-        var message: ZMClientMessage!
-        var nonce: UUID?
-        var didComplete: XCTestExpectation!
-        syncMOC.performAndWait {
-            self.mockMessageSender.sendMessageMessage_MockMethod = { _ in
-                await self.syncMOC.perform {
-                    XCTAssertTrue(message.sendAttemptStarted)
-                    XCTAssertEqual(
-                        message.committedValues(forKeys: ["sendAttemptStarted"])["sendAttemptStarted"] as? Bool,
-                        true
-                    )
-                }
-                throw failure
-            }
-            message = try! self.groupConversation.appendText(content: "Original text") as? ZMClientMessage
-            nonce = message.nonce
-            self.syncMOC.saveOrRollback()
-            didComplete = self.insert(message, isFresh: true)
-        }
-        wait(for: [didComplete], timeout: 5)
-
-        // WHEN: enable the feature and retry while offline.
-        DeveloperFlag.offlinePendingMessages.enable(true)
-        mockReachability.mayBeReachable = false
-        syncMOC.performAndWait {
-            XCTAssertTrue(message.isExpired)
-            message.resend()
-            self.mockMessageSender.sendMessageMessage_MockMethod = { _ in }
-            didComplete = self.insert(message, isFresh: true)
-        }
-        XCTAssertTrue(mockReachability.waitForObserver())
-
-        // THEN: the existing nonce must keep its original content.
-        syncMOC.performAndWait {
-            XCTAssertFalse(message.isEditableInPlace)
-            XCTAssertFalse(message.replacePendingText(
-                with: message.makePendingText("Changed text", mentions: []),
-                fetchLinkPreview: false
-            ))
-            XCTAssertEqual(message.textMessageData?.messageText, "Original text")
-            XCTAssertEqual(message.nonce, nonce)
-        }
-        mockReachability.setMayBeReachable(true)
-        wait(for: [didComplete], timeout: 5)
-        syncMOC.performAndWait {
-            XCTAssertEqual(self.mockMessageSender.sendMessageMessage_Invocations.count, 2)
-            XCTAssertTrue(message.delivered)
-            XCTAssertEqual(message.nonce, nonce)
-            XCTAssertEqual(message.textMessageData?.messageText, "Original text")
-        }
-    }
-
-    func testThatItResendsWithSameNonceAfterGoingOffline_OfflinePendingMessages() {
+    func testThatItResendsWithSameNonceAfterGoingOffline() {
         // GIVEN
-        enableOfflinePendingMessages()
         let tryAgainLater = makeTryAgainLaterError()
         var message: ZMClientMessage!
         var nonce: UUID?
@@ -593,17 +494,16 @@ extension ClientMessageRequestStrategyTests {
         }
     }
 
-    func testThatItRetriesExpiredRequestAfterReconnecting_OfflinePendingMessages() {
+    func testThatItRetriesExpiredRequestAfterReconnecting() {
         assertRetriesExpiredRequestAfterReconnecting(wrapped: false)
     }
 
-    func testThatItRetriesWrappedExpiredRequestAfterReconnecting_OfflinePendingMessages() {
+    func testThatItRetriesWrappedExpiredRequestAfterReconnecting() {
         assertRetriesExpiredRequestAfterReconnecting(wrapped: true)
     }
 
     private func assertRetriesExpiredRequestAfterReconnecting(wrapped: Bool) {
         // GIVEN
-        enableOfflinePendingMessages()
         let didQueueOffline = XCTestExpectation(description: "request queued offline")
         var reconnect: CheckedContinuation<Void, Never>!
         var message: ZMClientMessage!
@@ -661,9 +561,8 @@ extension ClientMessageRequestStrategyTests {
         }
     }
 
-    func testThatItExpiresMessageAfterPermanentFailureWhileOnline_OfflinePendingMessages() {
+    func testThatItExpiresMessageAfterPermanentFailureWhileOnline() {
         // GIVEN
-        enableOfflinePendingMessages()
         var message: ZMClientMessage!
         var didComplete: XCTestExpectation!
         syncMOC.performAndWait {
@@ -683,9 +582,8 @@ extension ClientMessageRequestStrategyTests {
         }
     }
 
-    func testThatItDoesNotSendMessageDeletedWhileWaiting_OfflinePendingMessages() {
+    func testThatItDoesNotSendMessageDeletedWhileWaiting() {
         // GIVEN
-        enableOfflinePendingMessages()
         mockReachability.mayBeReachable = false
         var message: ZMClientMessage!
         var didComplete: XCTestExpectation!
@@ -712,9 +610,8 @@ extension ClientMessageRequestStrategyTests {
         }
     }
 
-    func testThatItStopsWaitingForNetworkWhenTornDown_OfflinePendingMessages() {
+    func testThatItStopsWaitingForNetworkWhenTornDown() {
         // GIVEN
-        enableOfflinePendingMessages()
         mockReachability.mayBeReachable = false
         var message: ZMClientMessage!
         var didComplete: XCTestExpectation!
@@ -737,6 +634,94 @@ extension ClientMessageRequestStrategyTests {
         syncMOC.performAndWait {
             XCTAssertEqual(self.mockMessageSender.sendMessageMessage_Invocations.count, 0)
             XCTAssertFalse(message.isExpired)
+        }
+    }
+
+    func testThatItExpiresStaleMessageAfterMaxPendingDuration() {
+        // GIVEN
+        var message: ZMClientMessage!
+        var didComplete: XCTestExpectation!
+        syncMOC.performAndWait {
+            self.mockMessageSender.sendMessageMessage_MockMethod = { _ in }
+            message = try! self.groupConversation.appendText(content: "Lorem ipsum") as? ZMClientMessage
+            message.serverTimestamp = Date(timeIntervalSinceNow: -ZMClientMessage.maxPendingDuration - 1)
+            self.syncMOC.saveOrRollback()
+        }
+        let requestAvailable = expectation(forNotification: .requestAvailableNotification, object: nil)
+
+        // WHEN
+        syncMOC.performAndWait {
+            didComplete = self.insert(message, isFresh: false)
+        }
+        wait(for: [didComplete, requestAvailable], timeout: 5)
+
+        // THEN
+        syncMOC.performAndWait {
+            XCTAssertEqual(self.mockMessageSender.sendMessageMessage_Invocations.count, 0)
+            XCTAssertTrue(message.isExpired)
+        }
+    }
+
+    func testThatItExpiresMessageWhenMaxPendingDurationPassesWhileWaitingForNetwork() {
+        // GIVEN
+        mockReachability.mayBeReachable = false
+        var message: ZMClientMessage!
+        var didComplete: XCTestExpectation!
+        syncMOC.performAndWait {
+            self.mockMessageSender.sendMessageMessage_MockMethod = { _ in }
+            message = try! self.groupConversation.appendText(content: "Lorem ipsum") as? ZMClientMessage
+            message.serverTimestamp = Date(timeIntervalSinceNow: -ZMClientMessage.maxPendingDuration + 1)
+            self.syncMOC.saveOrRollback()
+        }
+        let requestAvailable = expectation(forNotification: .requestAvailableNotification, object: nil)
+
+        // WHEN
+        syncMOC.performAndWait {
+            didComplete = self.insert(message, isFresh: true)
+        }
+        XCTAssertTrue(mockReachability.waitForObserver())
+        wait(for: [didComplete, requestAvailable], timeout: 5)
+
+        // THEN
+        syncMOC.performAndWait {
+            XCTAssertEqual(self.mockMessageSender.sendMessageMessage_Invocations.count, 0)
+            XCTAssertTrue(message.isExpired)
+            XCTAssertEqual(message.expirationReason, .timeout)
+            XCTAssertEqual(self.localNotificationDispatcher.failedToSend.count, 1)
+        }
+        XCTAssertTrue(mockReachability.waitForObserver(toBeRemoved: true))
+    }
+
+    func testThatItWaitsForNetworkAgainAfterRetryingMessageOlderThanMaxPendingDuration() {
+        // GIVEN
+        mockReachability.mayBeReachable = false
+        var message: ZMClientMessage!
+        var didComplete: XCTestExpectation!
+        syncMOC.performAndWait {
+            self.mockMessageSender.sendMessageMessage_MockMethod = { _ in }
+            message = try! self.groupConversation.appendText(content: "Lorem ipsum") as? ZMClientMessage
+            message.serverTimestamp = Date(timeIntervalSinceNow: -ZMClientMessage.maxPendingDuration - 1)
+            message.expire(withReason: .timeout)
+            self.syncMOC.saveOrRollback()
+
+            // WHEN
+            message.resend()
+            self.syncMOC.saveOrRollback()
+            didComplete = self.insert(message, isFresh: true)
+        }
+        XCTAssertTrue(mockReachability.waitForObserver())
+        syncMOC.performAndWait {
+            XCTAssertEqual(self.mockMessageSender.sendMessageMessage_Invocations.count, 0)
+            XCTAssertFalse(message.isExpired)
+        }
+        mockReachability.setMayBeReachable(true)
+        wait(for: [didComplete], timeout: 5)
+
+        // THEN
+        syncMOC.performAndWait {
+            XCTAssertEqual(self.mockMessageSender.sendMessageMessage_Invocations.count, 1)
+            XCTAssertFalse(message.isExpired)
+            XCTAssertTrue(message.delivered)
         }
     }
 }

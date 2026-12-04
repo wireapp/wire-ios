@@ -316,6 +316,34 @@ final class OneOnOneResolverTests: XCTestCase {
         }
     }
 
+    func testResolveOneOnOneConversations_GivenDeletedUserAndMLSDisabled_ItPreservesReadOnly() async throws {
+        sut = OneOnOneResolver(
+            context: context,
+            userLocalStore: userLocalStore,
+            conversationLocalStore: conversationLocalStore,
+            pullMLSOneOnOneSync: pullMLSOneOnOneSync,
+            mlsProvider: MLSProvider(service: mlsService, isMLSEnabled: false),
+            backgroundTaskExecuter: PassthroughTaskExecuter()
+        )
+        let (selfUser, user, mlsConversation) = try await context.perform { [self] in
+            let objects = try setupManagedObjects(selfUserProtocol: .proteus, userProtocol: .proteus)
+            let conversation = try XCTUnwrap(objects.user.oneOnOneConversation)
+            conversation.conversationType = .group
+            conversation.team = modelHelper.createTeam(in: context)
+            conversation.removeParticipantAndUpdateConversationState(user: objects.user, initiatingUser: objects.user)
+            objects.user.isAccountDeleted = true
+            return objects
+        }
+        setupMock(selfUser: selfUser, user: user, mlsOneOnOneConversation: mlsConversation)
+
+        try await sut.resolveAllOneOnOneConversations()
+
+        await context.perform {
+            XCTAssertEqual(user.oneOnOneConversation?.isForcedReadOnly, true)
+            XCTAssertEqual(user.oneOnOneConversation?.isReadOnly, true)
+        }
+    }
+
     // MARK: - Setup
 
     typealias ManagedObjects = (selfUser: ZMUser, user: ZMUser, mlsConversation: ZMConversation)

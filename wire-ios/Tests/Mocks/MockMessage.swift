@@ -369,6 +369,7 @@ class MockMessage: NSObject, ZMConversationMessage, ConversationCompositeMessage
     var deliveryState: ZMDeliveryState = .delivered
     var expirationReason: ExpirationReason? = .other
     var failedToSendUsers: [UserType] = []
+    var clientCreatedAt: Date?
 
     var imageMessageData: ZMImageMessageData? = .none
     var knockMessageData: ZMKnockMessageData? = .none

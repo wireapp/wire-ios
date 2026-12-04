@@ -77,6 +77,19 @@ extension ZMClientMessage: TextMessageData {
     }
 
     public func editText(_ text: String, mentions: [Mention], fetchLinkPreview: Bool) {
+        editText(text, mentions: mentions, fetchLinkPreview: fetchLinkPreview, keepingClientCreatedAtOf: nil)
+    }
+
+    /// Edits the text like `editText(_:mentions:fetchLinkPreview:)`.
+    ///
+    /// - Parameter previousEdit: If set, the edit takes over the client creation time of this message instead of
+    ///   getting the current time, e.g. when a failed edit is applied again.
+    func editText(
+        _ text: String,
+        mentions: [Mention],
+        fetchLinkPreview: Bool,
+        keepingClientCreatedAtOf previousEdit: GenericMessage?
+    ) {
         guard let nonce, isEditableMessage else { return }
 
         // Quotes are ignored in edits but keep it to mark that the message has quote for us locally
@@ -94,7 +107,12 @@ extension ZMClientMessage: TextMessageData {
             )
         }
 
-        let updatedMessage = GenericMessage(content: content, nonce: editNonce)
+        var updatedMessage = GenericMessage(content: content, nonce: editNonce)
+        if let previousEdit {
+            updatedMessage.copyClientCreatedAt(from: previousEdit)
+        } else {
+            updatedMessage.setClientCreatedAt(.now)
+        }
 
         do {
             try setUnderlyingMessage(updatedMessage)
@@ -116,17 +134,23 @@ extension ZMClientMessage: TextMessageData {
 
     // MARK: - Pending messages
 
-    /// Whether the message waits for the network instead of failing when the device is offline.
+    /// Whether the message is of a kind that waits for the network instead of failing when the device is
+    /// offline, regardless of how long it has been waiting.
+    public var canStayPendingWhileOffline: Bool {
+        !isEphemeral
+    }
+
+    /// Whether the message waits for the network instead of failing when the device is offline. It only
+    /// waits until `pendingDeadline`.
     public var staysPendingWhileOffline: Bool {
-        DeveloperFlag.offlinePendingMessages.isOn && !isEphemeral
+        canStayPendingWhileOffline && !hasPassedPendingDeadline
     }
 
     /// Whether the text can be replaced without sending an edit, because the message is pending and
     /// hasn't been sent yet. Recipients then only ever see the new text, without an edited marker.
     public var isEditableInPlace: Bool {
         guard
-            DeveloperFlag.offlinePendingMessages.isOn,
-            !isEphemeral,
+            staysPendingWhileOffline,
             !isExpired,
             !delivered,
             !sendAttemptStarted,
@@ -154,7 +178,8 @@ extension ZMClientMessage: TextMessageData {
         Text(content: text, mentions: mentions, linkPreviews: [], replyingTo: quote as? ZMOTRMessage)
     }
 
-    /// Replaces the text of a pending message that hasn't been sent yet, keeping its nonce.
+    /// Replaces the text of a pending message that hasn't been sent yet, keeping its nonce and its
+    /// client creation time (see `GenericMessage.keepClientCreatedAt(of:)`).
     ///
     /// Call it on the sync context, which also marks the message before sending it, so the text can't
     /// change while a send reads it.

@@ -30,6 +30,7 @@ final class MessageToolboxViewTests: CoreDataSnapshotTestCase {
     private var message: MockMessage!
     private var sut: MessageToolboxView!
     private let backgroundColor = SemanticColors.View.backgroundConversationView
+    private let timestamp = ISO8601DateFormatter().date(from: "2024-10-22T12:39:00Z")!
 
     // MARK: - setUp
 
@@ -59,7 +60,6 @@ final class MessageToolboxViewTests: CoreDataSnapshotTestCase {
     // MARK: - Timestamp Accessibility
 
     func testTimestampAccessibilityIncludesDateWithoutChangingVisibleTime() {
-        let timestamp = Date(timeIntervalSince1970: 1_729_600_740)
         message.serverTimestamp = timestamp
         message.updatedAt = timestamp.addingTimeInterval(60)
 
@@ -76,7 +76,7 @@ final class MessageToolboxViewTests: CoreDataSnapshotTestCase {
     }
 
     func testTimestampAccessibilityIsClearedWhenReusedForMessageWithoutDate() {
-        message.serverTimestamp = Date(timeIntervalSince1970: 1_729_600_740)
+        message.serverTimestamp = timestamp
         sut.configureForMessage(message)
         XCTAssertNotNil(sut.detailsLabel.accessibilityLabel)
 
@@ -91,7 +91,7 @@ final class MessageToolboxViewTests: CoreDataSnapshotTestCase {
     }
 
     func testTimestampAccessibilityIsClearedWhenMessageIsPending() {
-        message.serverTimestamp = Date(timeIntervalSince1970: 1_729_600_740)
+        message.serverTimestamp = timestamp
         sut.configureForMessage(message)
         XCTAssertNotNil(sut.detailsLabel.accessibilityLabel)
 
@@ -103,7 +103,7 @@ final class MessageToolboxViewTests: CoreDataSnapshotTestCase {
     }
 
     func testTimestampAccessibilityIsClearedWhenShowingCallList() {
-        message.serverTimestamp = Date(timeIntervalSince1970: 1_729_600_740)
+        message.serverTimestamp = timestamp
         sut.configureForMessage(message)
         XCTAssertNotNil(sut.detailsLabel.accessibilityLabel)
 
@@ -112,6 +112,75 @@ final class MessageToolboxViewTests: CoreDataSnapshotTestCase {
         sut.configureForMessage(message)
 
         XCTAssertEqual(sut.detailsLabel.accessibilityLabel ?? "", sut.detailsLabel.text ?? "")
+    }
+
+    // MARK: - Written Earlier
+
+    func testTimestampShowsWrittenTimeWhenMessageWasWrittenEarlier() throws {
+        let sentDate = timestamp
+        let writtenDate = sentDate.addingTimeInterval(-WrittenEarlierHint.threshold - 60)
+        message.serverTimestamp = sentDate
+        message.clientCreatedAt = writtenDate
+
+        sut.configureForMessage(message)
+
+        let sentTime = try XCTUnwrap(message.formattedReceivedTime())
+        XCTAssertEqual(
+            sut.detailsLabel.text,
+            L10n.Localizable.Content.Message.timestampWrittenEarlier(
+                sentTime,
+                Message.shortTimeFormatter.string(from: writtenDate)
+            )
+        )
+        XCTAssertEqual(
+            sut.detailsLabel.accessibilityLabel,
+            L10n.Localizable.MessageDetails.subtitleSendDate(Message.spellOutDateTimeFormatter.string(from: sentDate))
+                + "\n"
+                + L10n.Localizable.MessageDetails
+                .subtitleWrittenDate(Message.spellOutDateTimeFormatter.string(from: writtenDate))
+        )
+    }
+
+    func testTimestampShowsWrittenDateWhenMessageWasWrittenOnAnotherDay() throws {
+        let sentDate = timestamp
+        let writtenDate = try XCTUnwrap(Calendar.current.date(byAdding: .day, value: -2, to: sentDate))
+        message.serverTimestamp = sentDate
+        message.clientCreatedAt = writtenDate
+
+        sut.configureForMessage(message)
+
+        let sentTime = try XCTUnwrap(message.formattedReceivedTime())
+        XCTAssertEqual(
+            sut.detailsLabel.text,
+            L10n.Localizable.Content.Message.timestampWrittenEarlier(
+                sentTime,
+                Message.shortDateTimeFormatter.string(from: writtenDate)
+            )
+        )
+    }
+
+    func testTimestampDoesNotShowWrittenTimeBelowThreshold() {
+        let sentDate = timestamp
+        message.serverTimestamp = sentDate
+        message.clientCreatedAt = sentDate.addingTimeInterval(-WrittenEarlierHint.threshold + 60)
+
+        sut.configureForMessage(message)
+
+        XCTAssertEqual(sut.detailsLabel.text, message.formattedReceivedTime())
+        XCTAssertEqual(
+            sut.detailsLabel.accessibilityLabel,
+            L10n.Localizable.MessageDetails.subtitleSendDate(Message.spellOutDateTimeFormatter.string(from: sentDate))
+        )
+    }
+
+    func testTimestampIgnoresWrittenTimeLaterThanSentTime() {
+        let sentDate = timestamp
+        message.serverTimestamp = sentDate
+        message.clientCreatedAt = sentDate.addingTimeInterval(WrittenEarlierHint.threshold + 60)
+
+        sut.configureForMessage(message)
+
+        XCTAssertEqual(sut.detailsLabel.text, message.formattedReceivedTime())
     }
 
     // MARK: - Message Status Accessibility
