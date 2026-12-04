@@ -725,6 +725,7 @@
 "content.message.save" = "保存";
 "content.message.resend" = "重新发送";
 "content.message.edited" = "已编辑";
+"content.message.timestamp_written_earlier" = "%1$@ (written: %2$@)";
 
 "content.message.delete_ellipsis" = "删除...";
 
@@ -2093,6 +2094,7 @@
 "message_details.tabs.reactions" = "回应（%d）";
 "message_details.subtitle_send_date" = "发送: %@";
 "message_details.subtitle_edit_date" = "已编辑: %@";
+"message_details.subtitle_written_date" = "Written: %@";
 "message_details.subtitle_label_voiceOver" = "消息详情";
 "message_details.user_handle_subtitle_label" = "用户名";
 "message_details.user_read_timestamp_subtitle_label" = "读取于";
