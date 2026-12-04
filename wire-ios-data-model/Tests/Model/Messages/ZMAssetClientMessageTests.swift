@@ -1346,8 +1346,9 @@ extension ZMAssetClientMessageTests {
         checkThatFileMessageCanBeDeleted(true, .failedToSend)
     }
 
-    func testThatAnAssetClientMessageWithFileDataCan_Not_BeDeleted_Pending() {
-        checkThatFileMessageCanBeDeleted(false, .pending)
+    // An uploading asset is deleted without sending a delete, see `ZMAssetClientMessageTests_PendingDeletion`.
+    func testThatAnAssetClientMessageWithFileDataCanBeDeleted_Pending() {
+        checkThatFileMessageCanBeDeleted(true, .pending)
     }
 
     func testThatAnAssetClientMessageWithImageDataCanBeDeleted_Sent() throws {
@@ -1362,8 +1363,9 @@ extension ZMAssetClientMessageTests {
         try checkThatImageAssetMessageCanBeDeleted(true, .failedToSend)
     }
 
-    func testThatAnAssetClientMessageWithImageDataCan_Not_BeDeleted_Pending() throws {
-        try checkThatImageAssetMessageCanBeDeleted(false, .pending)
+    // An uploading asset is deleted without sending a delete, see `ZMAssetClientMessageTests_PendingDeletion`.
+    func testThatAnAssetClientMessageWithImageDataCanBeDeleted_Pending() throws {
+        try checkThatImageAssetMessageCanBeDeleted(true, .pending)
     }
 }
 
