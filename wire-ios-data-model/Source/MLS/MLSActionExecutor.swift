@@ -221,10 +221,19 @@ public actor MLSActionExecutor: MLSActionExecutorProtocol {
         _ message: Data,
         context: CoreCryptoContextProtocol
     ) async throws -> MLSGroupID {
-        let welcomeBundle = try await context.processWelcomeMessage(
-            welcomeMessage: .init(bytes: message),
-            customConfiguration: .init(keyRotationSpan: nil, wirePolicy: nil)
-        )
+        let welcomeBundle: WelcomeBundle
+        do {
+            welcomeBundle = try await context.processWelcomeMessage(
+                welcomeMessage: .init(bytes: message),
+                customConfiguration: .init(keyRotationSpan: nil, wirePolicy: nil)
+            )
+        } catch let CoreCryptoError.Mls(.ConversationAlreadyExists(existingConversationId)) {
+            try await context.wipeConversation(conversationId: MLSGroupID(existingConversationId).conversationId)
+            welcomeBundle = try await context.processWelcomeMessage(
+                welcomeMessage: .init(bytes: message),
+                customConfiguration: .init(keyRotationSpan: nil, wirePolicy: nil)
+            )
+        }
 
         if let newDistributionPoints = CRLsDistributionPoints(
             from: welcomeBundle.crlNewDistributionPoints
