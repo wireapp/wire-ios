@@ -845,17 +845,6 @@ extension ZMClientMessageTests_Editing {
 
 class ZMClientMessageTests_PendingText: BaseZMClientMessageTests {
 
-    override func setUp() {
-        super.setUp()
-        DeveloperFlag.storage = .temporary()
-        DeveloperFlag.offlinePendingMessages.enable(true)
-    }
-
-    override func tearDown() {
-        DeveloperFlag.storage = .standard
-        super.tearDown()
-    }
-
     private func makePendingMessage(_ text: String = "hello") -> ZMClientMessage {
         let conversation = ZMConversation.insertNewObject(in: uiMOC)
         conversation.remoteIdentifier = UUID.create()
@@ -878,11 +867,6 @@ class ZMClientMessageTests_PendingText: BaseZMClientMessageTests {
             fetchLinkPreview: false
         ))
         XCTAssertEqual(message.textMessageData?.messageText, "hello")
-    }
-
-    func testThatPendingMessageIsNotEditableInPlace_WhenFlagIsDisabled() {
-        DeveloperFlag.offlinePendingMessages.enable(false)
-        XCTAssertFalse(makePendingMessage().isEditableInPlace)
     }
 
     func testThatPendingMessageIsNotEditableInPlace_AfterSendAttemptStarted() {
@@ -929,21 +913,6 @@ class ZMClientMessageTests_PendingText: BaseZMClientMessageTests {
         // THEN
         XCTAssertGreaterThanOrEqual(message.serverTimestamp!, timeBeforeResend)
         XCTAssertTrue(message.staysPendingWhileOffline)
-    }
-
-    func testThatResendKeepsServerTimestamp_WhenFlagIsDisabled() {
-        // GIVEN
-        DeveloperFlag.offlinePendingMessages.enable(false)
-        let message = makePendingMessage()
-        let serverTimestamp = Date(timeIntervalSinceNow: -ZMClientMessage.maxPendingDuration - 1)
-        message.serverTimestamp = serverTimestamp
-        message.expire(withReason: .timeout)
-
-        // WHEN
-        message.resend()
-
-        // THEN
-        XCTAssertEqual(message.serverTimestamp, serverTimestamp)
     }
 
     func testThatResendKeepsServerTimestamp_WhenPendingPeriodHasNotPassed() {
@@ -1107,13 +1076,6 @@ class ZMClientMessageTests_PendingText: BaseZMClientMessageTests {
         XCTAssertEqual(message.deliveryState, .pending)
         XCTAssertTrue(message.isDeletableWhilePending)
         XCTAssertTrue(message.canBeDeleted)
-    }
-
-    func testThatPendingMessageCanNotBeDeleted_WhenFlagIsDisabled() {
-        DeveloperFlag.offlinePendingMessages.enable(false)
-        let message = makePendingMessage()
-        XCTAssertFalse(message.isDeletableWhilePending)
-        XCTAssertFalse(message.canBeDeleted)
     }
 
     func testThatPendingMessageCanNotBeDeleted_AfterSendAttemptStarted() {

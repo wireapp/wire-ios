@@ -125,10 +125,7 @@ final class MessageToolboxDataSource {
         // 3) Timestamp
         else {
             let (timestamp, status, countdown) = makeDetailsString()
-            let accessibleTimestamp = timestamp.isEmpty ? nil : message.serverTimestamp.map {
-                let dateTime = Message.spellOutDateTimeFormatter.string(from: $0)
-                return L10n.Localizable.MessageDetails.subtitleSendDate(dateTime)
-            }
+            let accessibleTimestamp = timestamp.isEmpty ? nil : makeAccessibleTimestamp()
             content = .details(
                 timestamp: timestamp,
                 accessibleTimestamp: accessibleTimestamp,
@@ -156,8 +153,27 @@ final class MessageToolboxDataSource {
         let countdownStatus = makeEphemeralCountdown()
         let deliveryState = message.shouldShowDeliveryState ? selfMessageState(for: message) : nil
         let isTimestampVisible = message.isSent && message.deliveryState != .failedToSend
-        let timestampString = isTimestampVisible ? message.formattedReceivedTime() ?? "" : ""
+        let timestampString = isTimestampVisible ? makeTimestampString() : ""
         return (timestampString, deliveryState, countdownStatus)
+    }
+
+    /// The time the message was sent, plus when it was written if that was noticeably earlier.
+    private func makeTimestampString() -> String {
+        guard let sentTime = message.formattedReceivedTime() else { return "" }
+        guard let writtenTime = message.formattedWrittenEarlierDate() else { return sentTime }
+
+        return L10n.Localizable.Content.Message.timestampWrittenEarlier(sentTime, writtenTime)
+    }
+
+    private func makeAccessibleTimestamp() -> String? {
+        guard let serverTimestamp = message.serverTimestamp else { return nil }
+
+        let sentDateTime = Message.spellOutDateTimeFormatter.string(from: serverTimestamp)
+        let sentString = L10n.Localizable.MessageDetails.subtitleSendDate(sentDateTime)
+        guard let writtenDate = message.writtenEarlierDate else { return sentString }
+
+        let writtenDateTime = Message.spellOutDateTimeFormatter.string(from: writtenDate)
+        return sentString + "\n" + L10n.Localizable.MessageDetails.subtitleWrittenDate(writtenDateTime)
     }
 
     private func makeEphemeralCountdown() -> String {

@@ -1976,6 +1976,10 @@ internal enum L10n {
         internal static let save = L10n.tr("Localizable", "content.message.save", fallback: "Save")
         /// Sign
         internal static let sign = L10n.tr("Localizable", "content.message.sign", fallback: "Sign")
+        /// %1$@ (written: %2$@)
+        internal static func timestampWrittenEarlier(_ p1: Any, _ p2: Any) -> String {
+          return L10n.tr("Localizable", "content.message.timestamp_written_earlier", String(describing: p1), String(describing: p2), fallback: "%1$@ (written: %2$@)")
+        }
         /// Unlike
         internal static let unlike = L10n.tr("Localizable", "content.message.unlike", fallback: "Unlike")
         internal enum AudioMessage {
@@ -4718,6 +4722,10 @@ internal enum L10n {
       /// Sent: %@
       internal static func subtitleSendDate(_ p1: Any) -> String {
         return L10n.tr("Localizable", "message_details.subtitle_send_date", String(describing: p1), fallback: "Sent: %@")
+      }
+      /// Written: %@
+      internal static func subtitleWrittenDate(_ p1: Any) -> String {
+        return L10n.tr("Localizable", "message_details.subtitle_written_date", String(describing: p1), fallback: "Written: %@")
       }
       /// Username
       internal static let userHandleSubtitleLabel = L10n.tr("Localizable", "message_details.user_handle_subtitle_label", fallback: "Username")

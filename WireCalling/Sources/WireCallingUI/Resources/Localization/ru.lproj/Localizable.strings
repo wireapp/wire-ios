@@ -77,7 +77,7 @@
 "wireMeetings.link.confirmation.instantTitle" = "Пригласить гостей по ссылке";
 "wireMeetings.link.confirmation.close" = "Закрыть";
 "wireMeetings.link.copied" = "Ссылка скопирована в буфер обмена";
-"wireMeetings.link.generate" = "Создать новую ссылку";
+"wireMeetings.link.generate" = "Create new link";
 "wireMeetings.link.consequence" = "Все предыдущие ссылки на эту встречу будут аннулированы и будет создана новая ссылка.";
 "wireMeetings.link.creating" = "Создание...";
 "wireMeetings.link.created" = "Создана новая ссылка. Прежние ссылки больше не работают.";

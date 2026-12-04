@@ -19,12 +19,12 @@
 import WireLogging
 
 /// Fails asset uploads that waited for the network longer than `ZMOTRMessage.maxPendingDuration`, so the user
-/// can retry them. Uploads otherwise wait for the network indefinitely. Only applies with the offline pending
-/// messages flag enabled, and not to self-deleting messages, like for text messages.
+/// can retry them. Uploads otherwise wait for the network indefinitely. Doesn't apply to self-deleting messages,
+/// like for text messages.
 ///
 /// The exception are uploads interrupted in an earlier runtime, which are resumed at launch since all change
-/// trackers take part in the initial fetch (WPB-29555). The ones that passed their deadline are failed at launch
-/// also without the flag and for self-deleting messages, so that nothing the user gave up on long ago is sent
+/// trackers take part in the initial fetch (WPB-29555). The ones that passed their deadline are failed at launch,
+/// also for self-deleting messages, so that nothing the user gave up on long ago is sent
 /// without user action (WPB-30213). Release 4.33 got a separate fix for this in `AssetV3UploadRequestStrategy`
 /// ("fix: expire stale asset uploads instead of resuming them at startup - WPB-30213"), which wasn't cherry-picked
 /// to develop in favor of this one.
@@ -72,7 +72,6 @@ final class PendingUploadDeadlineTimer: NSObject, ZMContextChangeTracker, @unche
         cancelledUploads.remove(message.objectID) != nil
     }
 
-    /// Not limited to the offline pending messages flag, see `failUploadsThatPassedPendingDeadline(_:)`.
     func fetchRequestForTrackedObjects() -> NSFetchRequest<NSFetchRequestResult>? {
         ZMAssetClientMessage.sortedFetchRequest(with: isUploadingPredicate)
     }
@@ -84,7 +83,7 @@ final class PendingUploadDeadlineTimer: NSObject, ZMContextChangeTracker, @unche
     }
 
     /// Fails the uploads interrupted in an earlier runtime that passed their deadline, instead of resuming them.
-    /// Also applies without the offline pending messages flag and to self-deleting messages - WPB-30213.
+    /// Also applies to self-deleting messages - WPB-30213.
     private func failUploadsThatPassedPendingDeadline(_ objects: Set<NSManagedObject>) {
         for case let message as ZMAssetClientMessage in objects
             where !message.isZombieObject
@@ -102,8 +101,6 @@ final class PendingUploadDeadlineTimer: NSObject, ZMContextChangeTracker, @unche
     /// - Parameter requestsCanRespond: Whether the upload requests of the messages were started by this process,
     ///   so their responses can still arrive after failing the messages.
     private func update(_ objects: Set<NSManagedObject>, requestsCanRespond: Bool) {
-        guard DeveloperFlag.offlinePendingMessages.isOn else { return }
-
         for case let message as ZMAssetClientMessage in objects {
             let objectID = message.objectID
             guard hasUploadDeadline(message), let deadline = message.pendingDeadline else {

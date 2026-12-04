@@ -39,4 +39,15 @@ extension ZMMessage: SwiftConversationMessage {
         return Array(recipients)
     }
 
+    public var clientCreatedAt: Date? {
+        switch self {
+        case let message as ZMClientMessage:
+            message.underlyingMessage?.clientCreatedAt
+        case let message as ZMAssetClientMessage:
+            message.underlyingMessage?.clientCreatedAt
+        default:
+            nil
+        }
+    }
+
 }
