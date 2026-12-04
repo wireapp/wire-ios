@@ -725,7 +725,7 @@
 "content.message.save" = "Сохранить";
 "content.message.resend" = "Отправить повторно";
 "content.message.edited" = "Изменено";
-"content.message.timestamp_written_earlier" = "%1$@ · written %2$@";
+"content.message.timestamp_written_earlier" = "%1$@ (written: %2$@)";
 
 "content.message.delete_ellipsis" = "Удаление…";
 

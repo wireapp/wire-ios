@@ -725,7 +725,7 @@
 "content.message.save" = "Salva";
 "content.message.resend" = "Inviare di nuovo";
 "content.message.edited" = "Modificato";
-"content.message.timestamp_written_earlier" = "%1$@ · written %2$@";
+"content.message.timestamp_written_earlier" = "%1$@ (written: %2$@)";
 
 "content.message.delete_ellipsis" = "Elimina…";
 

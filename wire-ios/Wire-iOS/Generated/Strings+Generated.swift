@@ -1976,9 +1976,9 @@ internal enum L10n {
         internal static let save = L10n.tr("Localizable", "content.message.save", fallback: "Save")
         /// Sign
         internal static let sign = L10n.tr("Localizable", "content.message.sign", fallback: "Sign")
-        /// %1$@ · written %2$@
+        /// %1$@ (written: %2$@)
         internal static func timestampWrittenEarlier(_ p1: Any, _ p2: Any) -> String {
-          return L10n.tr("Localizable", "content.message.timestamp_written_earlier", String(describing: p1), String(describing: p2), fallback: "%1$@ · written %2$@")
+          return L10n.tr("Localizable", "content.message.timestamp_written_earlier", String(describing: p1), String(describing: p2), fallback: "%1$@ (written: %2$@)")
         }
         /// Unlike
         internal static let unlike = L10n.tr("Localizable", "content.message.unlike", fallback: "Unlike")

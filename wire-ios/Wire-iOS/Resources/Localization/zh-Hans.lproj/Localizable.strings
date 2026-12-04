@@ -725,7 +725,7 @@
 "content.message.save" = "保存";
 "content.message.resend" = "重新发送";
 "content.message.edited" = "已编辑";
-"content.message.timestamp_written_earlier" = "%1$@ · written %2$@";
+"content.message.timestamp_written_earlier" = "%1$@ (written: %2$@)";
 
 "content.message.delete_ellipsis" = "删除...";
 
