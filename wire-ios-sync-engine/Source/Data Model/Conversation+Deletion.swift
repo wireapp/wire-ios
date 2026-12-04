@@ -105,7 +105,7 @@ extension ZMConversation {
                 }
             } else {
                 let error = ConversationDeletionError(response: response) ?? .unknown
-                Logging.network.debug("Error deleting converation: \(error)")
+                WireLogger.network.debug("Failed to delete conversation.", attributes: .safePublic)
                 DispatchQueue.main.async {
                     completion(.failure(error))
                 }

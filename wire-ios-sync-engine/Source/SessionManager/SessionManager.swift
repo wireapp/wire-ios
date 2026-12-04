@@ -714,7 +714,7 @@ public final class SessionManager: NSObject, SessionManagerType {
             try proxyCredentials.persist()
             unauthenticatedSessionFactory.updateProxy(username: username, password: password)
         } catch {
-            Logging.network.error("proxy credentials could not be saved - \(error.localizedDescription)")
+            WireLogger.network.error("Proxy credentials could not be saved.", attributes: .safePublic)
         }
     }
 

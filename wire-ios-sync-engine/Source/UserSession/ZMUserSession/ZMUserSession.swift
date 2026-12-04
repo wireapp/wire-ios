@@ -944,7 +944,7 @@ public final class ZMUserSession: NSObject {
 
     func startRequestLoopTracker() {
         transportSession.requestLoopDetectionCallback = { path in
-            Logging.network.warn("Request loop happening at path: \(path)")
+            WireLogger.network.warn("Request loop detected.", attributes: .safePublic)
 
             DispatchQueue.main.async {
                 NotificationCenter.default.post(
