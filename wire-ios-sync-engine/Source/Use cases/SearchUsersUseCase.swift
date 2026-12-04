@@ -67,6 +67,9 @@ public final class SearchUsersUseCase: SearchUsersUseCaseProtocol {
             await searchDirectory.updateIncompleteMetadataIfNeeded()
         }
 
+        // A newer search may have replaced this one while the refresh was running.
+        guard !Task.isCancelled else { return SearchResult() }
+
         let (selfDomain, team) = await context.perform { [context] in
             let selfUser = ZMUser.selfUser(in: context)
             return (selfUser.domain, selfUser.membership?.team)
