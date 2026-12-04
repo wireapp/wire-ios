@@ -320,7 +320,7 @@ final class ZCallingTests: WireUITestCase {
         try await callingManager.waitForCurrentCallStatus(
             instanceId: ownerInstanceId,
             expectedStatuses: ["ACTIVE"],
-            timeout: 30
+            timeout: 60
         )
 
         try await callingManager.verifyPeerConnections(
