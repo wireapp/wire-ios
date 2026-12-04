@@ -197,7 +197,7 @@ private struct MoveToFolderItemView: View {
 
                 Image(WireDriveFileType.folder.imageResource)
                     .resizable()
-                    .aspectRatio(contentMode: .fit)
+                    .scaledToFit()
                     .frame(width: 56, height: imageHeight)
                     .padding(.horizontal, 4)
 
