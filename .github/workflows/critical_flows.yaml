@@ -34,6 +34,12 @@ on:
         required: false
         type: string
 
+      run_regression:
+        description: "Create a Regression RC run from Testiny plan 113 and run all UI tests"
+        required: false
+        default: false
+        type: boolean
+
       run_uitests:
         description: "Run Critical UITests only"
         required: false
@@ -111,6 +117,7 @@ jobs:
       uitest_parallel_workers: ${{ inputs.uitest_parallel_workers }}
       rerun_failed_from_previous: ${{ inputs.rerun_failed_from_previous }}
       testiny_run_name: ${{ inputs.testiny_run_name }}
+      testiny_testplan_id: ${{ inputs.run_regression && '113' || '' }}
       notify: always
       timeout_minutes: 180
     secrets:

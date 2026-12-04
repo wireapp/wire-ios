@@ -55,6 +55,10 @@ on:
         type: string
         required: false
         default: ''
+      testiny_testplan_id:
+        type: string
+        required: false
+        default: ''
       notify:
         type: string
         required: true
@@ -223,6 +227,37 @@ jobs:
         if: ${{ inputs.run_critical_flows }}
         uses: 1password/install-cli-action@1a3160d5e9de1ae0803eaa08a88746f5ae3daa50 # v4.1.0
 
+      - name: Create Testiny regression run
+        id: testiny-regression-run
+        if: ${{ inputs.testiny_testplan_id != '' }}
+        shell: bash
+        env:
+          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+          TESTINY_TESTPLAN_ID: ${{ inputs.testiny_testplan_id }}
+          RELEASE_BRANCH: ${{ inputs.branch || github.ref_name }}
+        run: |
+          set -euo pipefail
+
+          if [[ "$RELEASE_BRANCH" != release/cycle-* ]]; then
+            echo "::error::Run this workflow from a release/cycle-<version> branch"
+            exit 1
+          fi
+
+          VERSION="${RELEASE_BRANCH#release/cycle-}"
+          RUN_DATE="$(TZ=Europe/Berlin date '+%d/%m/%Y %H:%M')"
+          RUN_NAME="Regression RC ${VERSION} ${RUN_DATE}"
+          TESTINY_API_KEY="$(op read 'op://Test Automation/TESTINY_API_KEY_IOS/password')"
+          echo "::add-mask::$TESTINY_API_KEY"
+          export TESTINY_API_KEY
+
+          RUN_ID="$(python3 ./scripts/send_xcresult_to_testiny.py \
+            --create-run-only \
+            --test-plan-id "$TESTINY_TESTPLAN_ID" \
+            --run-name "$RUN_NAME")"
+          echo "run_id=$RUN_ID" >> "$GITHUB_OUTPUT"
+          echo "run_name=$RUN_NAME" >> "$GITHUB_OUTPUT"
+          echo "Created Testiny run: $RUN_NAME (ID $RUN_ID)"
+
       - name: Generate env file
         if: ${{ inputs.run_critical_flows }}
         shell: bash
@@ -283,10 +318,13 @@ jobs:
           UI_TEST_TAGS: ${{ inputs.ui_test_tags }}
           UI_TEST_CASES: ${{ inputs.ui_test_cases }}
           UI_TEST_SKIP_CASES: ${{ inputs.ui_test_skip_cases }}
+          TESTINY_TESTPLAN_ID: ${{ inputs.testiny_testplan_id }}
           PREVIOUS_FAILED_UI_TEST_CASES: ${{ steps.previous-failed-ui-tests.outputs.ui_test_cases }}
           UITEST_PARALLEL_WORKERS: ${{ inputs.uitest_parallel_workers }}
         run: |
-          if [ -n "$UI_TEST_CASES" ]; then
+          if [ -n "$TESTINY_TESTPLAN_ID" ]; then
+            bundle exec fastlane run_uitests parallel_workers:"$UITEST_PARALLEL_WORKERS"
+          elif [ -n "$UI_TEST_CASES" ]; then
             bundle exec fastlane run_uitests testiny_cases:"$UI_TEST_CASES" skip_testing:"$UI_TEST_SKIP_CASES" parallel_workers:"$UITEST_PARALLEL_WORKERS"
           elif [ -n "$PREVIOUS_FAILED_UI_TEST_CASES" ]; then
             bundle exec fastlane run_uitests testiny_cases:"$PREVIOUS_FAILED_UI_TEST_CASES" skip_testing:"$UI_TEST_SKIP_CASES" parallel_workers:"$UITEST_PARALLEL_WORKERS"
@@ -303,10 +341,11 @@ jobs:
           print_logs_on_failure: ${{ job.status != 'success' }}
 
       - name: Upload XCResult results to Testiny
-        if: ${{ always() && inputs.run_critical_flows && inputs.testiny_run_name }}
+        if: ${{ always() && inputs.run_critical_flows && (inputs.testiny_run_name != '' || inputs.testiny_testplan_id != '') }}
         shell: bash
         env:
-          TESTINY_RUN_NAME: ${{ inputs.testiny_run_name }}
+          TESTINY_RUN_NAME: ${{ steps.testiny-regression-run.outputs.run_name || inputs.testiny_run_name }}
+          TESTINY_RUN_ID: ${{ steps.testiny-regression-run.outputs.run_id }}
           XCRESULT_DIRECTORY: ${{ steps.critical_flows.outputs.xcresult_directory }}
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
         run: |
@@ -330,10 +369,17 @@ jobs:
             exit 1
           fi
 
-          python3 ./scripts/send_xcresult_to_testiny.py \
-            --xcresult "${XCRESULTS[@]}" \
-            --run-name "$TESTINY_RUN_NAME" \
-            --require-existing-run
+          if [[ -n "$TESTINY_RUN_ID" ]]; then
+            python3 ./scripts/send_xcresult_to_testiny.py \
+              --xcresult "${XCRESULTS[@]}" \
+              --run-id "$TESTINY_RUN_ID" \
+              --run-name "$TESTINY_RUN_NAME"
+          else
+            python3 ./scripts/send_xcresult_to_testiny.py \
+              --xcresult "${XCRESULTS[@]}" \
+              --run-name "$TESTINY_RUN_NAME" \
+              --require-existing-run
+          fi
 
       - name: "Test all selected frameworks"
         if: ${{ inputs.test_dependencies || inputs.all }}
