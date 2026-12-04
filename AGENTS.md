@@ -92,6 +92,20 @@ Key rules enforced:
 - **SwiftFormat**: max line width 120 chars, 4-space indent, imports sorted (`testable-last`)
 - Every Swift file must begin with the GPL v3 license header (year 2026)
 
+## Third-Party Dependencies
+
+Pin every third-party dependency to an exact, immutable version:
+
+- **GitHub Actions**: pin by full commit SHA with the version as a comment, e.g.
+  `uses: actions/checkout@<40-char-sha> # v7.0.1`. Never use tags or branches like `@v7` or `@main`.
+- **Container images**: pin by digest with the version as a comment, e.g.
+  `image: ghcr.io/realm/swiftlint@sha256:<digest> # 0.65.1`.
+- **SPM binary targets**: use a versioned release URL with its `checksum`.
+- **Swift packages and Ruby gems**: commit the lockfiles (`Package.resolved`, `Gemfile.lock`).
+- **Downloaded binaries** (e.g. `curl` in workflows or scripts): use a versioned URL and verify a SHA-256 checksum before use.
+
+When updating, resolve the new tag to its commit SHA or digest and verify it, rather than copying it from elsewhere.
+
 ## Architecture
 
 The app is layered. Data flows upward:
