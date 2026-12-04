@@ -295,7 +295,7 @@ final class ArticleViewTests: XCTestCase {
     func testPreviewImageHasEnglishAndGermanDescriptions() throws {
         for (language, expected) in [
             ("Base", "Preview image for link to Example"),
-            ("de", "Vorschau-Bild zum Link-Ziel Example")
+            ("de", "Vorschaubild für den Link zu Example")
         ] {
             let path = try XCTUnwrap(Bundle.main.path(forResource: language, ofType: "lproj"))
             let bundle = try XCTUnwrap(Bundle(path: path))
