@@ -6,7 +6,7 @@ on:
         type: string
       mac_runner:
         type: string
-        default: cirrus
+        default: in-house
       is_cloud_build:
         type: boolean
         default: true
@@ -118,9 +118,8 @@ jobs:
       build_number: ${{ steps.build-info.outputs.build_number }}
     runs-on: >-
       ${{
-        inputs.mac_runner == 'in-house' && fromJSON('["self-hosted", "in-house", "delivery"]') ||
         inputs.mac_runner == 'github' && 'macos-26' ||
-        'ghcr.io/cirruslabs/macos-runner:tahoe'
+        fromJSON('["self-hosted", "in-house", "delivery"]')
       }}
     env:
       S3_BUCKET: "z-lohika"
@@ -163,7 +162,7 @@ jobs:
       - name: Cache Swift Packages
         uses: ./.github/actions/cache-swift-packages
         with:
-          cache_enabled: ${{ inputs.mac_runner != 'in-house' }}
+          cache_enabled: ${{ inputs.mac_runner == 'github' }}
 
       - name: Setup Ruby
         uses: ruby/setup-ruby@afeafc3d1ab54a631816aba4c914a0081c12ff2f # v1.310.0
@@ -171,7 +170,7 @@ jobs:
           bundler-cache: true
           
       - name: Install ImageMagick
-        if: ${{ inputs.mac_runner != 'in-house' }}
+        if: ${{ inputs.mac_runner == 'github' }}
         uses: gerlero/brew-install@5e2f576b2a0ede9d50a5b08c0099c70fdda0b0b9 # v1.1.2
         with:
           packages: imagemagick ghostscript freetype

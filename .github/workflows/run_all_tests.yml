@@ -13,7 +13,6 @@ on:
         type: choice
         options:
           - in-house
-          - cirrus
           - github
         default: in-house
       run_critical_flows:
