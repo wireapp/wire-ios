@@ -315,7 +315,7 @@ DEPENDENCIES
   rexml (>= 3.3.2)
 
 RUBY VERSION
-   ruby 3.4.13p195
+  ruby 3.4.13p195
 
 BUNDLED WITH
-   4.1.1
+  4.1.1
