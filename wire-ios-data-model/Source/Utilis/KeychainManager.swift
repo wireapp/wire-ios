@@ -178,9 +178,9 @@ public enum KeychainManager {
 
     private static var isRunningOnSimulator: Bool {
         #if targetEnvironment(simulator)
-            return true
+            true
         #else
-            return false
+            false
         #endif
     }
 

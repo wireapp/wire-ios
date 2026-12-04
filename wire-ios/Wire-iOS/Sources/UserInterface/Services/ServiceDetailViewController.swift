@@ -292,7 +292,7 @@ final class ServiceDetailViewController: UIViewController {
                     try ZMUser.existingObject(for: objectID, in: syncContext)
                 }
                 let conversation_ = try await syncContext.perform { [objectID = conversation.objectID] in
-                    return try ZMConversation.existingObject(for: objectID, in: syncContext)
+                    try ZMConversation.existingObject(for: objectID, in: syncContext)
                 }
 
                 try await conversationParticipantsService.addParticipants([user], to: conversation_)

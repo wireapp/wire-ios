@@ -66,7 +66,7 @@ final class PullSelfUserClientsSyncTests: XCTestCase {
         // Mock
 
         let selfUserClient = await context.perform { [self] in
-            return modelHelper.createSelfClient(
+            modelHelper.createSelfClient(
                 id: Scaffolding.otherUserClientID,
                 in: context
             )

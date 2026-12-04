@@ -111,10 +111,10 @@ class EARServiceTestsBase: XCTestCase {
         keyRepository.fetchPublicKeyDescription_MockMethod = { description in
             switch description.label {
             case "public":
-                return primaryKeys.publicKey
+                primaryKeys.publicKey
 
             case "secondary-public":
-                return secondaryKeys.publicKey
+                secondaryKeys.publicKey
 
             default:
                 throw EARKeyRepositoryFailure.keyNotFound
@@ -124,10 +124,10 @@ class EARServiceTestsBase: XCTestCase {
         keyRepository.fetchPrivateKeyDescription_MockMethod = { description in
             switch description.label {
             case "private":
-                return primaryKeys.privateKey
+                primaryKeys.privateKey
 
             case "secondary-private":
-                return secondaryKeys.privateKey
+                secondaryKeys.privateKey
 
             default:
                 throw EARKeyRepositoryFailure.keyNotFound

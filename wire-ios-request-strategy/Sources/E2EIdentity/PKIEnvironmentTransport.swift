@@ -137,7 +137,7 @@ public final class PKIEnvironmentTransport: WireCoreCrypto.PkiEnvironmentHooks {
 private extension WireCoreCryptoUniffi.HttpMethod {
 
     func toString() -> String {
-        return switch self {
+        switch self {
         case .get:
             "GET"
         case .post:

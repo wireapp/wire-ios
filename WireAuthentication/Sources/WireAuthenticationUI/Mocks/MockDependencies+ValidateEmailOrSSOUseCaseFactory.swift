@@ -32,9 +32,9 @@ struct MockValidateEmailOrSSOCodeUseCase: ValidateEmailOrSSOCodeUseCaseProtocol 
 
     func invoke(input: String) throws -> ValidatedEmailOrSSOCode {
         if input.contains("@") {
-            return .email(email: input, domain: input.components(separatedBy: "@").last!)
+            .email(email: input, domain: input.components(separatedBy: "@").last!)
         } else if input.hasSuffix("wire") {
-            return .ssoCode(UUID())
+            .ssoCode(UUID())
         } else {
             throw ValidatedEmailOrSSOCodeFailure.invalidInput
         }

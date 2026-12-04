@@ -146,7 +146,7 @@ class MessageAPIV0: MessageAPI {
 
 func mapResponse<T: Decodable>(_ response: ZMTransportResponse) throws -> T {
     if response.result == .success {
-        return try mapSuccessResponse(response)
+        try mapSuccessResponse(response)
     } else {
         throw mapFailureResponse(response)
     }

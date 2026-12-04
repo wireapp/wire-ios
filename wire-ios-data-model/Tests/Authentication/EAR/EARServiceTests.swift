@@ -395,10 +395,10 @@ final class EARServiceTests: EARServiceTestsBase, @MainActor EARServiceDelegate 
         keyRepository.fetchPublicKeyDescription_MockMethod = { description in
             switch (description.label, primary, secondary) {
             case let ("public", primary?, _):
-                return primary
+                primary
 
             case let ("secondary-public", _, secondary?):
-                return secondary
+                secondary
 
             default:
                 throw EARKeyRepositoryFailure.keyNotFound
@@ -500,10 +500,10 @@ final class EARServiceTests: EARServiceTestsBase, @MainActor EARServiceDelegate 
         keyRepository.fetchPrivateKeyDescription_MockMethod = { description in
             switch (description.label, primary, secondary) {
             case let ("private", primary?, _):
-                return primary
+                primary
 
             case let ("secondary-private", _, secondary?):
-                return secondary
+                secondary
 
             default:
                 throw EARKeyRepositoryFailure.keyNotFound

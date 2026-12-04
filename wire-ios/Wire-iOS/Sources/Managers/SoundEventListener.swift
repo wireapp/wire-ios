@@ -183,7 +183,7 @@ extension SoundEventListener: WireCallCenterCallStateObserver {
                   conversation.mutedMessageTypesIncludingAvailability == .none else { return }
 
             let otherNonIdleCalls = callCenter.nonIdleCalls.filter { (key: AVSIdentifier, _) -> Bool in
-                return key != conversationId
+                key != conversationId
             }
 
             if !otherNonIdleCalls.isEmpty {

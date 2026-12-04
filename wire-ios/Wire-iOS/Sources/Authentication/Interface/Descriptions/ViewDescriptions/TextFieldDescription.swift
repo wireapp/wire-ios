@@ -40,7 +40,7 @@ final class TextFieldDescription: NSObject, ValueSubmission {
         super.init()
 
         self.canSubmit = { [weak self] in
-            return (self?.acceptsInput == true) && (self?.validationError == nil)
+            (self?.acceptsInput == true) && (self?.validationError == nil)
         }
     }
 }
@@ -65,9 +65,9 @@ extension TextFieldDescription: ViewDescriptor {
 
         textField.enableConfirmButton = { [weak self] in
             if self?.useDeferredValidation == true {
-                return !textField.input.isEmpty
+                !textField.input.isEmpty
             } else {
-                return self?.canSubmit?() == true
+                self?.canSubmit?() == true
             }
         }
 

@@ -315,7 +315,7 @@ extension SettingsCellDescriptorFactory {
     func mapsOpeningGroup(for property: SettingsProperty) -> any SettingsCellDescriptorType {
         let cells = MapsOpeningOption.availableOptions.map { option -> SettingsPropertySelectValueCellDescriptor in
 
-            return SettingsPropertySelectValueCellDescriptor(
+            SettingsPropertySelectValueCellDescriptor(
                 settingsProperty: property,
                 value: SettingsPropertyValue(option.rawValue),
                 title: option.displayString,
@@ -350,7 +350,7 @@ extension SettingsCellDescriptorFactory {
     func browserOpeningGroup(for property: SettingsProperty) -> any SettingsCellDescriptorType {
         let cells = BrowserOpeningOption.availableOptions.map { option -> SettingsPropertySelectValueCellDescriptor in
 
-            return SettingsPropertySelectValueCellDescriptor(
+            SettingsPropertySelectValueCellDescriptor(
                 settingsProperty: property,
                 value: SettingsPropertyValue(option.rawValue),
                 title: option.displayString,

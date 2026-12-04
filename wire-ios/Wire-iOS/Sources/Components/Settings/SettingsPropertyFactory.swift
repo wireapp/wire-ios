@@ -121,7 +121,7 @@ final class SettingsPropertyFactory {
         // Profile
         case .profileName:
             let getAction: GetAction = { [unowned self] _ in
-                return SettingsPropertyValue.string(value: selfUser?.name ?? "")
+                SettingsPropertyValue.string(value: selfUser?.name ?? "")
             }
 
             let setAction: SetAction = { [unowned self] _, value, _  in
@@ -216,9 +216,9 @@ final class SettingsPropertyFactory {
         case .soundAlerts:
             let getAction: GetAction = { [unowned self] _ in
                 if let mediaManager {
-                    return SettingsPropertyValue(mediaManager.intensityLevel.rawValue)
+                    SettingsPropertyValue(mediaManager.intensityLevel.rawValue)
                 } else {
-                    return SettingsPropertyValue(0)
+                    SettingsPropertyValue(0)
                 }
             }
 
@@ -241,9 +241,9 @@ final class SettingsPropertyFactory {
         case .disableAnalyticsSharing:
             let getAction: GetAction = { [unowned self] _ in
                 if let trackingManager {
-                    return SettingsPropertyValue(!trackingManager.isAnalyticsTrackingEnabled)
+                    SettingsPropertyValue(!trackingManager.isAnalyticsTrackingEnabled)
                 } else {
-                    return SettingsPropertyValue(false)
+                    SettingsPropertyValue(false)
                 }
             }
 
@@ -280,9 +280,9 @@ final class SettingsPropertyFactory {
         case .notificationContentVisible:
             let getAction: GetAction = { [unowned self] _ in
                 if let value = userSession?.isNotificationContentHidden {
-                    return SettingsPropertyValue.number(value: NSNumber(value: value))
+                    SettingsPropertyValue.number(value: NSNumber(value: value))
                 } else {
-                    return .none
+                    .none
                 }
             }
 

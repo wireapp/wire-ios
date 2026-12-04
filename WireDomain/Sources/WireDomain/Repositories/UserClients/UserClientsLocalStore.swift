@@ -90,7 +90,7 @@ public struct UserClientsLocalStore: UserClientsLocalStoreProtocol {
         id: String
     ) async {
         let localClient = await context.perform { [context] in
-            return UserClient.fetchExistingUserClient(
+            UserClient.fetchExistingUserClient(
                 with: id,
                 in: context
             )

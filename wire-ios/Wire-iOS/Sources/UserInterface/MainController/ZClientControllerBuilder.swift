@@ -204,7 +204,7 @@ extension ConversationLocalStore: @retroactive WireDriveConversationsLocalStoreP
         let isDriveFeatureEnabled = await isDriveEnabled
 
         return await context.perform { [self] in
-            return driveEnabledConversations.reduce(into: [WireDriveConversation]()) { result, conversation in
+            driveEnabledConversations.reduce(into: [WireDriveConversation]()) { result, conversation in
                 let isGracePeriod = !isDriveFeatureEnabled && conversation.isWireDriveEnabled &&
                     conversation.isTeamConversation
 

@@ -61,9 +61,9 @@ struct AppVersionMigration_4_12_2Tests {
         coreCryptoMocksEnvelope.coreCryptoContext.conversationExistsConversationId_MockValue = true
         coreCryptoMocksEnvelope.coreCryptoContext.conversationEpochConversationId_MockMethod = { conversationID in
             if conversationID == idA.conversationId {
-                return expectedEpochA
+                expectedEpochA
             } else if conversationID == idB.conversationId {
-                return expectedEpochB
+                expectedEpochB
             } else {
                 throw TestMigrationFailure.notFound
             }

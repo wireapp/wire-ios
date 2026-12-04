@@ -19,9 +19,8 @@
 import Foundation
 import Testing
 import WireDataModel
-@testable import WireNetwork
-
 @testable import WireDomain
+@testable import WireNetwork
 
 @Suite(.serialized)
 final class AccountStoreTests {

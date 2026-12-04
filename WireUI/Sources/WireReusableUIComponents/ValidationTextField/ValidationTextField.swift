@@ -174,11 +174,11 @@ private final class ValidationTextField_PreviewViewModel: ObservableObject {
         $text
             .map { input -> String? in
                 if input.isEmpty {
-                    return "Field cannot be empty"
+                    "Field cannot be empty"
                 } else if input.count < 3 {
-                    return "Must be at least 3 characters"
+                    "Must be at least 3 characters"
                 } else {
-                    return nil
+                    nil
                 }
             }.assign(to: &$errorMessage)
     }

@@ -51,13 +51,13 @@ extension UIApplication.State: CustomDebugStringConvertible {
     public var debugDescription: String {
         switch self {
         case .active:
-            return "active"
+            "active"
         case .background:
-            return "background"
+            "background"
         case .inactive:
-            return "inactive"
+            "inactive"
         @unknown default:
-            return "<uknown>"
+            "<uknown>"
         }
     }
 }

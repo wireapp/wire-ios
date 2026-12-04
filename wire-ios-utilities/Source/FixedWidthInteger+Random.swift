@@ -53,7 +53,7 @@ public extension FixedWidthInteger {
 
             // extract the UInt
             random = data.withUnsafeBytes { (pointer: UnsafeRawBufferPointer) -> Self in
-                return pointer.bindMemory(to: Self.self).baseAddress!.pointee
+                pointer.bindMemory(to: Self.self).baseAddress!.pointee
             }
 
         } while random.abs < min

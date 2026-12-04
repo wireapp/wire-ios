@@ -289,7 +289,7 @@ public extension ConversationChangeInfo {
     /// Users that caused the conversation to degrade
     @objc var usersThatCausedConversationToDegrade: Set<ZMUser> {
         let untrustedParticipants = conversation.localParticipants.filter { user -> Bool in
-            return !user.isTrusted
+            !user.isTrusted
         }
         return Set(untrustedParticipants)
     }

@@ -448,7 +448,7 @@ final class UserLocalStoreTests: XCTestCase {
     func testUpdateUserAvailability() async throws {
         // Mock
         let selfUser = await context.perform { [self] in
-            return modelHelper.createSelfUser(id: Scaffolding.selfUserID, in: context)
+            modelHelper.createSelfUser(id: Scaffolding.selfUserID, in: context)
         }
 
         // When

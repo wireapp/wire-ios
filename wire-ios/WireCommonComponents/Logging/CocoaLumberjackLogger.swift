@@ -200,9 +200,9 @@ final class CocoaLumberjackLogger: LoggerProtocol {
 
     private var isDebug: Bool {
         #if DEBUG
-            return true
+            true
         #else
-            return false
+            false
         #endif
     }
 }

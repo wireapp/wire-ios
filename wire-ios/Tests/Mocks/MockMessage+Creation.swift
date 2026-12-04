@@ -19,9 +19,8 @@
 import Foundation
 import GenericMessageProtocol
 import WireLinkPreview
-@testable import WireDataModel
-
 @testable import Wire
+@testable import WireDataModel
 
 extension MockMessage {
     func update(

@@ -103,7 +103,7 @@ public extension ZMTransportRequest {
         }
 
         return zip(expectedComponents, pathComponents).first(where: { expected, actual -> Bool in
-            return expected != "*" && expected != actual
+            expected != "*" && expected != actual
         }) == nil
     }
 

@@ -29,9 +29,9 @@ public final class JailbreakDetector: NSObject, JailbreakDetectorProtocol {
 
     public func isJailbroken() -> Bool {
         #if targetEnvironment(simulator)
-            return false
+            false
         #else
-            return hasJailbrokenFiles ||
+            hasJailbrokenFiles ||
                 hasWriteablePaths ||
                 hasSymlinks ||
                 callsFork ||

@@ -23,11 +23,11 @@ extension ProxiedRequestType {
     var basePath: String {
         switch self {
         case .giphy:
-            return "/giphy"
+            "/giphy"
         case .soundcloud:
-            return "/soundcloud"
+            "/soundcloud"
         case .youTube:
-            return "/youtube"
+            "/youtube"
         @unknown default:
             fatal("unknown ProxiedRequestType")
         }

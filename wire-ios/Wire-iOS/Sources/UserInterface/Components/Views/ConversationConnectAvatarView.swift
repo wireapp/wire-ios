@@ -36,7 +36,7 @@ final class RandomGeneratorFromData: RandomGenerator {
     func rand<ContentType>() -> ContentType {
         let currentStep = step
         let result = source.withUnsafeBytes { (pointer: UnsafeRawBufferPointer) -> ContentType in
-            return pointer.baseAddress!.assumingMemoryBound(to: ContentType.self)
+            pointer.baseAddress!.assumingMemoryBound(to: ContentType.self)
                 .advanced(by: currentStep % (source.count - MemoryLayout<ContentType>.size)).pointee
         }
         step += MemoryLayout<ContentType>.size
