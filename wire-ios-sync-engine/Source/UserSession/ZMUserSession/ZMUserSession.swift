@@ -57,8 +57,13 @@ public final class ZMUserSession: NSObject {
     private let currentBuildNumber: String
     public private(set) var isBuildBlacklisted = false
     private var tokens: [Any] = []
-    public private(set) var isTornDown = false
-    private var isTearingDown = false
+    /// True as soon as teardown starts, so callers stop submitting work while shutdown drains.
+    public var isTornDown: Bool {
+        tearDownLock.withLock { hasStartedTearDown }
+    }
+
+    private var hasStartedTearDown = false
+    private var hasCompletedTearDown = false
     private let tearDownLock = NSLock()
     private var tearDownCompletions: [() -> Void] = []
 
@@ -822,7 +827,7 @@ public final class ZMUserSession: NSObject {
         userSessionComponent = nil
         syncStateCancellable?.cancel()
         syncStateCancellable = nil
-        require(isTornDown, "tearDown must be called before the ZMUserSession is deallocated")
+        require(hasCompletedTearDown, "tearDown must complete before the ZMUserSession is deallocated")
     }
 
     public func tearDown() {
@@ -834,18 +839,23 @@ public final class ZMUserSession: NSObject {
     public func tearDown(completion: @escaping () -> Void) {
         var isAlreadyTornDown = false
         let shouldStart = tearDownLock.withLock { () -> Bool in
-            if isTornDown {
+            if hasCompletedTearDown {
                 isAlreadyTornDown = true
                 return false
             }
             tearDownCompletions.append(completion)
-            guard !isTearingDown else { return false }
-            isTearingDown = true
+            guard !hasStartedTearDown else { return false }
+            hasStartedTearDown = true
             return true
         }
         guard shouldStart else {
             if isAlreadyTornDown { completion() }
             return
+        }
+
+        DispatchQueue.global(qos: .background).asyncAfter(deadline: .now() + 5) { [weak self] in
+            guard let self, !tearDownLock.withLock({ self.hasCompletedTearDown }) else { return }
+            WireLogger.sync.warn("Session teardown is still waiting for pending work", attributes: .safePublic)
         }
 
         syncStateCancellable?.cancel()
@@ -919,8 +929,7 @@ public final class ZMUserSession: NSObject {
         WireLogger.authentication.clearClientID()
 
         let completions = tearDownLock.withLock { () -> [() -> Void] in
-            isTornDown = true
-            isTearingDown = false
+            hasCompletedTearDown = true
             let completions = tearDownCompletions
             tearDownCompletions.removeAll()
             return completions

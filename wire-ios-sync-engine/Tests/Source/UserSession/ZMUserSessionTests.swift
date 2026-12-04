@@ -43,10 +43,25 @@ final class ZMUserSessionTests: ZMUserSessionTestsBase {
     func testTearDownCompletesAllCallers() {
         let first = expectation(description: "first teardown completed")
         let second = expectation(description: "second teardown completed")
+        let pendingWork = syncMOC.enterAllGroups()
+        let context = uiMOC
 
-        sut.tearDown { first.fulfill() }
-        sut.tearDown { second.fulfill() }
+        sut.tearDown {
+            context.performAndWait {
+                XCTAssertFalse(context.zm_isUserInterfaceContext)
+            }
+            first.fulfill()
+        }
+        sut.tearDown {
+            context.performAndWait {
+                XCTAssertFalse(context.zm_isUserInterfaceContext)
+            }
+            second.fulfill()
+        }
 
+        XCTAssertTrue(sut.isTornDown)
+        XCTAssertTrue(context.zm_isUserInterfaceContext)
+        syncMOC.leaveAllGroups(pendingWork)
         wait(for: [first, second], timeout: 10)
     }
 

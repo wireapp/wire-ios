@@ -72,7 +72,7 @@ extension ZMUserSession {
     /// Logout the current user
     ///
     /// - parameter deleteCookie: If set to true the cookies associated with the session will be deleted
-    /// - parameter completion: called after the user session has been closed
+    /// - parameter completion: called on the main queue after the user session has been closed
 
     func close(deleteCookie: Bool, completion: @escaping () -> Void) {
         // Clear all notifications associated with the account from the notification center
@@ -82,12 +82,13 @@ extension ZMUserSession {
 
         // The completion must only be called once the session is torn down, as it's typically used to
         // delete the account data, which must not happen while the session is still using it.
-        syncManagedObjectContext.perform {
+        // Start on main because teardown resolves the call center from the UI context.
+        DispatchQueue.main.async {
             self.tearDown {
                 if deleteCookie {
                     self.deleteUserKeychainItems()
                 }
-                completion()
+                DispatchQueue.main.async { completion() }
             }
         }
     }
