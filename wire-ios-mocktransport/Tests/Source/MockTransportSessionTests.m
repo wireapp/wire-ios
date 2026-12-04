@@ -48,7 +48,7 @@
         self.type = [MockEvent typeFromString:payload[@"type"]];
         
         if(self.type == ZMUpdateEventTypeUnknown) {
-            [WireLoggerObjC logError:@"Unknown event type in event." tag:@"network"];
+            [WireLoggerObjC logError:@"Unknown event type in event." tag:WireLoggerObjC.networkTag];
             return nil;
         }
     }
@@ -69,12 +69,12 @@
     BOOL transient = [dictionary optionalNumberForKey:@"transient"].boolValue;
     
     if(payloadArray == nil) {
-        [WireLoggerObjC logError:@"Push event payload is invalid." tag:@"network"];
+        [WireLoggerObjC logError:@"Push event payload is invalid." tag:WireLoggerObjC.networkTag];
         return nil;
     }
     
     if(uuid == nil) {
-        [WireLoggerObjC logError:@"Push event id missing." tag:@"network"];
+        [WireLoggerObjC logError:@"Push event id missing." tag:WireLoggerObjC.networkTag];
         return nil;
     }
     
@@ -84,7 +84,7 @@
 + (NSArray *)eventsArrayWithUUID:(NSUUID *)uuid payloadArray:(NSArray *)payloadArray transient:(BOOL)transient
 {
     if (payloadArray == nil) {
-        [WireLoggerObjC logError:@"Push event payload is invalid." tag:@"network"];
+        [WireLoggerObjC logError:@"Push event payload is invalid." tag:WireLoggerObjC.networkTag];
         return @[];
     }
     

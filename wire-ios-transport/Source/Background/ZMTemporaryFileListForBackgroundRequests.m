@@ -59,7 +59,7 @@ static NSString * const TemporaryDirectoryName = @"com.wire.zmessaging.ZMTempora
     
     BOOL success = [bodyData writeToURL:fileURL options:0 error:&error];
     if(!success) {
-        [WireLoggerObjC logError:@"Failed to write temporary request payload." tag:@"network"];
+        [WireLoggerObjC logError:@"Failed to write temporary request payload." tag:WireLoggerObjC.networkTag];
         return nil;
     }
     
@@ -79,7 +79,7 @@ static NSString * const TemporaryDirectoryName = @"com.wire.zmessaging.ZMTempora
     if (temporaryFile != nil) {
         NSError *error;
         if (! [[NSFileManager defaultManager] removeItemAtURL:temporaryFile error:&error]) {
-            [WireLoggerObjC logError:@"Failed to remove temporary request payload." tag:@"network"];
+            [WireLoggerObjC logError:@"Failed to remove temporary request payload." tag:WireLoggerObjC.networkTag];
         }
         [self.taskToTemporaryFile removeObjectForTaskIdentifier:taskId];
     }

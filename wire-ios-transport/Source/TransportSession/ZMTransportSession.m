@@ -369,7 +369,7 @@ static NSInteger const DefaultMaximumRequests = 6;
                             self.sessionsDirectory.foregroundSession;
     
     if (session.configuration.timeoutIntervalForRequest < expirationDate.timeIntervalSinceNow) {
-        [WireLoggerObjC logWarning:@"May not be able to time out request. timeoutIntervalForRequest is too low." tag:@"network"];
+        [WireLoggerObjC logWarning:@"May not be able to time out request. timeoutIntervalForRequest is too low." tag:WireLoggerObjC.networkTag];
     }
     
     NSURLSessionTask *task = [self suspendedTaskForRequest:request onSession:session];

@@ -24,6 +24,11 @@ import WireLogging
 @objcMembers
 public final class WireLoggerObjC: NSObject {
 
+    public static let messageProcessingTag = WireLogger.messageProcessing.tag
+    public static let networkTag = WireLogger.network.tag
+    public static let keychainTag = WireLogger.keychain.tag
+    public static let proteusTag = WireLogger.proteus.tag
+
     /// Call only with fixed diagnostic text; never pass payloads, identifiers, paths, or raw errors.
     @objc(logError:tag:)
     public static func logError(_ message: String, tag: String) {

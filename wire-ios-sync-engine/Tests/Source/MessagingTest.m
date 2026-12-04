@@ -235,7 +235,7 @@ static ZMReachability *sharedReachabilityMock = nil;
         NSError *error = nil;
         [NSFileManager.defaultManager removeItemAtURL:url error:&error];
         if (error) {
-            [WireLoggerObjC logError:@"Error cleaning up file in shared container." tag:@"network"];
+            [WireLoggerObjC logError:@"Error cleaning up file in shared container." tag:WireLoggerObjC.networkTag];
         }
     }
 }

@@ -142,7 +142,7 @@ NSString * const DeliveredKey = @"delivered";
 
     NSDate *timestamp = [payload dateFor:@"time"];
     if (timestamp == nil) {
-        [WireLoggerObjC logWarning:@"No time in message post response from backend." tag:@"message-processing"];
+        [WireLoggerObjC logWarning:@"No time in message post response from backend." tag:WireLoggerObjC.messageProcessingTag];
     } else if( ! [timestamp isEqualToDate:self.serverTimestamp]) {
         self.expectsReadConfirmation = self.conversation.hasReadReceiptsEnabled;
     }

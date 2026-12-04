@@ -266,7 +266,7 @@
     );
 
     if(status != kCCSuccess) {
-        [WireLoggerObjC logError:@"Error in decryption." tag:@"proteus"];
+        [WireLoggerObjC logError:@"Error in decryption." tag:WireLoggerObjC.proteusTag];
         return nil;
     }
     

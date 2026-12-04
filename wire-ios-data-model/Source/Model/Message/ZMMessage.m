@@ -324,7 +324,7 @@ NSString * const ZMSystemMessageConversationScheduledDeletionDateKey = @"convers
     if (sender != nil && !sender.isZombieObject && self.managedObjectContext == sender.managedObjectContext) {
         self.sender = sender;
     } else {
-        [WireLoggerObjC logError:@"Sender is missing or belongs to a different context." tag:@"message-processing"];
+        [WireLoggerObjC logError:@"Sender is missing or belongs to a different context." tag:WireLoggerObjC.messageProcessingTag];
     }
     
     [self updateQuoteRelationships];
@@ -380,13 +380,13 @@ NSString * const ZMSystemMessageConversationScheduledDeletionDateKey = @"convers
 {
     NSUUID *nonce = [self nonceFromPostPayload:payload];
     if (nonce != nil && ![self.nonce isEqual:nonce]) {
-        [WireLoggerObjC logWarning:@"Message response nonce does not match." tag:@"message-processing"];
+        [WireLoggerObjC logWarning:@"Message response nonce does not match." tag:WireLoggerObjC.messageProcessingTag];
         return;
     }
     
     NSDate *timestamp = [payload dateFor:@"time"];
     if (timestamp == nil) {
-        [WireLoggerObjC logWarning:@"Message response has no timestamp." tag:@"message-processing"];
+        [WireLoggerObjC logWarning:@"Message response has no timestamp." tag:WireLoggerObjC.messageProcessingTag];
     } else {
         self.serverTimestamp = timestamp;
     }

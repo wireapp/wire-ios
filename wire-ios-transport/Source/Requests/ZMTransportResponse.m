@@ -137,11 +137,11 @@
                 case ZMTransportSessionErrorCodeCancelled:
                     return ZMTransportResponseStatusCancelled;
                 default:
-                    [WireLoggerObjC logWarning:@"Unexpected transport session error code." tag:@"network"];
+                    [WireLoggerObjC logWarning:@"Unexpected transport session error code." tag:WireLoggerObjC.networkTag];
                     break;
             }
         } else {
-            [WireLoggerObjC logError:@"Unexpected transport session error domain." tag:@"network"];
+            [WireLoggerObjC logError:@"Unexpected transport session error domain." tag:WireLoggerObjC.networkTag];
             return ZMTransportResponseStatusTryAgainLater;
         }
     }
