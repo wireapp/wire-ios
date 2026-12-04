@@ -132,28 +132,7 @@ class OTREntityTests_Dependency: MessagingTestBase {
         }
     }
 
-    func testThatItDoesNotReturnAPreviousPendingMessageOlderThanThreeMinutesAsDependency() {
-        syncMOC.performGroupedAndWait {
-
-            // GIVEN
-            let timeZero = Date(timeIntervalSince1970: 10_000)
-            let pendingMessage = try! self.groupConversation.appendText(content: "foo") as! ZMClientMessage
-            pendingMessage.serverTimestamp = timeZero
-
-            // WHEN
-            let lastMessage = try! self.groupConversation.appendText(content: "zoo") as! ZMClientMessage
-            lastMessage.serverTimestamp = timeZero.addingTimeInterval(4 * 60)
-
-            // THEN
-            XCTAssertNil(lastMessage.dependentObjectNeedingUpdateBeforeProcessing)
-        }
-    }
-
-    func testThatItReturnsAPreviousPendingMessageOlderThanThreeMinutesAsDependency_OfflinePendingMessages() {
-        DeveloperFlag.storage = .temporary()
-        DeveloperFlag.offlinePendingMessages.enable(true)
-        defer { DeveloperFlag.storage = .standard }
-
+    func testThatItReturnsAPreviousPendingMessageOlderThanThreeMinutesAsDependency() {
         syncMOC.performGroupedAndWait {
 
             // GIVEN
@@ -171,11 +150,7 @@ class OTREntityTests_Dependency: MessagingTestBase {
         }
     }
 
-    func testThatItReturnsAPreviousPendingMessageBeyondTheLastMessagesAsDependency_OfflinePendingMessages() {
-        DeveloperFlag.storage = .temporary()
-        DeveloperFlag.offlinePendingMessages.enable(true)
-        defer { DeveloperFlag.storage = .standard }
-
+    func testThatItReturnsAPreviousPendingMessageBeyondTheLastMessagesAsDependency() {
         syncMOC.performGroupedAndWait {
 
             // GIVEN
@@ -199,11 +174,7 @@ class OTREntityTests_Dependency: MessagingTestBase {
         }
     }
 
-    func testThatItReturnsAPreviousUploadingAssetOlderThanThreeMinutesAsDependency_OfflinePendingMessages() {
-        DeveloperFlag.storage = .temporary()
-        DeveloperFlag.offlinePendingMessages.enable(true)
-        defer { DeveloperFlag.storage = .standard }
-
+    func testThatItReturnsAPreviousUploadingAssetOlderThanThreeMinutesAsDependency() {
         let fileURL = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID()).txt")
         try! Data("file".utf8).write(to: fileURL)
         defer { try? FileManager.default.removeItem(at: fileURL) }
@@ -227,11 +198,7 @@ class OTREntityTests_Dependency: MessagingTestBase {
         }
     }
 
-    func testThatItDoesNotReturnAPreviousUploadingAssetWithMissingCacheDataAsDependency_OfflinePendingMessages() {
-        DeveloperFlag.storage = .temporary()
-        DeveloperFlag.offlinePendingMessages.enable(true)
-        defer { DeveloperFlag.storage = .standard }
-
+    func testThatItDoesNotReturnAPreviousUploadingAssetWithMissingCacheDataAsDependency() {
         let fileURL = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID()).txt")
         try! Data("file".utf8).write(to: fileURL)
         defer { try? FileManager.default.removeItem(at: fileURL) }

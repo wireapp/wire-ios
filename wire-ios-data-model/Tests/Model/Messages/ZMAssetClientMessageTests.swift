@@ -1346,8 +1346,9 @@ extension ZMAssetClientMessageTests {
         checkThatFileMessageCanBeDeleted(true, .failedToSend)
     }
 
-    func testThatAnAssetClientMessageWithFileDataCan_Not_BeDeleted_Pending() {
-        checkThatFileMessageCanBeDeleted(false, .pending)
+    // An uploading asset is deleted without sending a delete, see `ZMAssetClientMessageTests_PendingDeletion`.
+    func testThatAnAssetClientMessageWithFileDataCanBeDeleted_Pending() {
+        checkThatFileMessageCanBeDeleted(true, .pending)
     }
 
     func testThatAnAssetClientMessageWithImageDataCanBeDeleted_Sent() throws {
@@ -1362,8 +1363,9 @@ extension ZMAssetClientMessageTests {
         try checkThatImageAssetMessageCanBeDeleted(true, .failedToSend)
     }
 
-    func testThatAnAssetClientMessageWithImageDataCan_Not_BeDeleted_Pending() throws {
-        try checkThatImageAssetMessageCanBeDeleted(false, .pending)
+    // An uploading asset is deleted without sending a delete, see `ZMAssetClientMessageTests_PendingDeletion`.
+    func testThatAnAssetClientMessageWithImageDataCanBeDeleted_Pending() throws {
+        try checkThatImageAssetMessageCanBeDeleted(true, .pending)
     }
 }
 
@@ -1739,17 +1741,6 @@ extension ZMAssetClientMessageTests {
 
 final class ZMAssetClientMessageTests_PendingDeletion: BaseZMAssetClientMessageTests {
 
-    override func setUp() {
-        super.setUp()
-        DeveloperFlag.storage = .temporary()
-        DeveloperFlag.offlinePendingMessages.enable(true)
-    }
-
-    override func tearDown() {
-        DeveloperFlag.storage = .standard
-        super.tearDown()
-    }
-
     private func makeUploadingAsset() -> ZMAssetClientMessage {
         let conversation = ZMConversation.insertNewObject(in: uiMOC)
         conversation.remoteIdentifier = UUID.create()
@@ -1763,13 +1754,6 @@ final class ZMAssetClientMessageTests_PendingDeletion: BaseZMAssetClientMessageT
         XCTAssertEqual(message.deliveryState, .pending)
         XCTAssertTrue(message.isDeletableWhilePending)
         XCTAssertTrue(message.canBeDeleted)
-    }
-
-    func testThatUploadingAssetCanNotBeDeleted_WhenFlagIsDisabled() {
-        DeveloperFlag.offlinePendingMessages.enable(false)
-        let message = makeUploadingAsset()
-        XCTAssertFalse(message.isDeletableWhilePending)
-        XCTAssertFalse(message.canBeDeleted)
     }
 
     func testThatUploadedAssetCanNotBeDeletedWithoutSendingADelete() {
@@ -1817,23 +1801,6 @@ final class ZMAssetClientMessageTests_PendingDeletion: BaseZMAssetClientMessageT
         XCTAssertGreaterThanOrEqual(message.serverTimestamp!, timeBeforeResend)
         XCTAssertFalse(message.hasPassedPendingDeadline)
         XCTAssertEqual(message.transferState, .uploading)
-    }
-
-    // Uploads that passed their deadline are failed at launch also without the flag - WPB-30213.
-    func testThatResendStartsANewPendingPeriod_WhenFlagIsDisabled() {
-        // GIVEN
-        DeveloperFlag.offlinePendingMessages.enable(false)
-        let message = makeUploadingAsset()
-        message.serverTimestamp = Date(timeIntervalSinceNow: -ZMAssetClientMessage.maxPendingDuration - 1)
-        message.expire(withReason: .timeout)
-        let timeBeforeResend = Date()
-
-        // WHEN
-        message.resend()
-
-        // THEN
-        XCTAssertGreaterThanOrEqual(message.serverTimestamp!, timeBeforeResend)
-        XCTAssertFalse(message.hasPassedPendingDeadline)
     }
 
     // Uploads that passed their deadline are failed at launch also for self-deleting messages - WPB-30213.

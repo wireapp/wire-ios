@@ -137,7 +137,7 @@ extension ZMClientMessage: TextMessageData {
     /// Whether the message is of a kind that waits for the network instead of failing when the device is
     /// offline, regardless of how long it has been waiting.
     public var canStayPendingWhileOffline: Bool {
-        DeveloperFlag.offlinePendingMessages.isOn && !isEphemeral
+        !isEphemeral
     }
 
     /// Whether the message waits for the network instead of failing when the device is offline. It only
