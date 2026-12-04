@@ -725,6 +725,7 @@
 "content.message.save" = "Сохранить";
 "content.message.resend" = "Отправить повторно";
 "content.message.edited" = "Изменено";
+"content.message.timestamp_written_earlier" = "%1$@ · written %2$@";
 
 "content.message.delete_ellipsis" = "Удаление…";
 
@@ -2093,6 +2094,7 @@
 "message_details.tabs.reactions" = "Реакции (%d)";
 "message_details.subtitle_send_date" = "Отправлено: %@";
 "message_details.subtitle_edit_date" = "Изменено: %@";
+"message_details.subtitle_written_date" = "Written: %@";
 "message_details.subtitle_label_voiceOver" = "Сведения о сообщении";
 "message_details.user_handle_subtitle_label" = "Псевдоним";
 "message_details.user_read_timestamp_subtitle_label" = "Прочитано в";
