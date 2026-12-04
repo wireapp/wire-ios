@@ -108,7 +108,7 @@ final class WireDriveTests: WireUITestCase {
         let activeConversationPage = try loginAndOpenConversation(for: user)
             .typeMessageAndAttachSketch(message)
 
-        activeConversationPage.waitToUploadToFinishAndSend()
+        try activeConversationPage.waitToUploadToFinishAndSend()
         return activeConversationPage
     }
 
@@ -125,7 +125,7 @@ final class WireDriveTests: WireUITestCase {
         let conversationPage = try loginAndOpenConversation(for: user)
         for index in 1 ... 2 {
             try conversationPage.typeMessageAndAttachSketch("Offline attachment \(index)")
-            conversationPage.waitToUploadToFinishAndSend()
+            try conversationPage.waitToUploadToFinishAndSend()
         }
 
         let sharedDrivePage = try conversationPage.openSharedDrive()
@@ -295,7 +295,7 @@ final class WireDriveTests: WireUITestCase {
         let activeConversationPage = try loginAndOpenConversation(for: teamOwner)
             .typeMessageAndAttachSketch(message)
 
-        activeConversationPage.waitToUploadToFinishAndSend()
+        try activeConversationPage.waitToUploadToFinishAndSend()
 
         let sharedDrivePage = try activeConversationPage
             .openSharedDrive()
@@ -701,7 +701,7 @@ final class WireDriveTests: WireUITestCase {
             .acceptPopup()
             .openConversationWithGuest(groupName: groupName)
             .typeMessageAndAttachSketch("Attachment with Text")
-        activeConversationPage.waitToUploadToFinishAndSend()
+        try activeConversationPage.waitToUploadToFinishAndSend()
 
         // The app is relaunched with a fresh state (-resetData) to log in as the guest
         app.terminate()

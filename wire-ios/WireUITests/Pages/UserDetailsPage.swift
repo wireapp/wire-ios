@@ -122,8 +122,10 @@ class UserDetailsPage: PageModel {
         return self
     }
 
-    func sendConnectionRequest() -> UserDetailsPage {
-        connectButton.tap()
+    func sendConnectionRequest() throws -> UserDetailsPage {
+        guard connectButton.waitAndTap(requireEnabled: true) else {
+            throw RuntimeError("Connect did not become available on the recipient's profile")
+        }
         return self
     }
 
