@@ -51,12 +51,20 @@ class OnMyiPhonePage: PageModel {
     }
 
     func tapSaveButtonOnMyiPhonePage() throws -> BackupOrRestorePage {
-        saveButton.tap()
+        try save()
         return try BackupOrRestorePage()
     }
 
-    func save() {
-        saveButton.tap()
+    func save() throws {
+        let location = app.cells[Locators.OnMyiPhonePage.onMyiPhoneLocation.rawValue]
+        if !saveButton.exists, location.exists {
+            guard location.waitAndTap() else {
+                throw RuntimeError("On My iPhone could not be opened in the Files picker")
+            }
+        }
+        guard saveButton.waitAndTap() else {
+            throw RuntimeError("Save did not become tappable in the Files picker")
+        }
     }
 
     func selectBackupFileWithPassword(withName name: String) throws -> SetPasswordPage {

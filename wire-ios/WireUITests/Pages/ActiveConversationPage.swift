@@ -593,15 +593,16 @@ class ActiveConversationPage: PageModel {
         return self
     }
 
-    func waitToUploadToFinishAndSend() {
-        XCTAssertTrue(attachmentImagePreview.waitForExistence(timeout: 3))
-
-        XCTAssertTrue(
-            sendButton.waitAndTap(timeout: 10),
-            "Send button did not become hittable for attachment"
-        )
-
-        XCTAssertTrue(attachmentImagePreview.waitForNonExistence(timeout: 10))
+    func waitToUploadToFinishAndSend() throws {
+        guard attachmentImagePreview.waitForExistence(timeout: 10) else {
+            throw RuntimeError("Drive image attachment preview did not appear")
+        }
+        guard sendButton.waitAndTap(timeout: 30, requireEnabled: true) else {
+            throw RuntimeError("Send did not become enabled and tappable for the Drive image attachment")
+        }
+        guard attachmentImagePreview.waitForNonExistence(timeout: 10) else {
+            throw RuntimeError("Drive image attachment preview remained in the composer after Send")
+        }
     }
 
     @discardableResult
@@ -663,7 +664,9 @@ class ActiveConversationPage: PageModel {
     }
 
     func openPhotosAndGrantPermission() throws -> ActiveConversationPage {
-        photoButton.waitAndTap()
+        guard photoButton.waitAndTap() else {
+            throw RuntimeError("Photos button could not be tapped")
+        }
 
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
 
@@ -675,11 +678,17 @@ class ActiveConversationPage: PageModel {
         let allowFullAccessButton = springboard.buttons[
             Locators.ActiveConversationPage.allowFullAccess.rawValue
         ].firstMatch
-        if allowFullAccessButton.waitForExistence(timeout: 2) {
-            allowFullAccessButton.tap()
+        if allowFullAccessButton.exists ||
+            (!cameraRollButton.isHittable && allowFullAccessButton.waitForExistence(timeout: 8)) {
+            guard allowFullAccessButton.waitAndTap() else {
+                throw RuntimeError("Could not grant full Photos access")
+            }
         }
 
         app.activate()
+        guard cameraRollButton.waitForExistence(timeout: 5) else {
+            throw RuntimeError("Camera roll did not appear after opening Photos")
+        }
         return self
     }
 
@@ -734,17 +743,7 @@ class ActiveConversationPage: PageModel {
             "Not able to add media after selecting"
         )
 
-        XCTAssertTrue(
-            attachmentImagePreview.waitForExistence(timeout: 10),
-            "Image attachment preview did not appear"
-        )
-
-        guard sendButton.wait(for: \.isEnabled, toEqual: true, timeout: 30) else {
-            throw RuntimeError("Send stayed disabled while waiting for the Drive image upload")
-        }
-        guard sendButton.waitAndTap(timeout: 10) else {
-            throw RuntimeError("Send was enabled but could not be tapped for the Drive image")
-        }
+        try waitToUploadToFinishAndSend()
         return self
     }
 
@@ -1022,7 +1021,7 @@ class ActiveConversationPage: PageModel {
     func verifyImagePreviewIsVisible(
     ) -> ActiveConversationPage {
         XCTAssertTrue(
-            imagePreview.waitForExistence(timeout: 15),
+            imagePreview.waitForExistence(timeout: 30),
             "Image preview did not appear"
         )
         return self

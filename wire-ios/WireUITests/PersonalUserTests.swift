@@ -136,6 +136,9 @@ final class PersonalUsersTests: WireUITestCase {
         let userA = try await UserHelper.default.createPersonalUser()
         let userB = try await UserHelper.default.createPersonalUser()
         let userC = try await UserHelper.default.createPersonalUser()
+        _ = try await testServicesClient.getInstanceId(
+            email: userB.email, password: userB.password, name: userB.name, verificationCode: nil
+        )
         let domain = BackendTarget.staging.domainInfo
 
         let userDetailsPage = try app.loginUser(email: userA.email, password: userA.password)

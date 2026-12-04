@@ -38,7 +38,7 @@ final class JoinMeetingCallTests: WireUITestCase, MeetingJoinTesting {
         let peerID = try XCTUnwrap(fixture.peerID)
 
         // The invitee starts the call. A second participant joins and keeps it active for the host.
-        async let accepting: Void = armPeer(peerID)
+        async let accepting: Void = armPeer(peerID, for: fixture.meeting)
         let inviteeCall = try join(fixture.meeting, on: fixture.page, start: start)
         try await accepting
         let callID = try await assertPeer(peerID, user: fixture.invitee, meeting: fixture.meeting)
@@ -71,7 +71,7 @@ final class JoinMeetingCallTests: WireUITestCase, MeetingJoinTesting {
             let peerID = try XCTUnwrap(fixture.peerID)
 
             // Join now starts the future meeting before its scheduled time.
-            async let accepting: Void = armPeer(peerID)
+            async let accepting: Void = armPeer(peerID, for: fixture.meeting)
             let call = try join(fixture.meeting, on: fixture.page, start: start, fromMenu: true)
             try await accepting
             let callID = try await assertPeer(peerID, user: fixture.user, meeting: fixture.meeting)
@@ -100,7 +100,7 @@ final class JoinMeetingCallTests: WireUITestCase, MeetingJoinTesting {
         let peerID = try XCTUnwrap(fixture.peerID)
 
         // Join, leave, and rejoin before the host reschedules the meeting.
-        async let accepting: Void = armPeer(peerID)
+        async let accepting: Void = armPeer(peerID, for: fixture.meeting)
         var page = fixture.page
         let firstCall = try join(fixture.meeting, on: page, start: start)
         try await accepting

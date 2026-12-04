@@ -252,10 +252,11 @@ extension MeetingJoinTesting {
         return try MeetingsPage()
     }
 
-    func armPeer(_ id: String) async throws {
+    func armPeer(_ id: String, for meeting: MeetingResponse) async throws {
         _ = try await callingServiceClient.acceptNext(
             instanceId: id, request: CallRequest(
-                conversationId: "", timeout: CallingServiceClient.Constants.callTimeoutMilliseconds
+                conversationId: meeting.conversationID.id.uuidString.lowercased(),
+                timeout: CallingServiceClient.Constants.callTimeoutMilliseconds
             )
         )
     }
