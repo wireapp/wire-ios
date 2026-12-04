@@ -1835,20 +1835,20 @@ class MockWireMeetingsFactoryProtocol: WireMeetingsFactoryProtocol {
 
     // MARK: - makeMeetingsView
 
-    var makeMeetingsViewMeetingRepositoryMemberRepositoryConversationRepositoryCallRepositoryAccentColorState_Invocations: [(meetingRepository: any MeetingRepositoryProtocol, memberRepository: any MeetingMemberRepositoryProtocol, conversationRepository: any MeetingConversationRepositoryProtocol, callRepository: any MeetingCallRepositoryProtocol, accentColorState: WireMeetingsAccentColorState)] = []
-    var makeMeetingsViewMeetingRepositoryMemberRepositoryConversationRepositoryCallRepositoryAccentColorState_MockMethod: ((any MeetingRepositoryProtocol, any MeetingMemberRepositoryProtocol, any MeetingConversationRepositoryProtocol, any MeetingCallRepositoryProtocol, WireMeetingsAccentColorState) -> UIViewController)?
-    var makeMeetingsViewMeetingRepositoryMemberRepositoryConversationRepositoryCallRepositoryAccentColorState_MockValue: UIViewController?
+    var makeMeetingsViewMeetingRepositoryMemberRepositoryConversationRepositoryCallRepositoryPresentationState_Invocations: [(meetingRepository: any MeetingRepositoryProtocol, memberRepository: any MeetingMemberRepositoryProtocol, conversationRepository: any MeetingConversationRepositoryProtocol, callRepository: any MeetingCallRepositoryProtocol, presentationState: WireMeetingsPresentationState)] = []
+    var makeMeetingsViewMeetingRepositoryMemberRepositoryConversationRepositoryCallRepositoryPresentationState_MockMethod: ((any MeetingRepositoryProtocol, any MeetingMemberRepositoryProtocol, any MeetingConversationRepositoryProtocol, any MeetingCallRepositoryProtocol, WireMeetingsPresentationState) -> UIViewController)?
+    var makeMeetingsViewMeetingRepositoryMemberRepositoryConversationRepositoryCallRepositoryPresentationState_MockValue: UIViewController?
 
     @MainActor
-    func makeMeetingsView(meetingRepository: any MeetingRepositoryProtocol, memberRepository: any MeetingMemberRepositoryProtocol, conversationRepository: any MeetingConversationRepositoryProtocol, callRepository: any MeetingCallRepositoryProtocol, accentColorState: WireMeetingsAccentColorState) -> UIViewController {
-        makeMeetingsViewMeetingRepositoryMemberRepositoryConversationRepositoryCallRepositoryAccentColorState_Invocations.append((meetingRepository: meetingRepository, memberRepository: memberRepository, conversationRepository: conversationRepository, callRepository: callRepository, accentColorState: accentColorState))
+    func makeMeetingsView(meetingRepository: any MeetingRepositoryProtocol, memberRepository: any MeetingMemberRepositoryProtocol, conversationRepository: any MeetingConversationRepositoryProtocol, callRepository: any MeetingCallRepositoryProtocol, presentationState: WireMeetingsPresentationState) -> UIViewController {
+        makeMeetingsViewMeetingRepositoryMemberRepositoryConversationRepositoryCallRepositoryPresentationState_Invocations.append((meetingRepository: meetingRepository, memberRepository: memberRepository, conversationRepository: conversationRepository, callRepository: callRepository, presentationState: presentationState))
 
-        if let mock = makeMeetingsViewMeetingRepositoryMemberRepositoryConversationRepositoryCallRepositoryAccentColorState_MockMethod {
-            return mock(meetingRepository, memberRepository, conversationRepository, callRepository, accentColorState)
-        } else if let mock = makeMeetingsViewMeetingRepositoryMemberRepositoryConversationRepositoryCallRepositoryAccentColorState_MockValue {
+        if let mock = makeMeetingsViewMeetingRepositoryMemberRepositoryConversationRepositoryCallRepositoryPresentationState_MockMethod {
+            return mock(meetingRepository, memberRepository, conversationRepository, callRepository, presentationState)
+        } else if let mock = makeMeetingsViewMeetingRepositoryMemberRepositoryConversationRepositoryCallRepositoryPresentationState_MockValue {
             return mock
         } else {
-            fatalError("no mock for `makeMeetingsViewMeetingRepositoryMemberRepositoryConversationRepositoryCallRepositoryAccentColorState`")
+            fatalError("no mock for `makeMeetingsViewMeetingRepositoryMemberRepositoryConversationRepositoryCallRepositoryPresentationState`")
         }
     }
 

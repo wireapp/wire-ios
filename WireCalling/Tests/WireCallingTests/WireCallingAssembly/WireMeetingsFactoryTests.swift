@@ -38,7 +38,7 @@ struct WireMeetingsFactoryTests {
             memberRepository: MeetingMemberRepositoryProtocolMock(),
             conversationRepository: MeetingConversationRepositoryProtocolMock(),
             callRepository: MeetingCallRepositoryProtocolMock(),
-            accentColorState: WireMeetingsAccentColorState(wireAccentColor: .purple)
+            presentationState: WireMeetingsPresentationState(wireAccentColor: .purple)
         )
 
         // Then

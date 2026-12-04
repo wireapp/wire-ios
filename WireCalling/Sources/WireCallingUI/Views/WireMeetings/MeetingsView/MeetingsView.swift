@@ -28,6 +28,7 @@ struct MeetingsView: View {
     private typealias Strings = L10n.Localizable.WireMeetings.List
 
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.canManageMeetings) private var canManageMeetings
     @State private var viewModel: MeetingsViewModel
 
     /// Called when the user chooses "Edit meeting" in a meeting's menu.
@@ -64,11 +65,17 @@ struct MeetingsView: View {
         }
         .alert(
             viewModel.deleteErrorTitle,
-            isPresented: $viewModel.hasDeleteError
+            isPresented: Binding(
+                get: { canManageMeetings && viewModel.hasDeleteError },
+                set: { viewModel.hasDeleteError = $0 }
+            )
         ) {
             if viewModel.canRetryDelete {
                 Button(L10n.Localizable.WireMeetings.retry) {
-                    Task { await viewModel.retryDelete() }
+                    Task {
+                        guard canManageMeetings else { return }
+                        await viewModel.retryDelete()
+                    }
                 }
                 .accessibilityIdentifier("meetingDeleteRetryButton")
             }
@@ -79,6 +86,10 @@ struct MeetingsView: View {
             ) {}
         } message: {
             Text(viewModel.deleteErrorMessage)
+        }
+        .onChange(of: canManageMeetings) {
+            viewModel.meetingToDelete = nil
+            viewModel.hasDeleteError = false
         }
         .task {
             await viewModel.loadInitialData()
@@ -117,7 +128,7 @@ struct MeetingsView: View {
             } else {
                 MeetingsEmptyStateView(
                     title: Strings.EmptyState.Next.title,
-                    subtitle: Strings.EmptyState.Next.subtitle
+                    subtitle: canManageMeetings ? Strings.EmptyState.Next.subtitle : nil
                 )
             }
         } else {
@@ -158,6 +169,7 @@ struct MeetingsView: View {
 
             GroupedSections(
                 groups: viewModel.groupedUpcomingMeetings,
+                currentDate: viewModel.currentDate,
                 formatDay: viewModel.formatDay(_:),
                 formatTime: viewModel.formatTime(for:),
                 isAttending: viewModel.isAttending(_:),
@@ -165,11 +177,15 @@ struct MeetingsView: View {
                 hasEnded: viewModel.hasEnded(_:),
                 isOrganizer: viewModel.isOrganizer(_:),
                 onEdit: {
+                    guard canManageMeetings else { return }
                     viewModel.refreshCurrentDate()
                     guard !viewModel.hasEnded($0) else { return }
                     onEditMeeting($0.meeting)
                 },
-                onDelete: { viewModel.meetingToDelete = $0 },
+                onDelete: {
+                    guard canManageMeetings else { return }
+                    viewModel.meetingToDelete = $0
+                },
                 onJoin: { onJoinMeeting($0) },
                 onMeetingLink: onMeetingLink
             )
@@ -199,6 +215,7 @@ struct MeetingsView: View {
             isPresented: $viewModel.isDeleteConfirmationPresented
         ) {
             Button(Strings.Delete.Alert.Delete.button, role: .destructive) {
+                guard canManageMeetings else { return }
                 viewModel.confirmDelete()
             }
             .disabled(viewModel.isDeleting)
@@ -221,6 +238,7 @@ private func SectionTitle(_ text: String) -> some View {
 
 private struct GroupedSections: View {
     let groups: [(day: Date, meetings: [MeetingOccurrence])]
+    let currentDate: Date
     let formatDay: (Date) -> String
     let formatTime: (MeetingOccurrence) -> String
     let isAttending: (MeetingOccurrence) -> Bool
@@ -247,6 +265,7 @@ private struct GroupedSections: View {
                         isAttending: isAttending(occurrence),
                         isLive: isLive,
                         hasEnded: hasEnded(occurrence),
+                        isToday: Calendar.autoupdatingCurrent.isDate(occurrence.start, inSameDayAs: currentDate),
                         onEdit: { onEdit(occurrence) },
                         onDelete: { onDelete(occurrence.meeting) },
                         onJoin: { onJoin(occurrence) },

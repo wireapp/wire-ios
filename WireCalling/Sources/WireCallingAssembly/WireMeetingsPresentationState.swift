@@ -20,12 +20,14 @@ public import Observation
 public import WireFoundation
 
 @Observable
-public final class WireMeetingsAccentColorState {
+public final class WireMeetingsPresentationState {
 
     public var wireAccentColor: WireAccentColor
+    public var canManageMeetings: Bool
 
-    public init(wireAccentColor: WireAccentColor) {
+    public init(wireAccentColor: WireAccentColor, canManageMeetings: Bool = true) {
         self.wireAccentColor = wireAccentColor
+        self.canManageMeetings = canManageMeetings
     }
 
 }
