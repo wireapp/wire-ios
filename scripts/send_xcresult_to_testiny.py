@@ -323,6 +323,15 @@ def resolve_run(title: str, require_existing: bool) -> int:
     return run["id"]
 
 
+def create_testiny_run(title: str, test_plan_id: int) -> int:
+    run = call_testiny_api(
+        "POST",
+        "/testrun",
+        {"title": title, "testplan_id": test_plan_id, **PROJECT_FIELD},
+    )
+    return run["id"]
+
+
 def find_testiny_id(tc_key: str) -> int | None:
     """
     Resolve a TC key to a Testiny test case id.
@@ -386,12 +395,23 @@ def resolve_test_cases(tests: List[FlatTest], run_id: int):
 
 def parse_args():
     p = argparse.ArgumentParser(description="Send XCUITest results to Testiny.")
-    src = p.add_mutually_exclusive_group(required=True)
+    src = p.add_mutually_exclusive_group()
     src.add_argument("--xcresult", nargs="+", help="Result bundles to upload sequentially")
     src.add_argument("--junit")
-    p.add_argument("--run-name", required=True)
+    p.add_argument("--run-name")
+    p.add_argument("--run-id", type=int)
+    p.add_argument("--test-plan-id", type=int)
+    p.add_argument("--create-run-only", action="store_true")
     p.add_argument("--require-existing-run", action="store_true")
-    return p.parse_args()
+    args = p.parse_args()
+
+    if args.create_run_only:
+        if not args.run_name or not args.test_plan_id or args.xcresult or args.junit or args.run_id:
+            p.error("--create-run-only requires --run-name and --test-plan-id, and no result file")
+    elif not (args.xcresult or args.junit) or not (args.run_name or args.run_id):
+        p.error("upload requires a result file and either --run-name or --run-id")
+
+    return args
 
 def results_for_upload(tests: List[FlatTest], run_id: int):
     print(f"[INFO] {len(tests)} test(s) loaded")
@@ -423,6 +443,10 @@ def main():
     if not TESTINY_API_KEY:
         sys.exit("TESTINY_API_KEY not set")
 
+    if args.create_run_only:
+        print(create_testiny_run(args.run_name, args.test_plan_id))
+        return
+
     paths = sorted(set(args.xcresult)) if args.xcresult else [args.junit]
     for path in paths:
         if args.xcresult:
@@ -431,7 +455,7 @@ def main():
         elif not os.path.isfile(path):
             sys.exit(f"JUnit report not found or not a file: {path}")
 
-    run_id = resolve_run(args.run_name, args.require_existing_run)
+    run_id = args.run_id or resolve_run(args.run_name, args.require_existing_run)
     combined = {}
     uploaded = {}
     priority = {"NOTRUN": 0, "SKIPPED": 1, "PASSED": 2, "FAILED": 3}
