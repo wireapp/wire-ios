@@ -725,6 +725,7 @@
 "content.message.save" = "Guardar";
 "content.message.resend" = "Reenviar";
 "content.message.edited" = "Editado";
+"content.message.timestamp_written_earlier" = "%1$@ (written: %2$@)";
 
 "content.message.delete_ellipsis" = "Eliminar...";
 
@@ -2093,6 +2094,7 @@
 "message_details.tabs.reactions" = "Reacciones (%d)";
 "message_details.subtitle_send_date" = "Enviado: %@";
 "message_details.subtitle_edit_date" = "Editado: %@";
+"message_details.subtitle_written_date" = "Written: %@";
 "message_details.subtitle_label_voiceOver" = "Detalles del mensaje";
 "message_details.user_handle_subtitle_label" = "Nombre de usuario";
 "message_details.user_read_timestamp_subtitle_label" = "Leido a las";
