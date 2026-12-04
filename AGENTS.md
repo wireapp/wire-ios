@@ -33,6 +33,12 @@ IMPORTANT: You should never look at `wire-ios-build-assets` directory and its co
 - Keep prose direct and free of filler. In Changes, use action verbs such as Added, Updated, and Introduced; refer to class names in backticks instead of file paths, and omit file extensions when naming files. Omit `project.pbxproj` from the narrative Changes list, but still review its diff.
 - Write manual testing instructions as imperative steps with expected results. Use bold headers only for prerequisites or non-obvious expected results. Distinguish instructions to run from tests actually completed.
 
+### Merging
+
+- PRs into protected branches (`develop` and `release/*`) need two approvals. When reporting PR status, count approvals: one approval does not make such a PR ready to merge.
+- All review threads must be resolved before merging.
+- PRs are squash-merged, so commits on a branch don't need to be tidied up.
+
 ## Prerequisites & Setup
 
 - **Xcode**: version specified in `.xcode-version`
