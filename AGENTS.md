@@ -55,15 +55,16 @@ Open `wire-ios-mono.xcworkspace` in Xcode and select the `Wire-iOS` scheme.
 
 All the commands for testing are used via fastlane. This is what the CI executes. See `fastlane/README.md` for the common commands.
 
-Note that the simulator model and OS version can be read in `fastlane/.env`
+The simulator model and OS version used by CI are defined in `fastlane/.env` (`IPHONE_MODEL`, `IOS_VERSION`).
 
 Run security tests from the command line:
 ```sh
+source fastlane/.env
 xcodebuild test \
   -workspace wire-ios-mono.xcworkspace \
   -scheme Wire-iOS \
   -testPlan SecurityTests \
-  -destination 'platform=iOS Simulator,name=iPhone 14,OS=26.0.1'
+  -destination "platform=iOS Simulator,name=$IPHONE_MODEL,OS=$IOS_VERSION"
 ```
 
 Available test plans in `wire-ios/Tests/TestPlans/`:
