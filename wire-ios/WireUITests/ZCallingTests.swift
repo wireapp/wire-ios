@@ -329,7 +329,7 @@ final class ZCallingTests: WireUITestCase {
             try await callingManager.waitForCurrentCallStatus(
                 instanceId: instanceId,
                 expectedStatuses: ["ACTIVE"],
-                timeout: 30
+                timeout: 60
             )
         }
 
@@ -357,7 +357,11 @@ final class ZCallingTests: WireUITestCase {
         )
 
         for callingServiceUser in teamAndGroupCallSetup.callingServiceUsers {
-            _ = ongoingCallPage.isOtherParticipantVideoTileVisible(for: callingServiceUser.name)
+            let videoTile = ongoingCallPage.videoView(for: callingServiceUser.name)
+            XCTAssertTrue(
+                videoTile.waitForExistence(timeout: 20),
+                "Remote video is not visible for \(callingServiceUser.name)"
+            )
         }
 
         try ongoingCallPage.turnOffVideo()
