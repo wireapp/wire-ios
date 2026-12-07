@@ -232,6 +232,7 @@ jobs:
           TESTINY_TESTPLAN_ID: ${{ inputs.testiny_testplan_id }}
           UI_TEST_CASES: ${{ inputs.ui_test_cases }}
           UI_TEST_TAGS: ${{ inputs.ui_test_tags }}
+          UI_TEST_SKIP_CASES: ${{ inputs.ui_test_skip_cases }}
           RELEASE_BRANCH: ${{ inputs.branch || github.ref_name }}
         run: |
           set -euo pipefail
@@ -258,13 +259,14 @@ jobs:
           SELECTION_FILE="$(mktemp)"
           trap 'rm -f "$SELECTION_FILE"' EXIT
           bundle exec fastlane resolve_regression_tests plan_cases:"$PLAN_CASES" \
-            selectors:"$UI_TEST_CASES" scope:"$UI_TEST_TAGS" output:"$SELECTION_FILE"
+            selectors:"$UI_TEST_CASES" scope:"$UI_TEST_TAGS" skip_testing:"$UI_TEST_SKIP_CASES" output:"$SELECTION_FILE"
           CASE_IDS="$(jq -er '.case_ids | join(",")' "$SELECTION_FILE")"
+          RUN_CASE_IDS="$(jq -er '.run_case_ids | join(",")' "$SELECTION_FILE")"
           TEST_IDENTIFIERS="$(jq -er '.tests | join(",")' "$SELECTION_FILE")"
 
           RUN_ID="$(TESTINY_API_KEY="$API_KEY" python3 ./scripts/send_xcresult_to_testiny.py \
             "${CREATE_RUN_ARGS[@]}" \
-            --case-ids "$CASE_IDS")"
+            --case-ids "$RUN_CASE_IDS")"
           echo "run_id=$RUN_ID" >> "$GITHUB_OUTPUT"
           echo "run_name=$RUN_NAME" >> "$GITHUB_OUTPUT"
           echo "run_url=https://app.testiny.io/IOS/testruns/tr/$RUN_ID" >> "$GITHUB_OUTPUT"
@@ -337,7 +339,7 @@ jobs:
           UITEST_PARALLEL_WORKERS: ${{ inputs.uitest_parallel_workers }}
         run: |
           if [ -n "$REGRESSION_TESTS" ]; then
-            bundle exec fastlane run_uitests only_testing:"$REGRESSION_TESTS" parallel_workers:"$UITEST_PARALLEL_WORKERS"
+            bundle exec fastlane run_uitests only_testing:"$REGRESSION_TESTS" skip_testing:"$UI_TEST_SKIP_CASES" parallel_workers:"$UITEST_PARALLEL_WORKERS"
           elif [ -n "$UI_TEST_CASES" ]; then
             bundle exec fastlane run_uitests testiny_cases:"$UI_TEST_CASES" skip_testing:"$UI_TEST_SKIP_CASES" parallel_workers:"$UITEST_PARALLEL_WORKERS"
           elif [ -n "$PREVIOUS_FAILED_UI_TEST_CASES" ]; then

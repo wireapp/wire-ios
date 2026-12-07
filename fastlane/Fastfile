@@ -179,21 +179,29 @@ platform :ios do
         plan_ids = normalize_testiny_case_ids(options[:plan_cases])
         selectors = normalize_test_identifiers(options[:selectors])
         tests = ui_test_metadata
+        skipped_tests = ui_tests_skipped_for_regression(tests, options[:skip_testing])
 
         if plan_ids.any?
-            selected_tests = tests.select do |test|
+            selected_tests = (tests - skipped_tests).select do |test|
                 (plan_ids & testiny_ids_from_test_identifier(test[:identifier])).any?
             end
             matched_ids = selected_tests.flat_map { |test| testiny_ids_from_test_identifier(test[:identifier]) }
-            missing_ids = plan_ids - matched_ids
-            UI.user_error!("No UI test for planned Testiny case(s): #{missing_ids.join(', ')}") if missing_ids.any?
-            case_ids = plan_ids
+            case_ids = plan_ids & matched_ids
+            not_run_ids = plan_ids - case_ids
+            if not_run_ids.any?
+                UI.important("Leaving planned Testiny cases without an eligible UI test as Not Run: #{not_run_ids.join(', ')}")
+            end
         elsif selectors.any?
             selected_tests = []
             case_ids = []
             selectors.each do |selector|
                 matches = ui_test_tests_matching_token(selector, tests)
                 UI.user_error!("No UI test matched #{selector}") if matches.empty?
+                matches -= skipped_tests
+                if matches.empty?
+                    UI.important("Skipping UI test selection: #{selector}")
+                    next
+                end
                 selected_tests.concat(matches)
                 requested_ids = normalize_testiny_case_ids(selector)
                 case_ids.concat(requested_ids.any? ? requested_ids : regression_case_ids(matches))
@@ -201,15 +209,26 @@ platform :ios do
         else
             tag_groups = parse_ui_test_tag_expression(options[:scope])
             UI.user_error!("A Testiny plan or UI test selection is required") if tag_groups.empty?
-            selected_tests = ui_test_tests_matching_tag_groups(tag_groups: tag_groups)
+            selected_tests = ui_test_tests_matching_tag_groups(tag_groups: tag_groups) - skipped_tests
             case_ids = regression_case_ids(selected_tests)
         end
 
-        UI.user_error!("No Testiny cases resolved for regression") if case_ids.empty?
+        UI.user_error!("No runnable UI tests matched the Testiny selection") if case_ids.empty?
         File.write(options.fetch(:output), JSON.generate(
             tests: selected_tests.map { |test| test[:identifier] }.uniq,
-            case_ids: case_ids.uniq
+            case_ids: case_ids.uniq,
+            run_case_ids: plan_ids.empty? ? case_ids.uniq : plan_ids
         ))
+    end
+
+    def ui_tests_skipped_for_regression(tests, skip_testing)
+        plan_path = File.expand_path("../wire-ios/Tests/TestPlans/UITests.xctestplan", __dir__)
+        targets = JSON.parse(File.read(plan_path)).fetch("testTargets")
+        target = targets.find { |entry| entry.dig("target", "name") == "WireUITests" }
+        exclusions = normalize_test_identifiers(skip_testing) + target.fetch("skippedTests", [])
+        return tests if exclusions.include?("WireUITests")
+
+        exclusions.flat_map { |selector| ui_test_tests_matching_token(selector, tests) }.uniq
     end
 
     def regression_case_ids(tests)

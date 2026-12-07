@@ -36,7 +36,7 @@ on:
         type: boolean
 
       run_uitests:
-        description: "Run Critical UITests only"
+        description: "Run Critical UITests only (ignored for Testiny regression)"
         required: false
         default: true
         type: boolean
