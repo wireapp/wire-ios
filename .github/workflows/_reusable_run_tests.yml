@@ -256,11 +256,11 @@ jobs:
           echo "::add-mask::$API_KEY"
 
           PLAN_CASES=""
-          PLAN_ARGS=()
+          CREATE_RUN_ARGS=(--create-run-only --run-name "$RUN_NAME")
           if [[ -z "$UI_TEST_CASES" && -z "$UI_TEST_TAGS" ]]; then
             PLAN_CASES="$(TESTINY_API_KEY="$API_KEY" python3 ./scripts/send_xcresult_to_testiny.py \
               --list-plan-cases --test-plan-id "$TESTINY_TESTPLAN_ID")"
-            PLAN_ARGS=(--test-plan-id "$TESTINY_TESTPLAN_ID")
+            CREATE_RUN_ARGS+=(--test-plan-id "$TESTINY_TESTPLAN_ID")
           fi
 
           SELECTION_FILE="$(mktemp)"
@@ -271,10 +271,8 @@ jobs:
           TEST_IDENTIFIERS="$(jq -er '.tests | join(",")' "$SELECTION_FILE")"
 
           RUN_ID="$(TESTINY_API_KEY="$API_KEY" python3 ./scripts/send_xcresult_to_testiny.py \
-            --create-run-only \
-            "${PLAN_ARGS[@]}" \
-            --case-ids "$CASE_IDS" \
-            --run-name "$RUN_NAME")"
+            "${CREATE_RUN_ARGS[@]}" \
+            --case-ids "$CASE_IDS")"
           echo "run_id=$RUN_ID" >> "$GITHUB_OUTPUT"
           echo "run_name=$RUN_NAME" >> "$GITHUB_OUTPUT"
           echo "run_url=https://app.testiny.io/IOS/testruns/tr/$RUN_ID" >> "$GITHUB_OUTPUT"
