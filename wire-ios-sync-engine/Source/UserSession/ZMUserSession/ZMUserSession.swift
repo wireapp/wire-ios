@@ -911,7 +911,7 @@ public final class ZMUserSession: NSObject {
                 eventProcessor: conversationEventProcessor,
                 metadata: resolvedBackendMetadata,
                 joinMeeting: { [weak self] domain, key, code, password in
-                    guard let self, isMeetingsEnabled, let clientSessionComponent else {
+                    guard let self, let clientSessionComponent else {
                         throw ConversationJoinError.unknown
                     }
                     return try await clientSessionComponent.joinMeeting(

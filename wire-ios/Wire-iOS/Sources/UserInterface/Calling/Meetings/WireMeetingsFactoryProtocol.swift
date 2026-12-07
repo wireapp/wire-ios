@@ -28,7 +28,7 @@ protocol WireMeetingsFactoryProtocol {
         memberRepository: any MeetingMemberRepositoryProtocol,
         conversationRepository: any MeetingConversationRepositoryProtocol,
         callRepository: any MeetingCallRepositoryProtocol,
-        accentColorState: WireMeetingsAccentColorState
+        presentationState: WireMeetingsPresentationState
     ) -> UIViewController
 }
 

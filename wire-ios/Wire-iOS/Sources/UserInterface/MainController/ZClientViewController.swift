@@ -95,7 +95,7 @@ final class ZClientViewController: UIViewController {
     private lazy var sidebarViewController = SidebarViewControllerBuilder().build(
         isWireDriveEnabled: userSession.isWireDriveEnabled,
         isChannelsEnabled: userSession.channelsFeature.isEnabled,
-        isMeetingsEnabled: userSession.isMeetingsEnabled
+        showMeetings: true
     )
 
     private lazy var sidebarViewControllerDelegate = SidebarViewControllerDelegate(
@@ -117,7 +117,7 @@ final class ZClientViewController: UIViewController {
 
     lazy var mainTabBarController = {
         let tabBarController = MainCoordinator.TabBarController(
-            showMeetings: userSession.isMeetingsEnabled,
+            showMeetings: true,
             showFiles: userSession.isWireDriveEnabled
         )
         tabBarController.applyMainTabBarControllerAppearance()
@@ -223,7 +223,7 @@ final class ZClientViewController: UIViewController {
     private var userDefaultsObservation: NSKeyValueObservation?
     private var loggingRequestLoopObserverToken: SelfUnregisteringNotificationCenterToken?
     private let wireMeetingsFactory: any WireMeetingsFactoryProtocol
-    private let meetingsAccentColorState: WireMeetingsAccentColorState
+    private let meetingsPresentationState: WireMeetingsPresentationState
     let wireMessagingFactory: any WireMessagingFactoryProtocol
 
     private(set) lazy var mainCoordinator = MainCoordinator(
@@ -252,8 +252,9 @@ final class ZClientViewController: UIViewController {
         self.colorSchemeController = .init(userSession: userSession)
 
         self.wireMeetingsFactory = wireMeetingsFactory
-        self.meetingsAccentColorState = WireMeetingsAccentColorState(
-            wireAccentColor: userSession.selfUser.wireAccentColor
+        self.meetingsPresentationState = WireMeetingsPresentationState(
+            wireAccentColor: userSession.selfUser.wireAccentColor,
+            canManageMeetings: userSession.isMeetingsEnabled
         )
         self.wireMessagingFactory = wireMessagingFactory
         self.proximityMonitorManager = ProximityMonitorManager(userSession: userSession)
@@ -308,10 +309,7 @@ final class ZClientViewController: UIViewController {
         AVSMediaManager.sharedInstance().unregisterMedia(mediaPlaybackManager)
     }
 
-    /// Allows to be notified when the cells or meetings feature configs are updated locally so we can setup the
-    /// Files and Meetings tabs.
-    /// On login, tabs will show up with a slight delay, after resources have been pulled from the server (initial
-    /// sync).
+    /// Updates Files visibility and meeting management permissions after feature configs are stored locally.
     private func observeFeatureConfigChanges() {
         subscription = clientSessionComponent?.featureConfigRepository
             .observeFeatureStates()
@@ -322,7 +320,7 @@ final class ZClientViewController: UIViewController {
                 case .cells, .cellsInternal:
                     setupWireDriveFilesTab()
                 case .meetings:
-                    setupMeetingsTab()
+                    meetingsPresentationState.canManageMeetings = featureState.isEnabled
                 default:
                     break
                 }
@@ -387,7 +385,7 @@ final class ZClientViewController: UIViewController {
                 userSession: userSession,
                 alertPresenter: self
             ),
-            accentColorState: meetingsAccentColorState
+            presentationState: meetingsPresentationState
         )
 
         let accountImageView = AccountImageView()
@@ -430,22 +428,6 @@ final class ZClientViewController: UIViewController {
             selfProfileUI.modalPresentationStyle = .formSheet
             selfProfileUI.presentationController?.delegate = rootViewController
             await mainCoordinator.presentViewController(selfProfileUI)
-        }
-    }
-
-    private func setupMeetingsTab() {
-        let isEnabled = userSession.isMeetingsEnabled
-
-        if UIDevice.current.userInterfaceIdiom == .pad {
-            sidebarViewController.showMeetings = isEnabled
-        }
-
-        if isEnabled {
-            guard mainTabBarController.meetingsUI == nil else { return }
-            mainTabBarController.meetingsUI = makeMeetingsUI()
-        } else {
-            guard mainTabBarController.meetingsUI != nil else { return }
-            mainTabBarController.meetingsUI = nil
         }
     }
 
@@ -539,9 +521,7 @@ final class ZClientViewController: UIViewController {
         settingsViewControllerBuilder.settingsPropertyFactoryDelegate = defaultSettingsPropertyFactoryDelegate
         mainTabBarController.archiveUI = archiveUI
 
-        if userSession.isMeetingsEnabled {
-            mainTabBarController.meetingsUI = makeMeetingsUI()
-        }
+        mainTabBarController.meetingsUI = makeMeetingsUI()
         mainTabBarController.settingsUI = settingsViewControllerBuilder
             .build(mainCoordinator: mainCoordinator)
         if userSession.isWireDriveEnabled {
@@ -1079,7 +1059,7 @@ extension ZClientViewController: UserObserving {
 
             if changeInfo.accentColorValueChanged {
                 sidebarUpdateNeeded = true
-                meetingsAccentColorState.wireAccentColor = userSession.selfUser.wireAccentColor
+                meetingsPresentationState.wireAccentColor = userSession.selfUser.wireAccentColor
                 let appDelegate = UIApplication.shared.delegate as! AppDelegate
                 appDelegate.mainWindow?.tintColor = UIColor.accent()
             }

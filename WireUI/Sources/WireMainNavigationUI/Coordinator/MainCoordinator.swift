@@ -217,6 +217,7 @@ public final class MainCoordinator<Dependencies>: NSObject, MainCoordinatorProto
 
         await dismissPresentedViewController()
         tabBarController.selectedContent = .meetings
+        sidebar.selectedMenuItem = .init(.meetings)
 
         // In collapsed state switching the tab was all we needed to do.
         guard mainSplitViewState == .expanded else { return }
@@ -370,7 +371,7 @@ public final class MainCoordinator<Dependencies>: NSObject, MainCoordinatorProto
     }
 
     private func dismissMeetingsIfNeeded() {
-        // Move the files back to the tab bar controller if it's visible in the split view controller.
+        // Move Meetings back to the tab bar controller if it is visible in the split view.
         if let meetingsUI = splitViewController.meetingsUI {
             splitViewController.meetingsUI = nil
             tabBarController.meetingsUI = meetingsUI
@@ -407,6 +408,11 @@ public final class MainCoordinator<Dependencies>: NSObject, MainCoordinatorProto
             splitViewController.filesUI = nil
             tabBarController.filesUI = filesUI
             tabBarController.selectedContent = .files
+        }
+
+        if splitViewController.meetingsUI != nil {
+            dismissMeetingsIfNeeded()
+            tabBarController.selectedContent = .meetings
         }
 
         // move the archived conversations list back to the tab bar controller if needed
@@ -453,6 +459,12 @@ public final class MainCoordinator<Dependencies>: NSObject, MainCoordinatorProto
         if tabBarController.selectedContent == .files, let filesUI = tabBarController.filesUI {
             tabBarController.filesUI = nil
             splitViewController.filesUI = filesUI
+        }
+
+        if tabBarController.selectedContent == .meetings, let meetingsUI = tabBarController.meetingsUI {
+            tabBarController.meetingsUI = nil
+            splitViewController.meetingsUI = meetingsUI
+            sidebar.selectedMenuItem = .init(.meetings)
         }
 
         // if the archived conversations view controller was visible, present it

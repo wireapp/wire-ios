@@ -262,6 +262,36 @@ struct FetchUpcomingMeetingsUseCaseTests {
         #expect(repository.fetchMeetingsInRangeRangeDateOffsetIntLimitIntMeetingReceivedArguments?.offset == 0)
     }
 
+    @Test("invoke keeps live overnight occurrences and uses a stable paging date", arguments: [false, true])
+    func invoke_KeepsLiveOvernightOccurrence(isRecurring: Bool) async throws {
+        let midnight = Calendar.current.startOfDay(for: try date("2026-07-11T12:00:00Z"))
+        let overnightStart = midnight.addingTimeInterval(-30 * 60)
+        let mockDateProvider = CurrentDateProvidingMock()
+        mockDateProvider.now = midnight.addingTimeInterval(60)
+
+        let overnight = Meeting.fixture(
+            title: "Overnight",
+            start: isRecurring ? overnightStart.addingTimeInterval(-86_400) : overnightStart,
+            recurrence: isRecurring ? MeetingRecurrence(frequency: .daily, interval: 1, until: overnightStart) : nil,
+            timeZoneIdentifier: "UTC"
+        )
+        let today = Meeting.fixture(title: "Today", start: midnight, timeZoneIdentifier: "UTC")
+        repository.fetchMeetingsInRangeRangeDateOffsetIntLimitIntMeetingReturnValue = [today, overnight]
+        let useCase = FetchUpcomingMeetingsUseCase(repository: repository, currentDateProvider: mockDateProvider)
+
+        let firstPage = try await useCase.invoke(pageSize: 1, offset: 0)
+        #expect(firstPage.occurrences.map(\.start) == [overnightStart])
+        #expect(firstPage.hasMore)
+
+        mockDateProvider.now = overnightStart.addingTimeInterval(3600)
+        let secondPage = try await useCase.invoke(pageSize: 1, offset: firstPage.nextOffset)
+        #expect(secondPage.meetings.map(\.title) == ["Today"])
+        #expect(!secondPage.hasMore)
+
+        let refreshed = try await useCase.invoke(pageSize: 10, offset: 0)
+        #expect(refreshed.meetings.map(\.title) == ["Today"])
+    }
+
     @Test("invoke expands a daily repeated meeting into upcoming occurrence rows")
     func invoke_ExpandsDailyRecurrence() async throws {
         // Given

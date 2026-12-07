@@ -47,6 +47,7 @@ package actor FetchUpcomingMeetingsUseCase: FetchUpcomingMeetingsUseCaseProtocol
         let occurrences = occurrencePaginator.occurrences(
             for: snapshot.meetings,
             startingAt: snapshot.startOfToday,
+            includingOngoingAt: snapshot.currentDate,
             offset: offset,
             limit: pageSize + 1
         )
@@ -70,9 +71,10 @@ package actor FetchUpcomingMeetingsUseCase: FetchUpcomingMeetingsUseCaseProtocol
         // and load all source meetings at the start of a paging session, then reuse that
         // snapshot for load-more requests so scrolling does not repeatedly hit the backend
         // and reload the full local meeting set.
-        let calendar = Calendar.current
+        let currentDate = currentDateProvider.now
         let snapshot = SourceMeetingSnapshot(
-            startOfToday: calendar.startOfDay(for: currentDateProvider.now),
+            startOfToday: Calendar.current.startOfDay(for: currentDate),
+            currentDate: currentDate,
             meetings: try await repository.fetchMeetings(
                 in: Date.distantPast ..< Date.distantFuture,
                 offset: 0,
@@ -87,5 +89,6 @@ package actor FetchUpcomingMeetingsUseCase: FetchUpcomingMeetingsUseCaseProtocol
 
 private struct SourceMeetingSnapshot: Sendable {
     let startOfToday: Date
+    let currentDate: Date
     let meetings: [Meeting]
 }

@@ -27,13 +27,14 @@ package struct MeetingOccurrencePaginator {
     package func occurrences(
         for meetings: [Meeting],
         startingAt lowerBound: Date,
+        includingOngoingAt currentDate: Date? = nil,
         offset: Int,
         limit: Int
     ) -> [MeetingOccurrence] {
         guard limit > 0 else { return [] }
 
         var cursors = meetings.compactMap {
-            makeCursor(for: $0, startingAt: lowerBound)
+            makeCursor(for: $0, startingAt: lowerBound, includingOngoingAt: currentDate)
         }
         let offset = max(offset, 0)
         var skippedCount = 0
@@ -57,27 +58,40 @@ package struct MeetingOccurrencePaginator {
         return occurrences
     }
 
-    private func makeCursor(for meeting: Meeting, startingAt lowerBound: Date) -> OccurrenceCursor? {
+    private func makeCursor(
+        for meeting: Meeting,
+        startingAt lowerBound: Date,
+        includingOngoingAt currentDate: Date?
+    ) -> OccurrenceCursor? {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = meeting.timeZoneIdentifier.flatMap(TimeZone.init(identifier:))
             ?? TimeZone(identifier: "Europe/Berlin")!
 
+        let duration = meeting.end.timeIntervalSince(meeting.start)
+        let earliestStart = min(lowerBound, currentDate?.addingTimeInterval(-duration) ?? lowerBound)
+
+        func includes(_ start: Date) -> Bool {
+            if start >= lowerBound { return true }
+            guard let currentDate else { return false }
+            return start <= currentDate && start.addingTimeInterval(duration) > currentDate
+        }
+
         guard let recurrence = meeting.recurrence else {
-            guard meeting.start >= lowerBound else { return nil }
+            guard includes(meeting.start) else { return nil }
             return OccurrenceCursor(meeting: meeting, calendar: calendar, occurrenceStart: meeting.start)
         }
 
-        guard recurrence.until.map({ $0 >= lowerBound }) ?? true else {
+        guard recurrence.until.map({ $0 >= earliestStart }) ?? true else {
             return nil
         }
 
         var occurrenceStart = fastForwardOccurrenceStart(
             from: meeting.start,
             recurrence: recurrence,
-            lowerBound: lowerBound,
+            lowerBound: earliestStart,
             calendar: calendar
         )
-        while occurrenceStart < lowerBound {
+        while !includes(occurrenceStart) {
             guard let nextStart = nextOccurrenceStart(
                       after: occurrenceStart,
                       recurrence: recurrence,

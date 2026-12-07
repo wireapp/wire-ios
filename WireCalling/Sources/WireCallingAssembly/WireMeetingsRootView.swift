@@ -22,23 +22,24 @@ import WireDesign
 
 struct WireMeetingsRootView: View {
 
-    @State private var accentColorState: WireMeetingsAccentColorState
+    @State private var presentationState: WireMeetingsPresentationState
 
     private let viewModel: AllMeetingsViewModel
 
     init(
         viewModel: AllMeetingsViewModel,
-        accentColorState: WireMeetingsAccentColorState
+        presentationState: WireMeetingsPresentationState
     ) {
         self.viewModel = viewModel
-        self._accentColorState = State(initialValue: accentColorState)
+        self._presentationState = State(initialValue: presentationState)
     }
 
     var body: some View {
-        let wireAccentColor = accentColorState.wireAccentColor
+        let wireAccentColor = presentationState.wireAccentColor
 
         AllMeetingsView(viewModel: viewModel)
             .environment(\.wireAccentColor, wireAccentColor)
+            .environment(\.canManageMeetings, presentationState.canManageMeetings)
             .tint(ColorTheme.Base.primary(wireAccentColor).color)
     }
 

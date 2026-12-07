@@ -22,17 +22,22 @@ import WireCallingDomain
 import WireDesign
 import WireLocators
 
+package extension EnvironmentValues {
+    @Entry var canManageMeetings: Bool = true
+}
+
 package struct AllMeetingsView: View {
     private typealias Strings = L10n.Localizable.WireMeetings.List.Actions
 
     @State private var viewModel: AllMeetingsViewModel
+    @Environment(\.canManageMeetings) private var canManageMeetings
 
     package init(viewModel: AllMeetingsViewModel) {
         self.viewModel = viewModel
     }
 
     package var body: some View {
-        let onMeetingLink: ((Meeting) -> Void)? = viewModel.supportsMeetingLinks
+        let onMeetingLink: ((Meeting) -> Void)? = canManageMeetings && viewModel.supportsMeetingLinks
             ? { viewModel.meetingLinkTapped($0) } : nil
 
         MeetingsView(
@@ -46,25 +51,27 @@ package struct AllMeetingsView: View {
         .navigationTitle(L10n.Localizable.WireMeetings.List.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Menu {
-                    Button {
-                        viewModel.createInstantMeetingTapped()
-                    } label: {
-                        Label(Strings.meetNow, systemImage: "chevron.forward")
-                    }
+            if canManageMeetings {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu {
+                        Button {
+                            viewModel.createInstantMeetingTapped()
+                        } label: {
+                            Label(Strings.meetNow, systemImage: "chevron.forward")
+                        }
 
-                    Button {
-                        viewModel.scheduleMeetingTapped()
+                        Button {
+                            viewModel.scheduleMeetingTapped()
+                        } label: {
+                            Label(Strings.scheduleMeeting, systemImage: "chevron.forward")
+                        }
                     } label: {
-                        Label(Strings.scheduleMeeting, systemImage: "chevron.forward")
+                        Image(.videoCall)
+                            .renderingMode(.template)
                     }
-                } label: {
-                    Image(.videoCall)
-                        .renderingMode(.template)
+                    .accessibilityIdentifier(Locators.WireMeetings.MeetingsPage.scheduleButton)
+                    .accessibilityLabel(Text(L10n.Accessibility.WireMeetings.VideoButton.description))
                 }
-                .accessibilityIdentifier(Locators.WireMeetings.MeetingsPage.scheduleButton)
-                .accessibilityLabel(Text(L10n.Accessibility.WireMeetings.VideoButton.description))
             }
         }
         .toolbarBackground(ColorTheme.Backgrounds.surface.color, for: .navigationBar)
@@ -73,7 +80,7 @@ package struct AllMeetingsView: View {
             MeetingFormView(viewModel: viewModel.makeMeetingFormViewModel(mode: mode))
         }
         .sheet(isPresented: Binding(
-            get: { viewModel.createdMeetingLink != nil },
+            get: { canManageMeetings && viewModel.createdMeetingLink != nil },
             set: { if !$0 { viewModel.createdMeetingLink = nil } }
         )) {
             if let link = viewModel.createdMeetingLink {
@@ -87,6 +94,11 @@ package struct AllMeetingsView: View {
         }
         .sheet(item: $viewModel.presentedLink) { linkViewModel in
             MeetingLinkView(viewModel: linkViewModel)
+        }
+        .onChange(of: canManageMeetings) {
+            viewModel.presentedFormMode = nil
+            viewModel.presentedLink = nil
+            viewModel.createdMeetingLink = nil
         }
         .alert(
             L10n.Localizable.WireMeetings.List.Join.Error.Alert.title,
