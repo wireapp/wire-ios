@@ -238,8 +238,8 @@ jobs:
 
           # TODO: [WPB-30650] Revert this branch exception after the CI validation run.
           if [[ "$RELEASE_BRANCH" == "chore/create-testiny-regression-test-run-from-workflows-WPB-30650" ]]; then
-            if ! [[ "$UI_TEST_CASES" =~ ^[0-9]+(,[0-9]+)*$ ]]; then
-              echo "::error::For PR validation, enter comma-separated numeric IDs in Specific Test"
+            if ! [[ "$UI_TEST_CASES" =~ [^[:space:],] ]]; then
+              echo "::error::For PR validation, enter IDs, functions, or classes in Specific Test"
               exit 1
             fi
             RUN_TITLE="CI validation WPB-30650"
