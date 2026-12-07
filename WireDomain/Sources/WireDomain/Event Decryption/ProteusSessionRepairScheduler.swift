@@ -102,19 +102,35 @@ struct ProteusSessionRepairScheduler: ProteusSessionRepairScheduling, PendingPro
             attributes: .safePublic
         )
 
+        let attemptsBeforeScheduling = journal[.proteusSessionRepairAttempts]
+
         for pendingRepair in pendingRepairs {
             if let client = Self.parseAttemptKey(pendingRepair) {
                 await scheduleRepair(senderUserID: client.senderUserID, senderClientID: client.senderClientID)
             } else {
                 WireLogger.proteus.warn("ignoring invalid pending session repair", attributes: .safePublic)
             }
-            journal.removeValue(pendingRepair, for: .proteusSessionsPendingRepair)
         }
 
         // Unlike after decrypting, nothing else saves the context here. Saving lets `ResetSessionRequestStrategy`
         // pick up the flag.
-        await context.perform { [context] in
-            _ = context.saveOrRollback()
+        let didSave = await context.perform { [context] in
+            context.saveOrRollback()
+        }
+
+        guard didSave else {
+            // The rollback cleared the flags. Keep the pending repairs and drop the attempts recorded above, so the
+            // repairs are scheduled again after the next sync instead of being blocked by the limit.
+            journal[.proteusSessionRepairAttempts] = attemptsBeforeScheduling
+            WireLogger.proteus.error(
+                "failed to save scheduled repairs of broken sessions, will retry",
+                attributes: .safePublic
+            )
+            return
+        }
+
+        for pendingRepair in pendingRepairs {
+            journal.removeValue(pendingRepair, for: .proteusSessionsPendingRepair)
         }
     }
 
