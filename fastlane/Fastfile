@@ -82,7 +82,7 @@ platform :ios do
     end
 
     before_all do |lane|
-        create_keychain_if_needed unless [:prepare_for_tests, :delete_test_simulator, :select_framework, :select_frameworks, :generate_framework_list, :list_schemes_json, :list_uitest_tags, :test_frameworks, :test_only_frameworks, :run_uitests, :generate_env].include?(lane)
+        create_keychain_if_needed unless [:prepare_for_tests, :delete_test_simulator, :select_framework, :select_frameworks, :generate_framework_list, :list_schemes_json, :list_uitest_tags, :test_frameworks, :test_only_frameworks, :run_uitests, :generate_env, :resolve_regression_tests].include?(lane)
         `mkdir -p ./.post_build`
         Dir.chdir("..") do
             encoded_key = ENV['APPSTORE_API_KEY_BASE64']
@@ -94,7 +94,7 @@ platform :ios do
     end
 
     after_all do |lane|
-        delete_keychain_if_needed unless [:prepare_for_tests, :delete_test_simulator, :select_framework, :select_frameworks, :generate_framework_list, :list_schemes_json, :list_uitest_tags, :test_frameworks, :test_only_frameworks, :run_uitests, :generate_env].include?(lane)
+        delete_keychain_if_needed unless [:prepare_for_tests, :delete_test_simulator, :select_framework, :select_frameworks, :generate_framework_list, :list_schemes_json, :list_uitest_tags, :test_frameworks, :test_only_frameworks, :run_uitests, :generate_env, :resolve_regression_tests].include?(lane)
     end
     
     desc "Test frameworks given folders"
@@ -171,6 +171,72 @@ platform :ios do
             UI.test_failure!("Failing running tests #{e.to_s}")
         ensure
             delete_ui_test_shard_simulators
+        end
+    end
+
+    desc "Resolve UI tests and Testiny case IDs for a regression run"
+    lane :resolve_regression_tests do |options|
+        plan_ids = normalize_testiny_case_ids(options[:plan_cases])
+        selectors = normalize_test_identifiers(options[:selectors])
+        tests = ui_test_metadata
+        skipped_tests = ui_tests_skipped_for_regression(tests, options[:skip_testing])
+
+        if plan_ids.any?
+            selected_tests = (tests - skipped_tests).select do |test|
+                (plan_ids & testiny_ids_from_test_identifier(test[:identifier])).any?
+            end
+            matched_ids = selected_tests.flat_map { |test| testiny_ids_from_test_identifier(test[:identifier]) }
+            case_ids = plan_ids & matched_ids
+            not_run_ids = plan_ids - case_ids
+            if not_run_ids.any?
+                UI.important("Leaving planned Testiny cases without an eligible UI test as Not Run: #{not_run_ids.join(', ')}")
+            end
+        elsif selectors.any?
+            selected_tests = []
+            case_ids = []
+            selectors.each do |selector|
+                matches = ui_test_tests_matching_token(selector, tests)
+                UI.user_error!("No UI test matched #{selector}") if matches.empty?
+                matches -= skipped_tests
+                if matches.empty?
+                    UI.important("Skipping UI test selection: #{selector}")
+                    next
+                end
+                selected_tests.concat(matches)
+                requested_ids = normalize_testiny_case_ids(selector)
+                case_ids.concat(requested_ids.any? ? requested_ids : regression_case_ids(matches))
+            end
+        else
+            tag_groups = parse_ui_test_tag_expression(options[:scope])
+            UI.user_error!("A Testiny plan or UI test selection is required") if tag_groups.empty?
+            selected_tests = ui_test_tests_matching_tag_groups(tag_groups: tag_groups) - skipped_tests
+            case_ids = regression_case_ids(selected_tests)
+        end
+
+        UI.user_error!("No runnable UI tests matched the Testiny selection") if case_ids.empty?
+        File.write(options.fetch(:output), JSON.generate(
+            tests: selected_tests.map { |test| test[:identifier] }.uniq,
+            case_ids: case_ids.uniq,
+            run_case_ids: plan_ids.empty? ? case_ids.uniq : plan_ids
+        ))
+    end
+
+    def ui_tests_skipped_for_regression(tests, skip_testing)
+        plan_path = File.expand_path("../wire-ios/Tests/TestPlans/UITests.xctestplan", __dir__)
+        targets = JSON.parse(File.read(plan_path)).fetch("testTargets")
+        target = targets.find { |entry| entry.dig("target", "name") == "WireUITests" }
+        exclusions = normalize_test_identifiers(skip_testing) + target.fetch("skippedTests", [])
+        return tests if exclusions.include?("WireUITests")
+
+        exclusions.flat_map { |selector| ui_test_tests_matching_token(selector, tests) }.uniq
+    end
+
+    def regression_case_ids(tests)
+        tests.flat_map do |test|
+            identifier = test[:identifier]
+            ids = testiny_ids_from_test_identifier(identifier)
+            UI.user_error!("No Testiny case ID on #{identifier}") if ids.empty?
+            ids
         end
     end
 
@@ -938,7 +1004,7 @@ platform :ios do
             (requested_ids & testiny_ids_from_test_identifier(test[:identifier])).any?
         } if requested_ids.any?
 
-        test_identifier = token.delete_prefix("WireUITests/")
+        test_identifier = token.delete_prefix("WireUITests/").delete_suffix("()")
         parts = test_identifier.split("/")
 
         tests.select do |test|
