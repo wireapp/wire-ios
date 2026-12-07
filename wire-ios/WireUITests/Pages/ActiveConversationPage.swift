@@ -686,8 +686,13 @@ class ActiveConversationPage: PageModel {
         }
 
         app.activate()
-        guard cameraRollButton.waitForExistence(timeout: 5) else {
-            throw RuntimeError("Camera roll did not appear after opening Photos")
+        if !cameraRollButton.waitForExistence(timeout: 5) {
+            guard photoButton.waitAndTap() else {
+                throw RuntimeError("Photos picker did not appear after granting access")
+            }
+            guard cameraRollButton.waitForExistence(timeout: 5) else {
+                throw RuntimeError("Camera roll did not appear after reopening Photos")
+            }
         }
         return self
     }
