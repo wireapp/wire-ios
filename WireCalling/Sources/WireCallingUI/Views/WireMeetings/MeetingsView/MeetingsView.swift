@@ -115,8 +115,8 @@ struct MeetingsView: View {
     }
 
     @ViewBuilder private var content: some View {
-
-        if viewModel.groupedUpcomingMeetings.isEmpty {
+        let groups = viewModel.groupedUpcomingMeetings
+        if groups.isEmpty, !viewModel.hasMore {
             if viewModel.isLoading {
                 ProgressView()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -132,7 +132,7 @@ struct MeetingsView: View {
                 )
             }
         } else {
-            meetingsList
+            meetingsList(groups: groups)
         }
     }
 
@@ -151,7 +151,7 @@ struct MeetingsView: View {
         .padding()
     }
 
-    @ViewBuilder private var meetingsList: some View {
+    private func meetingsList(groups: GroupedMeetings) -> some View {
         List {
             if viewModel.hasLoadError {
                 loadError
@@ -168,7 +168,7 @@ struct MeetingsView: View {
             }
 
             GroupedSections(
-                groups: viewModel.groupedUpcomingMeetings,
+                groups: groups,
                 currentDate: viewModel.currentDate,
                 formatDay: viewModel.formatDay(_:),
                 formatTime: viewModel.formatTime(for:),
@@ -186,7 +186,11 @@ struct MeetingsView: View {
                     guard canManageMeetings else { return }
                     viewModel.meetingToDelete = $0
                 },
-                onJoin: { onJoinMeeting($0) },
+                onJoin: {
+                    viewModel.refreshCurrentDate()
+                    guard viewModel.isWithinListWindow($0) else { return }
+                    onJoinMeeting($0)
+                },
                 onMeetingLink: onMeetingLink
             )
 
@@ -198,7 +202,9 @@ struct MeetingsView: View {
                     Spacer()
                 }
                 .listRowBackground(Color.clear)
-                .task { await viewModel.loadMoreIfNeeded() }
+                .task(id: groups.isEmpty ? viewModel.loadedOccurrences.count : nil) {
+                    await viewModel.loadMoreIfNeeded()
+                }
             }
         }
         .listStyle(.grouped)

@@ -154,7 +154,7 @@ package final class MeetingsViewModel {
 
     var groupedUpcomingMeetings: GroupedMeetings {
         _ = dateTimeStateRevision
-        return grouper.group(loadedOccurrences)
+        return grouper.group(loadedOccurrences.filter(isWithinListWindow))
     }
 
     func loadInitialData() async {
@@ -265,6 +265,10 @@ package final class MeetingsViewModel {
     /// Whether the occurrence's scheduled time range contains the current time.
     func isHappeningNow(_ occurrence: MeetingOccurrence) -> Bool {
         occurrence.start <= currentDate && currentDate < occurrence.end
+    }
+
+    func isWithinListWindow(_ occurrence: MeetingOccurrence) -> Bool {
+        occurrence.start >= Calendar.current.startOfDay(for: currentDate) || isHappeningNow(occurrence)
     }
 
     func hasEnded(_ occurrence: MeetingOccurrence) -> Bool {
