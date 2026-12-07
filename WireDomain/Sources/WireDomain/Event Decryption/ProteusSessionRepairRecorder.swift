@@ -18,6 +18,7 @@
 
 import Foundation
 import WireCoreCrypto
+import WireDataModel
 import WireLogging
 
 /// Records broken Proteus sessions detected in the notification service extension, so the main app can repair them.

@@ -17,6 +17,7 @@
 //
 
 import WireCoreCrypto
+import WireDataModel
 import WireSystem
 import XCTest
 
