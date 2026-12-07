@@ -233,18 +233,18 @@ jobs:
           UI_TEST_CASES: ${{ inputs.ui_test_cases }}
           UI_TEST_TAGS: ${{ inputs.ui_test_tags }}
           UI_TEST_SKIP_CASES: ${{ inputs.ui_test_skip_cases }}
-          RELEASE_BRANCH: ${{ inputs.branch || github.ref_name }}
+          TEST_BRANCH: ${{ inputs.branch || github.ref_name }}
         run: |
           set -euo pipefail
 
-          if [[ "$RELEASE_BRANCH" != release/cycle-* ]]; then
-            echo "::error::Run this workflow from a release/cycle-<version> branch"
-            exit 1
+          if [[ "$TEST_BRANCH" == release/cycle-* ]]; then
+            RUN_TITLE="Regression RC ${TEST_BRANCH#release/cycle-}"
+          else
+            RUN_TITLE="Regression CI $TEST_BRANCH"
           fi
 
-          VERSION="${RELEASE_BRANCH#release/cycle-}"
           RUN_DATE="$(TZ=Europe/Berlin date '+%d/%m/%Y %H:%M')"
-          RUN_NAME="Regression RC ${VERSION} ${RUN_DATE}"
+          RUN_NAME="$RUN_TITLE $RUN_DATE"
           API_KEY="$(op read 'op://Test Automation/TESTINY_API_KEY_IOS/password')"
           echo "::add-mask::$API_KEY"
 

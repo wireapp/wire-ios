@@ -342,6 +342,48 @@ def find_all(endpoint: str, **params):
         offset += len(page)
 
 
+def case_ids_from_plan_folders(folders: list[dict]) -> set[int]:
+    folder_ids = {folder["id"] for folder in folders if folder["id"] is not None}
+    pending = [
+        folder["id"] for folder in folders
+        if folder["id"] is not None and folder.get("includeDescendants")
+    ]
+    if pending:
+        children_by_parent = {}
+        for folder in find_all("testcase-folder"):
+            children_by_parent.setdefault(folder["testcase_folder_parent_id"], []).append(folder["id"])
+        expanded = set()
+        while pending:
+            folder_id = pending.pop()
+            if folder_id in expanded:
+                continue
+            expanded.add(folder_id)
+            pending.extend(children_by_parent.get(folder_id, []))
+        folder_ids.update(expanded)
+
+    case_ids = set()
+    ordered_folders = sorted(folder_ids)
+    for start in range(0, len(ordered_folders), 200):
+        batch = ordered_folders[start:start + 200]
+        cases = find_all("testcase", idOnly=True, map={
+            "entities": ["testcase", "testcase_folder"],
+            "ids": [{"testcase_folder_id": folder_id} for folder_id in batch],
+        })
+        case_ids.update(case["id"] for case in cases)
+
+    if any(folder["id"] is None for folder in folders):
+        # Testiny uses a null folder ID for unfiled cases.
+        cases = find_all("testcase", map={
+            "entities": ["testcase", "testcase_folder"],
+            "result": "testcase_folder",
+            "optional": True,
+            "idOnly": True,
+        }, filter={"and": [PROJECT_FIELD, {"testcase_folder.id": None}]})
+        case_ids.update(case["id"] for case in cases)
+
+    return case_ids
+
+
 def plan_case_ids(plan_id: int) -> set[int]:
     # Testiny stores plan queries separately and evaluates them against current cases.
     queries = find_all("testcase-query", map={
@@ -349,6 +391,7 @@ def plan_case_ids(plan_id: int) -> set[int]:
         "ids": {"testplan_id": plan_id},
     })
     case_ids = set()
+    folders = []
     for query in queries:
         spec = query.get("query") or {}
         query_type = query["type"]
@@ -359,28 +402,22 @@ def plan_case_ids(plan_id: int) -> set[int]:
                 continue
         elif query_type == "FILTER":
             params["filter"] = {**spec, **PROJECT_FIELD}
-        elif query_type == "TESTCASEFOLDER":
-            folders = spec.get("folders", [])
-            if not folders:
-                continue
-            folder_ids = [folder["id"] for folder in folders]
-            descendants = [folder["id"] for folder in folders if folder["id"] is not None
-                           and folder.get("includeDescendants")]
-            folder_filter = {"id": folder_ids}
-            if descendants:
-                folder_filter = {"or": [folder_filter, {
-                    "testcase_folder_parent_id": {"op": "in_subtree", "value": descendants},
-                }]}
+            # Saved filters may reference testcase_folder fields, so the alias must be joined.
             params["map"] = {
                 "entities": ["testcase", "testcase_folder"],
                 "result": "testcase_folder",
-                "resultFilter": folder_filter,
-                "omit": True,
-                "optional": None in folder_ids,
+                "optional": True,
+                "idOnly": True,
             }
+        elif query_type == "TESTCASEFOLDER":
+            folders.extend(spec.get("folders", []))
+            continue
         else:
             raise RuntimeError(f"Unsupported Testiny plan query type: {query_type}")
         case_ids.update(case["id"] for case in find_all("testcase", **params))
+
+    if folders:
+        case_ids.update(case_ids_from_plan_folders(folders))
 
     if not case_ids:
         raise RuntimeError(f"Testiny plan {plan_id} has no cases")
