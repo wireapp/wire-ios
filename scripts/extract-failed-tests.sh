@@ -181,6 +181,39 @@ extract_failed_cases_from_github_runs() (
     exit 1
   fi
 
+  if [ -n "${GITHUB_OUTPUT:-}" ]; then
+    local -a contexts=()
+    local context testiny_id testiny_name
+    while IFS= read -r -d '' context; do
+      contexts+=("$context")
+    done < <(find "$tmp_dir" -type f -name testiny-run.json -print0)
+
+    if [ "${#contexts[@]}" -gt 1 ]; then
+      echo "[ERROR] Multiple Testiny run records found in workflow run $run_id" >&2
+      exit 1
+    fi
+
+    if [ "${#contexts[@]}" -eq 1 ]; then
+      context="${contexts[0]}"
+      testiny_id="$(jq -er '.run_id | select(type == "number" and . > 0)' "$context")"
+      testiny_name="$(jq -er '.run_name | select(type == "string" and length > 0 and (test("[\\r\\n]") | not))' "$context")"
+      failed_cases="$(jq -er --arg failed "$failed_cases" '
+        ($failed | split(",")) as $ids
+        | .case_ids | split(",") | map(select(. as $id | $ids | index($id)))
+        | join(",")
+      ' "$context")"
+      if [ -z "$failed_cases" ]; then
+        echo "[ERROR] No failed UI tests matched the Testiny cases from workflow run $run_id" >&2
+        exit 1
+      fi
+      {
+        echo "testiny_run_id=$testiny_id"
+        echo "testiny_run_name=$testiny_name"
+      } >> "$GITHUB_OUTPUT"
+      echo "[INFO] Reusing Testiny run '$testiny_name' (ID $testiny_id)" >&2
+    fi
+  fi
+
   echo "[INFO] Failed Testiny cases from run $run_id: $failed_cases" >&2
   echo "$failed_cases"
 )

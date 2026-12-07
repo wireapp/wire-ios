@@ -174,6 +174,53 @@ platform :ios do
         end
     end
 
+    desc "Resolve UI tests and Testiny case IDs for a regression run"
+    lane :resolve_regression_tests do |options|
+        plan_ids = normalize_testiny_case_ids(options[:plan_cases])
+        selectors = normalize_test_identifiers(options[:selectors])
+        tests = ui_test_metadata
+
+        if plan_ids.any?
+            selected_tests = tests.select do |test|
+                (plan_ids & testiny_ids_from_test_identifier(test[:identifier])).any?
+            end
+            matched_ids = selected_tests.flat_map { |test| testiny_ids_from_test_identifier(test[:identifier]) }
+            missing_ids = plan_ids - matched_ids
+            UI.user_error!("No UI test for planned Testiny case(s): #{missing_ids.join(', ')}") if missing_ids.any?
+            case_ids = plan_ids
+        elsif selectors.any?
+            selected_tests = []
+            case_ids = []
+            selectors.each do |selector|
+                matches = ui_test_tests_matching_token(selector, tests)
+                UI.user_error!("No UI test matched #{selector}") if matches.empty?
+                selected_tests.concat(matches)
+                requested_ids = normalize_testiny_case_ids(selector)
+                case_ids.concat(requested_ids.any? ? requested_ids : regression_case_ids(matches))
+            end
+        else
+            tag_groups = parse_ui_test_tag_expression(options[:scope])
+            UI.user_error!("A Testiny plan or UI test selection is required") if tag_groups.empty?
+            selected_tests = ui_test_tests_matching_tag_groups(tag_groups: tag_groups)
+            case_ids = regression_case_ids(selected_tests)
+        end
+
+        UI.user_error!("No Testiny cases resolved for regression") if case_ids.empty?
+        File.write(options.fetch(:output), JSON.generate(
+            tests: selected_tests.map { |test| test[:identifier] }.uniq,
+            case_ids: case_ids.uniq
+        ))
+    end
+
+    def regression_case_ids(tests)
+        tests.flat_map do |test|
+            identifier = test[:identifier]
+            ids = testiny_ids_from_test_identifier(identifier)
+            UI.user_error!("No Testiny case ID on #{identifier}") if ids.empty?
+            ids
+        end
+    end
+
     def collect_ui_test_logs
         simulator_id = ENV['IOS_SIM_ID'].to_s.strip
         return if simulator_id.empty?
@@ -938,7 +985,7 @@ platform :ios do
             (requested_ids & testiny_ids_from_test_identifier(test[:identifier])).any?
         } if requested_ids.any?
 
-        test_identifier = token.delete_prefix("WireUITests/")
+        test_identifier = token.delete_prefix("WireUITests/").delete_suffix("()")
         parts = test_identifier.split("/")
 
         tests.select do |test|

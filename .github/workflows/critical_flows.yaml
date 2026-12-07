@@ -11,13 +11,13 @@ on:
           - github
         default: in-house
       test_service_url:
-        description: "testServiceUrl (Leave blank to use default http://192.168.2.18:8082)"
+        description: "Test service (in-house runner)"
         type: choice
         required: false
-        default: ""
+        default: "http://192.168.2.18:8082 (default)"
         options:
-          - ""
-          - "http://192.168.2.18:8080"
+          - "http://192.168.2.18:8082 (default)"
+          - "Legacy (http://192.168.2.18:8080)"
       uitest_parallel_workers:
         description: 'UITest parallel simulator workers'
         type: choice
@@ -35,7 +35,7 @@ on:
         type: string
 
       run_regression:
-        description: "Create a Regression RC run from Testiny plan 113 and run all UI tests"
+        description: "Create a Regression RC run from Testiny plan and run UI tests"
         required: false
         default: false
         type: boolean
@@ -57,7 +57,7 @@ on:
           - collaboration
           - integration
       rerun_failed_from_previous:
-        description: "Rerun failed UITests from previous run on this branch"
+        description: "Rerun previous failures on this branch and reuse its Testiny run if present"
         required: false
         default: false
         type: boolean
@@ -104,15 +104,11 @@ jobs:
     with:
       all: false
       mac_runner: ${{ inputs.mac_runner }}
-      test_service_url: ${{ inputs.test_service_url }}
+      test_service_url: ${{ inputs.test_service_url == 'Legacy (http://192.168.2.18:8080)' && 'http://192.168.2.18:8080' || '' }}
       test_dependencies: false
       run_critical_flows: true
-      # Logic:
-      # - critical + scope => critical,<scope>
-      # - critical only    => critical
-      # - scope only       => <scope>
-      # - neither          => all tests (empty tag filter)
-      ui_test_tags: ${{ inputs.run_uitests && inputs.ui_test_scope != '' && format('critical,{0}', inputs.ui_test_scope) || inputs.run_uitests && 'critical' || inputs.ui_test_scope }}
+      # Regression runs use the selected scope, or the Testiny plan when no filters are set.
+      ui_test_tags: ${{ !inputs.run_regression && inputs.run_uitests && inputs.ui_test_scope != '' && format('critical,{0}', inputs.ui_test_scope) || !inputs.run_regression && inputs.run_uitests && 'critical' || inputs.ui_test_scope }}
       ui_test_cases: ${{ inputs.ui_test_cases }}
       uitest_parallel_workers: ${{ inputs.uitest_parallel_workers }}
       rerun_failed_from_previous: ${{ inputs.rerun_failed_from_previous }}
