@@ -220,7 +220,6 @@ final class ProteusSessionRepairSchedulerTests: XCTestCase {
         XCTAssertNil(journal[.proteusSessionRepairAttempts])
     }
 
-
     // MARK: - Repairs pending from the extension
 
     private var pendingRepairKey: String {
