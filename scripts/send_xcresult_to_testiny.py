@@ -402,6 +402,13 @@ def plan_case_ids(plan_id: int) -> set[int]:
                 continue
         elif query_type == "FILTER":
             params["filter"] = {**spec, **PROJECT_FIELD}
+            # Saved filters may reference testcase_folder fields, so the alias must be joined.
+            params["map"] = {
+                "entities": ["testcase", "testcase_folder"],
+                "result": "testcase_folder",
+                "optional": True,
+                "idOnly": True,
+            }
         elif query_type == "TESTCASEFOLDER":
             folders.extend(spec.get("folders", []))
             continue
