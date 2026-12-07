@@ -36,7 +36,7 @@ package struct ConversationChannelIcon: View {
     package var body: some View {
         groupIcon.image
             .resizable()
-            .aspectRatio(contentMode: .fit)
+            .scaledToFit()
             .overlay(alignment: .bottomTrailing) {
                 if isPrivateChannel {
                     PrivateIcon()

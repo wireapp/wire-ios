@@ -653,7 +653,7 @@ extension ConversationContentViewController: UITableViewDelegate {
         if cellDescription?.supportsActions ?? false,
            let actionController = actionController ?? backupActionController,
            isLeading ? actionController.message.canAddReaction : actionController
-           .canPerformAction(action: .react("❤️")) {
+               .canPerformAction(action: .react("❤️")) {
             return actionController
         }
 

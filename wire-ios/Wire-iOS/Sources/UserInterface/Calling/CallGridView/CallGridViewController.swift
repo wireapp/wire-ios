@@ -30,6 +30,7 @@ protocol CallGridViewControllerDelegate: AnyObject {
 }
 
 final class CallGridViewController: UIViewController {
+
     // MARK: - Statics
 
     static let isCoveredKey = "isCovered"

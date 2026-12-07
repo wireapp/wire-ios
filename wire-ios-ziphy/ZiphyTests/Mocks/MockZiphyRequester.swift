@@ -58,7 +58,7 @@ final class MockZiphyRequester: ZiphyURLRequester {
     /// Sends the response for the given request.
     func respond() {
         guard let response else {
-            self.response = .error(MockZiphyRequesterError.noResponseFound)
+            response = .error(MockZiphyRequesterError.noResponseFound)
             respond()
             return
         }

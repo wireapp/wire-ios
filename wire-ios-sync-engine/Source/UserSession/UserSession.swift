@@ -16,12 +16,11 @@
 // along with this program. If not, see http://www.gnu.org/licenses/.
 //
 
-public import WireFoundation
-
 import Foundation
 import LocalAuthentication
 import WireDataModel
 import WireDomain
+public import WireFoundation
 
 /// An abstraction of the user session for use in the presentation
 /// layer.

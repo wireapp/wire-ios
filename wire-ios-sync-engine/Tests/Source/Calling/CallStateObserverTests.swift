@@ -278,8 +278,7 @@ class CallStateObserverTests: DatabaseTest, CallNotificationStyleProvider {
         XCTAssertEqual(notificationCenter.scheduledRequests.count, 1)
     }
 
-    func testIncomingCallsInUnfetchedConversationAreForwaredToTheNotificationDispatcher_whenCallStyleIsPushNotification(
-    ) {
+    func testIncomingCallsInUnfetchedConversationAreForwaredToTheNotificationDispatcher_whenCallStyleIsPushNotification() {
         // given
         callNotificationStyle = .pushNotifications
         conversationUI.needsToBeUpdatedFromBackend = true
