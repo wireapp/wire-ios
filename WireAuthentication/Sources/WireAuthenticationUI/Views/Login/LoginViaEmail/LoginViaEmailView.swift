@@ -45,11 +45,8 @@ package protocol LoginViaEmailFactory {
 package struct LoginViaEmailView: View {
 
     @StateObject private var viewModel: LoginViaEmailViewModel
-<<<<<<< HEAD
     @State private var didSubmitDeveloperCredentials = false
-=======
     @AccessibilityFocusState private var isCredentialsErrorFocused: Bool
->>>>>>> d8b9d251ca (fix: show incorrect login credentials inline - WPB-14685 (#5607))
 
     private typealias Strings = L10n.Localizable
 
