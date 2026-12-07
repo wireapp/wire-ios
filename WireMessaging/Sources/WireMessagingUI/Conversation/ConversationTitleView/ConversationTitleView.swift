@@ -17,11 +17,11 @@
 //
 
 import SwiftUI
+public import UIKit
 import WireAccountImageUI
 import WireDesign
-import WireReusableUIComponents
-public import UIKit
 import WireLocators
+import WireReusableUIComponents
 
 public class ConversationTitleView: UIView {
 

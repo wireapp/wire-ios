@@ -17,9 +17,8 @@
 //
 
 public import Foundation
-public import WireDataModel
-
 import GenericMessageProtocol
+public import WireDataModel
 
 // sourcery: AutoMockable
 /// Facilitate access to message related domain objects.

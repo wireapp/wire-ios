@@ -17,8 +17,8 @@
 //
 
 import Foundation
-import WireLogging
 package import WireFoundation
+import WireLogging
 
 package struct WireDriveGetPublicLinkPasswordUseCase {
 

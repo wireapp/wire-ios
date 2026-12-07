@@ -82,7 +82,7 @@ public final class AssetsPreprocessor: NSObject, ZMContextChangeTracker {
         for asset in message.assets where asset.hasOriginal {
             if asset.needsPreprocessing,
                let imageOperations = imageAssetPreprocessor?
-               .operations(forPreprocessingImageOwner: AssetImageOwnerAdapter(asset: asset)) {
+                   .operations(forPreprocessingImageOwner: AssetImageOwnerAdapter(asset: asset)) {
                 processingGroup.enter()
                 imageProcessingQueue.addOperations(imageOperations, waitUntilFinished: false)
             } else {
