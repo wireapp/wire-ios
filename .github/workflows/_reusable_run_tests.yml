@@ -236,14 +236,22 @@ jobs:
         run: |
           set -euo pipefail
 
-          if [[ "$RELEASE_BRANCH" != release/cycle-* ]]; then
+          # TODO: [WPB-30650] Revert this branch exception after the CI validation run.
+          if [[ "$RELEASE_BRANCH" == "chore/create-testiny-regression-test-run-from-workflows-WPB-30650" ]]; then
+            if ! [[ "$UI_TEST_CASES" =~ ^[0-9]+(,[0-9]+)*$ ]]; then
+              echo "::error::For PR validation, enter comma-separated numeric IDs in Specific Test"
+              exit 1
+            fi
+            RUN_TITLE="CI validation WPB-30650"
+          elif [[ "$RELEASE_BRANCH" == release/cycle-* ]]; then
+            RUN_TITLE="Regression RC ${RELEASE_BRANCH#release/cycle-}"
+          else
             echo "::error::Run this workflow from a release/cycle-<version> branch"
             exit 1
           fi
 
-          VERSION="${RELEASE_BRANCH#release/cycle-}"
           RUN_DATE="$(TZ=Europe/Berlin date '+%d/%m/%Y %H:%M')"
-          RUN_NAME="Regression RC ${VERSION} ${RUN_DATE}"
+          RUN_NAME="$RUN_TITLE $RUN_DATE"
           API_KEY="$(op read 'op://Test Automation/TESTINY_API_KEY_IOS/password')"
           echo "::add-mask::$API_KEY"
 
