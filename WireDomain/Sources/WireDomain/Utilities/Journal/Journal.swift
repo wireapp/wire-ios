@@ -167,6 +167,8 @@ public extension Journal {
         }
         let groups = Array(self[JournalKey.brokenMLSGroupIDs])
         result[JournalKey.brokenMLSGroupIDs.name] = groups.isEmpty ? "None" : groups.joined(separator: "\n")
+        let proteusSessionsPendingRepair = self[JournalKey.proteusSessionsPendingRepair].count
+        result[JournalKey.proteusSessionsPendingRepair.name] = "\(proteusSessionsPendingRepair)"
 
         return result
     }

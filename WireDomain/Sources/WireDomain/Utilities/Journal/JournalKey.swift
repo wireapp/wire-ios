@@ -144,6 +144,14 @@ public extension JournalKey where Value == Set<String> {
         defaultValue: []
     )
 
+    /// The remote clients whose Proteus session the notification service extension found broken, as
+    /// `"<user ID>/<client ID>"`. The main app schedules their repair (see `ProteusSessionRepairRecorder`).
+
+    static let proteusSessionsPendingRepair = Self(
+        "proteusSessionsPendingRepair",
+        defaultValue: []
+    )
+
 }
 
 public extension JournalKey where Value == Date? {

@@ -33,6 +33,15 @@ protocol ProteusSessionRepairScheduling {
 
 }
 
+// sourcery: AutoMockable
+public protocol PendingProteusSessionRepairScheduling {
+
+    /// Schedules the repairs of broken Proteus sessions that the notification service extension recorded
+    /// (see `ProteusSessionRepairRecorder`).
+    func schedulePendingRepairs() async
+
+}
+
 /// Schedules the repair of Proteus sessions that are broken, i.e. every message from a remote client fails to
 /// decrypt because the local session lost the keys that client encrypts for.
 ///
@@ -42,12 +51,14 @@ protocol ProteusSessionRepairScheduling {
 /// decrypting inside a CoreCrypto transaction.
 ///
 /// It is only used in the main app: a running app doesn't see the flag saved by the notification service extension.
+/// The extension records broken sessions in the `Journal` instead (see `ProteusSessionRepairRecorder`), and the app
+/// schedules their repairs with `schedulePendingRepairs()` once it has caught up with pending events.
 ///
 /// To avoid two clients resetting each other in a loop, a repair is scheduled at most once per client within
 /// `minimumInterval`. Attempts are persisted in the `Journal`. Updates are a read-modify-write of the journal value
 /// and are not synchronized; events are decrypted sequentially, and a lost update only causes one redundant repair.
 
-struct ProteusSessionRepairScheduler: ProteusSessionRepairScheduling {
+struct ProteusSessionRepairScheduler: ProteusSessionRepairScheduling, PendingProteusSessionRepairScheduling {
 
     static let defaultMinimumInterval: TimeInterval = 24 * 60 * 60
 
@@ -77,7 +88,38 @@ struct ProteusSessionRepairScheduler: ProteusSessionRepairScheduling {
             return
         }
 
-        let attemptKey = "\(senderUserID.uuidString)/\(senderClientID)"
+        await scheduleRepair(senderUserID: senderUserID, senderClientID: senderClientID)
+    }
+
+    func schedulePendingRepairs() async {
+        let pendingRepairs = journal[.proteusSessionsPendingRepair]
+        guard !pendingRepairs.isEmpty else {
+            return
+        }
+
+        WireLogger.proteus.info(
+            "scheduling \(pendingRepairs.count) repair(s) of broken sessions detected in the extension",
+            attributes: .safePublic
+        )
+
+        for pendingRepair in pendingRepairs {
+            if let client = Self.parseAttemptKey(pendingRepair) {
+                await scheduleRepair(senderUserID: client.senderUserID, senderClientID: client.senderClientID)
+            } else {
+                WireLogger.proteus.warn("ignoring invalid pending session repair", attributes: .safePublic)
+            }
+            journal.removeValue(pendingRepair, for: .proteusSessionsPendingRepair)
+        }
+
+        // Unlike after decrypting, nothing else saves the context here. Saving lets `ResetSessionRequestStrategy`
+        // pick up the flag.
+        await context.perform { [context] in
+            _ = context.saveOrRollback()
+        }
+    }
+
+    private func scheduleRepair(senderUserID: UUID, senderClientID: String) async {
+        let attemptKey = Self.attemptKey(senderUserID: senderUserID, senderClientID: senderClientID)
         let currentDate = now()
         var attempts = loadAttempts()
 
@@ -143,6 +185,23 @@ struct ProteusSessionRepairScheduler: ProteusSessionRepairScheduling {
             return false
         }
         return code == 406 || code == 202 || code == 212
+    }
+
+    /// Identifies a remote client in the attempts and in the repairs pending from the extension.
+    static func attemptKey(senderUserID: UUID, senderClientID: String) -> String {
+        "\(senderUserID.uuidString)/\(senderClientID)"
+    }
+
+    private static func parseAttemptKey(_ key: String) -> (senderUserID: UUID, senderClientID: String)? {
+        let components = key.split(separator: "/", omittingEmptySubsequences: false)
+        guard
+            components.count == 2,
+            let senderUserID = UUID(uuidString: String(components[0])),
+            !components[1].isEmpty
+        else {
+            return nil
+        }
+        return (senderUserID, String(components[1]))
     }
 
     // MARK: - Persistence
