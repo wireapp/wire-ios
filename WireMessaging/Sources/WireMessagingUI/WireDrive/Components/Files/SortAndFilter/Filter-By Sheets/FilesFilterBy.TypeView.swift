@@ -95,7 +95,7 @@ extension FilesFilterBy {
             } icon: {
                 Image(item.imageResource)
                     .resizable()
-                    .aspectRatio(contentMode: .fit)
+                    .scaledToFit()
                     .padding(.horizontal, iconHorizontalPadding)
                     .frame(minWidth: iconSpaceWidth)
                     .frame(height: iconSpaceHeight)

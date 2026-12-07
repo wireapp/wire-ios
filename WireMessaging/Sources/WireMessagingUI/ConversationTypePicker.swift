@@ -137,7 +137,7 @@ package struct ConversationTypePicker: View {
     func iconView(for imageName: String) -> some View {
         Image(imageName, bundle: .resources)
             .renderingMode(.template)
-            .aspectRatio(contentMode: .fit)
+            .scaledToFit()
             .foregroundStyle(ColorTheme.Base.primary(wireAccentColor).color)
             .frame(width: Constants.maxIconWidth)
     }
