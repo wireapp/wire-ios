@@ -23,6 +23,6 @@ import WireUtilities
 extension UUID: @retroactive SafeForLoggingStringConvertible {
 
     public var safeForLoggingDescription: String {
-        transportString()
+        transportString().readableHash
     }
 }
