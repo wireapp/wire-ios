@@ -51,10 +51,6 @@ on:
         type: boolean
         required: false
         default: false
-      testiny_run_name:
-        type: string
-        required: false
-        default: ''
       testiny_testplan_id:
         type: string
         required: false
@@ -361,10 +357,10 @@ jobs:
           print_logs_on_failure: ${{ job.status != 'success' }}
 
       - name: Upload XCResult results to Testiny
-        if: ${{ always() && inputs.run_critical_flows && (steps.testiny-regression-run.outputs.run_id != '' || steps.previous-failed-ui-tests.outputs.testiny_run_id != '' || (inputs.testiny_testplan_id == '' && inputs.testiny_run_name != '')) }}
+        if: ${{ always() && inputs.run_critical_flows && (steps.testiny-regression-run.outputs.run_id != '' || steps.previous-failed-ui-tests.outputs.testiny_run_id != '') }}
         shell: bash
         env:
-          TESTINY_RUN_NAME: ${{ steps.testiny-regression-run.outputs.run_name || steps.previous-failed-ui-tests.outputs.testiny_run_name || inputs.testiny_run_name }}
+          TESTINY_RUN_NAME: ${{ steps.testiny-regression-run.outputs.run_name || steps.previous-failed-ui-tests.outputs.testiny_run_name }}
           TESTINY_RUN_ID: ${{ steps.testiny-regression-run.outputs.run_id || steps.previous-failed-ui-tests.outputs.testiny_run_id }}
           TESTINY_CASE_IDS: ${{ steps.testiny-regression-run.outputs.case_ids || steps.previous-failed-ui-tests.outputs.ui_test_cases }}
           TESTINY_RERUN: ${{ steps.previous-failed-ui-tests.outputs.testiny_run_id != '' }}
@@ -391,18 +387,11 @@ jobs:
             exit 1
           fi
 
-          if [[ -n "$TESTINY_RUN_ID" ]]; then
-            python3 ./scripts/send_xcresult_to_testiny.py \
-              --xcresult "${XCRESULTS[@]}" \
-              --run-id "$TESTINY_RUN_ID" \
-              --case-ids "$TESTINY_CASE_IDS" \
-              --run-name "$TESTINY_RUN_NAME"
-          else
-            python3 ./scripts/send_xcresult_to_testiny.py \
-              --xcresult "${XCRESULTS[@]}" \
-              --run-name "$TESTINY_RUN_NAME" \
-              --require-existing-run
-          fi
+          python3 ./scripts/send_xcresult_to_testiny.py \
+            --xcresult "${XCRESULTS[@]}" \
+            --run-id "$TESTINY_RUN_ID" \
+            --case-ids "$TESTINY_CASE_IDS" \
+            --run-name "$TESTINY_RUN_NAME"
 
       - name: "Test all selected frameworks"
         if: ${{ inputs.test_dependencies || inputs.all }}
