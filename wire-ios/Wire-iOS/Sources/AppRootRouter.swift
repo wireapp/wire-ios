@@ -306,7 +306,7 @@ extension AppRootRouter: AppStateCalculatorDelegate {
     @MainActor
     private func resetAuthenticationCoordinatorIfNeeded(for state: AppState) {
         switch state {
-        case .authenticated:
+        case .authenticated, .loading:
             authenticationCoordinator?.tearDown()
             authenticationCoordinator = nil
         default:

@@ -20,6 +20,7 @@ import Combine
 import Foundation
 import SwiftUI
 import WireAuthentication
+import WireDataModel
 import WireDomain
 import WireLogging
 import WireSyncEngine
@@ -78,7 +79,11 @@ final class AuthenticationHostingController<Content: View>: UIHostingController<
     private func selectAccount(completion: (() -> Void)? = nil) {
         guard
             let sessionManager = SessionManager.shared,
-            let account = sessionManager.firstAuthenticatedAccount
+            let account = AuthenticationAccountSelection.accountToSelect(
+                accounts: sessionManager.accountManager.accounts,
+                selectedAccount: sessionManager.accountManager.selectedAccount,
+                authenticatedAccount: sessionManager.firstAuthenticatedAccount
+            )
         else {
             WireLogger.authentication.error("WireAuthentication requested exit but no account to go back to")
             return
@@ -109,6 +114,31 @@ final class AuthenticationHostingController<Content: View>: UIHostingController<
 
     func didRewindToThisView() {
         bridge.sendInboundEvent(.didRewindToThisView)
+    }
+
+}
+
+/// Chooses an account to return to when leaving authentication.
+enum AuthenticationAccountSelection {
+
+    static func accountToSelect(
+        accounts: Set<Account>,
+        selectedAccount: Account?,
+        authenticatedAccount: Account?
+    ) -> Account? {
+        if let authenticatedAccount {
+            return authenticatedAccount
+        }
+
+        // The account manager stores a set. Use a stable order so every account can be reached.
+        let sortedAccounts = accounts.sorted { $0.userIdentifier.uuidString < $1.userIdentifier.uuidString }
+        guard let selectedAccount,
+              let selectedIndex = sortedAccounts.firstIndex(of: selectedAccount) else {
+            return sortedAccounts.first
+        }
+
+        guard sortedAccounts.count > 1 else { return nil }
+        return sortedAccounts[(selectedIndex + 1) % sortedAccounts.count]
     }
 
 }
