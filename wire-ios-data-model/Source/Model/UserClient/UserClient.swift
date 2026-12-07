@@ -280,7 +280,7 @@ public class UserClient: ZMManagedObject, UserClientType {
             guard
                 let sessionID = await managedObjectContext?.perform({ self.proteusSessionID }),
                 let proteusService = await managedObjectContext?
-                .perform({ [managedObjectContext] in managedObjectContext?.proteusService })
+                    .perform({ [managedObjectContext] in managedObjectContext?.proteusService })
             else {
                 return false
             }

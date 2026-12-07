@@ -16,9 +16,8 @@
 // along with this program. If not, see http://www.gnu.org/licenses/.
 //
 
-package import KaliumBackup
-
 import Foundation
+package import KaliumBackup
 import WireFoundation
 
 package extension MessageBackupModel {

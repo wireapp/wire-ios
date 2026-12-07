@@ -158,7 +158,7 @@ struct WireDriveDirectUploadItemRow: View {
         case .uploaded, .cancelled:
             Image(fileType.imageResource)
                 .resizable()
-                .aspectRatio(contentMode: .fit)
+                .scaledToFit()
                 .frame(width: iconSize, height: iconSize)
         }
     }
