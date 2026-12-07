@@ -258,8 +258,8 @@
         "repositoryURL": "https://github.com/apple/swift-distributed-tracing.git",
         "state": {
           "branch": null,
-          "revision": "dc4030184203ffafbb2ec614352487235d747fe0",
-          "version": "1.4.1"
+          "revision": "9f982a7ec8dd815bf57024e39de592813ca14399",
+          "version": "1.7.4"
         }
       },
       {
@@ -321,8 +321,8 @@
         "repositoryURL": "https://github.com/apple/swift-nio.git",
         "state": {
           "branch": null,
-          "revision": "77b84ac2cd2ac9e4ac67d19f045fd5b434f56967",
-          "version": "2.101.0"
+          "revision": "7b21dca05cdb80b9806b3000ccc375d3306544e5",
+          "version": "2.105.3"
         }
       },
       {
@@ -330,8 +330,8 @@
         "repositoryURL": "https://github.com/apple/swift-nio-extras.git",
         "state": {
           "branch": null,
-          "revision": "4858e3120f71175373f835181b437116021c4c6e",
-          "version": "1.35.3"
+          "revision": "4534b6f4cbe78fb0948613f9c141c7f2542e5664",
+          "version": "1.35.4"
         }
       },
       {
@@ -384,8 +384,8 @@
         "repositoryURL": "https://github.com/apple/swift-service-context.git",
         "state": {
           "branch": null,
-          "revision": "d0997351b0c7779017f88e7a93bc30a1878d7f29",
-          "version": "1.3.0"
+          "revision": "853ba3d9ce78851b9cc20108e8bd4f13f7fa546c",
+          "version": "1.5.1"
         }
       },
       {
