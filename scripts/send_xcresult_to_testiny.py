@@ -128,9 +128,13 @@ def map_status(raw: str) -> str:
         return "NOTRUN"
     return status
 
-def execute_xcresulttool(*args: str) -> dict:
-    cmd = ["xcrun", "xcresulttool"] + list(args)
-    r = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+def execute_xcresulttool(*args: str, path: str) -> dict:
+    r = subprocess.run(
+        ["/usr/bin/xcrun", "xcresulttool", *args, "--path", os.path.abspath(path)],
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
     if r.returncode != 0:
         raise RuntimeError(f"xcresulttool error:\n{r.stderr.strip()}")
     return json.loads(r.stdout)
@@ -160,7 +164,7 @@ def collect_test_nodes_new_api(root: dict, tests: list):
 
 def parse_xcresult_new_api(path: str) -> List[FlatTest]:
     print("[INFO] Using Xcode 16+ xcresulttool API")
-    data = execute_xcresulttool("get", "test-results", "tests", "--path", path)
+    data = execute_xcresulttool("get", "test-results", "tests", path=path)
     raw = []
     for node in data.get("testNodes", []):
         collect_test_nodes_new_api(node, raw)
@@ -189,7 +193,7 @@ def collect_test_nodes_legacy(root, tests):
 
 def parse_xcresult_legacy(path: str) -> List[FlatTest]:
     print("[INFO] Using legacy xcresulttool API")
-    top = execute_xcresulttool("get", "--legacy", "--format", "json", "--path", path)
+    top = execute_xcresulttool("get", "--legacy", "--format", "json", path=path)
 
     raw = []
     collect_test_nodes_legacy(top, raw)

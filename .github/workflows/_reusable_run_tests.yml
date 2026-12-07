@@ -169,7 +169,7 @@ jobs:
 
       - name: Resolve failed UI tests from previous run
         id: previous-failed-ui-tests
-        if: ${{ inputs.run_critical_flows && inputs.rerun_failed_from_previous && inputs.ui_test_cases == '' }}
+        if: ${{ inputs.run_critical_flows && inputs.testiny_testplan_id == '' && inputs.rerun_failed_from_previous && inputs.ui_test_cases == '' }}
         env:
           GH_TOKEN: ${{ github.token }}
           INPUT_BRANCH: ${{ inputs.branch }}

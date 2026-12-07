@@ -129,9 +129,9 @@ extract_failed_cases_from_path() {
   rm -rf "$tmp_dir"
 }
 
-extract_failed_cases_from_github_runs() {
+extract_failed_cases_from_github_runs() (
   local branch="$1"
-  local run_filter run_id tmp_dir failed_cases
+  local run_filter run_id failed_cases
 
   if ! command -v gh >/dev/null 2>&1; then
     echo "[ERROR] gh is not available" >&2
@@ -183,7 +183,7 @@ extract_failed_cases_from_github_runs() {
 
   echo "[INFO] Failed Testiny cases from run $run_id: $failed_cases" >&2
   echo "$failed_cases"
-}
+)
 
 case "${1:-}" in
   --branch)
