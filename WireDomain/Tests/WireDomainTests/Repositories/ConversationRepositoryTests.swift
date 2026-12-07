@@ -801,7 +801,7 @@ final class ConversationRepositoryTests: XCTestCase {
         // Mock
 
         let conversation = await context.perform { [self] in
-            modelHelper.createGroupConversation(
+            return modelHelper.createGroupConversation(
                 id: Scaffolding.id,
                 domain: Scaffolding.domain,
                 in: context

@@ -62,7 +62,7 @@ extension ConversationInputBarViewController: UITextViewDelegate {
     func textView(_ textView: UITextView, shouldChangeTextIn range: NSRange, replacementText text: String) -> Bool {
         // send only if send key pressed
         let currentDevice = DeviceWrapper(device: .current)
-        if textView.returnKeyType == .send, text == "\n" {
+        if textView.returnKeyType == .send && (text == "\n") {
             if currentDevice.userInterfaceIdiom == .pad,
                canInsertMention {
                 insertBestMatchMention()

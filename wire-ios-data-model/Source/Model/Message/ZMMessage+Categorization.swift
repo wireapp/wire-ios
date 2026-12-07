@@ -299,9 +299,9 @@ extension MessageCategory: CustomDebugStringConvertible {
     public var debugDescription: String {
         let categories = MessageCategory.descriptions
             .filter { category, _ -> Bool in
-                contains(category)
+                return contains(category)
             }.map { _, description -> String in
-                description
+                return description
             }
         return categories.isEmpty ? "None" : categories.joined(separator: ", ")
     }

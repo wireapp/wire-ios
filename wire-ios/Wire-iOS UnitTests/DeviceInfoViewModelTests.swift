@@ -85,7 +85,8 @@ final class DeviceInfoViewModelTests: XCTestCase {
         showViewAlwaysAndUpdateWhenIsSelfClient_HideGetAllways(.mockExpired, isFromConversation: false)
     }
 
-    func testThatItCallsShowMyDeviceMethodInConversationUserClientDetailsActionsHandler_WhenOnShowMyDeviceTappedIsCalled() {
+    func testThatItCallsShowMyDeviceMethodInConversationUserClientDetailsActionsHandler_WhenOnShowMyDeviceTappedIsCalled(
+    ) {
         let expectation = expectation(description: "copy value should be called")
 
         mockConversationUserClientDetailsActions.showMyDevice_MockMethod = {
@@ -95,7 +96,8 @@ final class DeviceInfoViewModelTests: XCTestCase {
         wait(for: [expectation])
     }
 
-    func testThatItCallsHowToDoThatMethodInConversationUserClientDetailsActionsHandler_WhenOnHowToDoThatTappedIsCalled() {
+    func testThatItCallsHowToDoThatMethodInConversationUserClientDetailsActionsHandler_WhenOnHowToDoThatTappedIsCalled(
+    ) {
         let expectation = expectation(description: "copy value should be called")
 
         mockConversationUserClientDetailsActions.howToDoThat_MockMethod = {

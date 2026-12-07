@@ -296,7 +296,7 @@ final class SelfProfileViewController: UIViewController {
         let user = ZMUser.selfUser(in: userSession.contextProvider.viewContext)
         guard let userName = user.normalizedName,
               let useCase = SessionManager.shared?.activeUserSession?
-                  .createIndividualToTeamMigrationUseCase() else {
+              .createIndividualToTeamMigrationUseCase() else {
             return
         }
         userDidTapCreateTeam(useCase: useCase, userName: userName)

@@ -164,7 +164,7 @@ final class ConversationGuestOptionsViewModel {
     // TODO: copy?
     private func computeVisibleRows() -> [CellConfiguration] {
         var rows: [CellConfiguration] = [.allowGuestsToogle(
-            get: { [unowned self] in configuration.allowGuests },
+            get: { [unowned self] in return configuration.allowGuests },
             set: { [unowned self] in setAllowGuests($0, view: $1) },
             isEnabled: configuration.isConversationFromSelfTeam,
             isDriveConversation: configuration.isDriveConversation

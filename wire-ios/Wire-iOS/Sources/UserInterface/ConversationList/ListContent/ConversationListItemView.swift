@@ -27,7 +27,6 @@ extension Notification.Name {
 }
 
 final class ConversationListItemView: UIView {
-
     // MARK: UI constants
 
     static let minHeight: CGFloat = 64

@@ -17,8 +17,9 @@
 //
 
 public import WireAnalytics
-import WireDataModel
 public import WireFoundation
+
+import WireDataModel
 
 public protocol AppendKnockMessageUseCaseProtocol {
 

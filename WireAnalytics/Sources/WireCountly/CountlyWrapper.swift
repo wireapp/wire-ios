@@ -16,9 +16,9 @@
 // along with this program. If not, see http://www.gnu.org/licenses/.
 //
 
-public import Countly
 public import Foundation
 public import WireAnalytics
+public import Countly
 
 public struct CountlyWrapper: CountlyProtocol {
 

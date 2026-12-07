@@ -69,10 +69,10 @@ final class PullPendingUpdateEventsSyncTests: XCTestCase {
         api.getUpdateEventsSelfClientIDSinceEventID_MockValue = PayloadPager(start: "page1") { start in
             switch start {
             case "page1":
-                Scaffolding.page1
+                return Scaffolding.page1
 
             case "page2":
-                Scaffolding.page2
+                return Scaffolding.page2
 
             default:
                 throw "unknown page: \(start ?? "nil")"
@@ -127,7 +127,7 @@ final class PullPendingUpdateEventsSyncTests: XCTestCase {
         api.getUpdateEventsSelfClientIDSinceEventID_MockValue = PayloadPager(start: "page2") { start in
             switch start {
             case "page2":
-                Scaffolding.page2 // 2 events
+                return Scaffolding.page2 // 2 events
             default:
                 throw "unknown page: \(start ?? "nil")"
             }
@@ -187,7 +187,7 @@ final class PullPendingUpdateEventsSyncTests: XCTestCase {
         api.getUpdateEventsSelfClientIDSinceEventID_MockValue = PayloadPager(start: "page2") { start in
             switch start {
             case "page2":
-                Scaffolding.page2
+                return Scaffolding.page2
 
             default:
                 throw "unknown page: \(start ?? "nil")"

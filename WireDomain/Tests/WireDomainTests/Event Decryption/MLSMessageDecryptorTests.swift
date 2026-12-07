@@ -71,7 +71,7 @@ final class MLSMessageDecryptorTests: XCTestCase {
         // Mock
 
         let conversation = await context.perform { [self] in
-            modelHelper.createMLSConversation(
+            return modelHelper.createMLSConversation(
                 id: Scaffolding.conversationID.id,
                 mlsGroupID: Scaffolding.mlsGroupID,
                 in: context
@@ -170,7 +170,7 @@ final class MLSMessageDecryptorTests: XCTestCase {
     func testCancellation_stopsMessageAddDecryption() async throws {
         // Mock
         let conversation = await context.perform { [self] in
-            modelHelper.createMLSConversation(
+            return modelHelper.createMLSConversation(
                 id: Scaffolding.conversationID.id,
                 mlsGroupID: Scaffolding.mlsGroupID,
                 in: context

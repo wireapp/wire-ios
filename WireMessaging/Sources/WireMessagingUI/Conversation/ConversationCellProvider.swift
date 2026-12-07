@@ -16,8 +16,8 @@
 // along with this program. If not, see http://www.gnu.org/licenses/.
 //
 
-import SwiftUI
 public import UIKit
+import SwiftUI
 package import WireMessagingDomain
 
 public final class ConversationCellProvider {

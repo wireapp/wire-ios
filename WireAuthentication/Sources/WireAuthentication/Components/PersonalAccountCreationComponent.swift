@@ -18,9 +18,9 @@
 
 import Foundation
 import NeedleFoundation
+internal import WireAuthenticationUI
 import WireAuthenticationAPI
 internal import WireAuthenticationLogic
-internal import WireAuthenticationUI
 import WireNetwork
 
 final class PersonalAccountCreationComponent: Component<PersonalAccountCreationComponentDependency> {

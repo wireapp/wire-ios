@@ -136,7 +136,7 @@ final class DatabaseStatisticsController: UIViewController {
                 func addSize(of assets: [ZMAssetClientMessage], title: String, filter: (ZMAssetClientMessage) -> Bool) {
                     let filtered = assets.filter(filter)
                     let size = filtered.reduce(0) { count, asset -> Int64 in
-                        count + Int64(asset.size)
+                        return count + Int64(asset.size)
                     }
                     let titleWithCount = filtered.isEmpty ? title : title + " (\(filtered.count))"
                     self.addRow(

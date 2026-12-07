@@ -17,8 +17,9 @@
 //
 
 import SnapshotTesting
-import struct WireNetwork.HTTPRequest
 import XCTest
+
+import struct WireNetwork.HTTPRequest
 
 /// Provides convenience to snapshot `HTTPRequest` objects.
 struct HTTPRequestSnapshotHelper {

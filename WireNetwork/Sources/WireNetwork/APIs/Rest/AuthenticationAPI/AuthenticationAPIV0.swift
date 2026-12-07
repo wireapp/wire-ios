@@ -568,8 +568,7 @@ struct RegisterUserResponseV0: Decodable, ToAPIModelConvertible {
 
     enum CodingKeys: String, CodingKey {
         case accentID = "accent_id"
-        case assets
-        case email
+        case assets, email
         case id
         case locale
         case managedBy = "managed_by"

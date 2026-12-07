@@ -207,7 +207,7 @@ final class LegacyOneOnOneResolverTests: XCTestCase {
         )
 
         let conversation = await syncContext.perform { [self] in
-            makeOneOnOneConversation(qualifiedID: userID, in: syncContext)
+            return makeOneOnOneConversation(qualifiedID: userID, in: syncContext)
         }
 
         do {

@@ -27,21 +27,21 @@ final class PayloadPagerTests: XCTestCase {
         let sut = PayloadPager<[String]>(start: "first") { index in
             switch index {
             case "first":
-                PayloadPager.Page(
+                return PayloadPager.Page(
                     element: ["A", "B", "C"],
                     hasMore: true,
                     nextStart: "second"
                 )
 
             case "second":
-                PayloadPager.Page(
+                return PayloadPager.Page(
                     element: ["D", "E", "F"],
                     hasMore: true,
                     nextStart: "third"
                 )
 
             case "third":
-                PayloadPager.Page(
+                return PayloadPager.Page(
                     element: ["G", "H", "I"],
                     hasMore: false,
                     nextStart: ""
@@ -75,7 +75,7 @@ final class PayloadPagerTests: XCTestCase {
         let sut = PayloadPager<[String]>(start: "first") { index in
             switch index {
             case "first":
-                PayloadPager.Page(
+                return PayloadPager.Page(
                     element: ["A", "B", "C"],
                     hasMore: true,
                     nextStart: "second"

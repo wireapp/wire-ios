@@ -34,7 +34,7 @@ final class StaleCoreCryptoKeysTrackerTests: XCTestCase {
             self?.storage[key] = value
         }
         mockDefaults.stringArrayForKeyDefaultNameStringStringClosure = { [weak self] key in
-            self?.storage[key] as? [String]
+            return self?.storage[key] as? [String]
         }
         mockDefaults.removeObjectForKeyDefaultNameStringVoidClosure = { [weak self] key in
             self?.storage.removeValue(forKey: key)

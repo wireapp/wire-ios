@@ -16,11 +16,12 @@
 // along with this program. If not, see http://www.gnu.org/licenses/.
 //
 
-public import Combine
 public import Foundation
+public import Combine
+public import WireMessagingDomain
+
 import SwiftUI
 import WireFoundation
-public import WireMessagingDomain
 
 public final class ConversationChannelCreationFormViewModel: ObservableObject {
 

@@ -164,11 +164,11 @@ private extension DeviceStatus {
     var e2eIdentityStatus: E2EIdentityCertificateStatus {
         switch self {
         case .valid:
-            .valid
+            return .valid
         case .expired:
-            .expired
+            return .expired
         case .revoked:
-            .revoked
+            return .revoked
         @unknown default:
             preconditionFailure("Should have a valid status")
         }

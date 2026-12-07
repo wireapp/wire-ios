@@ -117,7 +117,7 @@ final class ConversationServicesOptionsViewModel {
         } else {
             state.rows = [
                 .allowAppsToggle(
-                    get: { [unowned self] in configuration.allowApps },
+                    get: { [unowned self] in return configuration.allowApps },
                     set: { [unowned self] in setAllowApps($0, sender: $1) }
                 )
             ]

@@ -201,16 +201,14 @@ struct DateSegmentButton: View {
 
 #Preview("With initial date") {
     ExpirationDatePickerView(viewModel: .preview(
-        date: Calendar.current.date(byAdding: .hour, value: 2, to: Date())
-    )
+        date: Calendar.current.date(byAdding: .hour, value: 2, to: Date()))
     )
     .colorScheme(.light)
 }
 
 #Preview("Date in the past") {
     ExpirationDatePickerView(viewModel: .preview(
-        date: Calendar.current.startOfDay(for: Date())
-    )
+        date: Calendar.current.startOfDay(for: Date()))
     )
     .colorScheme(.light)
 }

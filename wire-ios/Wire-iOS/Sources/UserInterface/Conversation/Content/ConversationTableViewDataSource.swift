@@ -933,13 +933,13 @@ extension ConversationTableViewDataSource {
 
             // filter redundant status cells
             if isMessageStatus(
-                   of: previousSectionIndex,
-                   redundantTo: currentSectionIndex,
-                   in: sections,
-                   selfUser: selfUser,
-                   messages: messages
-               ),
-               messages.indices.contains(previousSectionIndex) {
+                of: previousSectionIndex,
+                redundantTo: currentSectionIndex,
+                in: sections,
+                selfUser: selfUser,
+                messages: messages
+            ),
+                messages.indices.contains(previousSectionIndex) {
 
                 // collapse the status view's height
                 let previousMessage = messages[previousSectionIndex]

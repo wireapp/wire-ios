@@ -19,8 +19,9 @@
 public import Foundation
 public import WireCallingDomain
 public import WireFoundation
-import WireLogging
 public import WireNetwork
+
+import WireLogging
 
 /// The single implementation of `WireCallingDomain.MeetingRepositoryProtocol`.
 ///

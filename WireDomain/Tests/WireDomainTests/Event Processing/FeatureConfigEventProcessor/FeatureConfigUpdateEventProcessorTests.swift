@@ -18,8 +18,9 @@
 
 import WireNetwork
 import XCTest
-@testable import WireDomain
 @testable import WireDomainSupport
+
+@testable import WireDomain
 
 final class FeatureConfigUpdateEventProcessorTests: XCTestCase {
 

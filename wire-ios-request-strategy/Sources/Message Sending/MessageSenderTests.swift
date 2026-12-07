@@ -1026,7 +1026,7 @@ final class MessageSenderTests: MessagingTestBase {
         func withBroadcastProteusMessageFailing(with error: NetworkError) -> Arrangement {
             messageApi.broadcastProteusMessageMessage_MockMethod = { [weak messageApi] _ in
                 if let count = messageApi?.broadcastProteusMessageMessage_Invocations.count, count > 1 {
-                    (Scaffolding.messageSendingStatusSuccess, Scaffolding.responseSuccess)
+                    return (Scaffolding.messageSendingStatusSuccess, Scaffolding.responseSuccess)
                 } else {
                     throw error
                 }
@@ -1041,7 +1041,7 @@ final class MessageSenderTests: MessagingTestBase {
                 } else {
                     if let count = messageApi?.sendProteusMessageMessageConversationIDExpirationDate_Invocations.count,
                        count > 1 {
-                        (Scaffolding.messageSendingStatusSuccess, Scaffolding.responseSuccess)
+                        return (Scaffolding.messageSendingStatusSuccess, Scaffolding.responseSuccess)
                     } else {
                         throw error
                     }

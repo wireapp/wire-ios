@@ -22,8 +22,9 @@ import WireMockTransport
 import WireRequestStrategy
 import WireTesting
 import XCTest
-@testable import WireDataModelSupport
 @testable import WireShareEngine
+
+@testable import WireDataModelSupport
 
 final class FakeAuthenticationStatus: AuthenticationStatusProvider {
     var state: AuthenticationState = .authenticated

@@ -71,7 +71,7 @@ struct UserClientDeveloperItemsProvider: DeveloperToolsContextItemsProvider {
             guard let client = try await sync
                 .perform({ try sync.existingObject(with: userClientObjectID) as? UserClient }),
                 let selfClient = try await sync
-                    .perform({ try sync.existingObject(with: selfClientObjectID) as? UserClient }) else {
+                .perform({ try sync.existingObject(with: selfClientObjectID) as? UserClient }) else {
                 return
             }
             _ = await selfClient.establishSessionWithClient(

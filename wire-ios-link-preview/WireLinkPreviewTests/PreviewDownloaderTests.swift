@@ -264,7 +264,8 @@ class PreviewDownloaderTests: XCTestCase {
         assertThatItCallsTheDipositionHandler(.allow, contentType: "text/html")
     }
 
-    func testThatItCallsTheDispositionHandlerWithAllowAndDoesNotCallTheDownloadCompletionForContentTypeHTMLWithCharset() {
+    func testThatItCallsTheDispositionHandlerWithAllowAndDoesNotCallTheDownloadCompletionForContentTypeHTMLWithCharset(
+    ) {
         assertThatItCallsTheDipositionHandler(.allow, contentType: "text/html;charset=utf-8")
     }
 

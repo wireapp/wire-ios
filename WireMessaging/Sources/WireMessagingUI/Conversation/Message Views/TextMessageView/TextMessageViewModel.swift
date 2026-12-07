@@ -16,8 +16,8 @@
 // along with this program. If not, see http://www.gnu.org/licenses/.
 //
 
-package import Foundation
 import SwiftUI
+package import Foundation
 
 package class TextMessageViewModel: ObservableObject, Hashable, @unchecked Sendable {
 

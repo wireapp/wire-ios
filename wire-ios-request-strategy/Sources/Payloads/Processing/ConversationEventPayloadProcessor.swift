@@ -435,7 +435,7 @@ struct ConversationEventPayloadProcessor {
             ),
             let timestamp = payload.timestamp,
             conversation.lastServerTimeStamp == nil || conversation
-                .lastServerTimeStamp! < timestamp // Discard event if it has already been applied
+            .lastServerTimeStamp! < timestamp // Discard event if it has already been applied
         else {
             WireLogger.eventProcessing.error("Conversation receipt mode has already been updated, aborting...")
             return

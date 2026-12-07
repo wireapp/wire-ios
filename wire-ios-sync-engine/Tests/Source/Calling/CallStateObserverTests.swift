@@ -278,7 +278,8 @@ class CallStateObserverTests: DatabaseTest, CallNotificationStyleProvider {
         XCTAssertEqual(notificationCenter.scheduledRequests.count, 1)
     }
 
-    func testIncomingCallsInUnfetchedConversationAreForwaredToTheNotificationDispatcher_whenCallStyleIsPushNotification() {
+    func testIncomingCallsInUnfetchedConversationAreForwaredToTheNotificationDispatcher_whenCallStyleIsPushNotification(
+    ) {
         // given
         callNotificationStyle = .pushNotifications
         conversationUI.needsToBeUpdatedFromBackend = true
@@ -340,7 +341,7 @@ class CallStateObserverTests: DatabaseTest, CallNotificationStyleProvider {
 
         // expect
         customExpectation(forNotification: CallStateObserver.CallInProgressNotification, object: nil) { _ -> Bool in
-            true
+            return true
         }
 
         // when
@@ -378,7 +379,7 @@ class CallStateObserverTests: DatabaseTest, CallNotificationStyleProvider {
 
         // expect
         customExpectation(forNotification: CallStateObserver.CallInProgressNotification, object: nil) { _ -> Bool in
-            true
+            return true
         }
 
         // when
@@ -426,9 +427,9 @@ class CallStateObserverTests: DatabaseTest, CallNotificationStyleProvider {
         // expect
         customExpectation(forNotification: CallStateObserver.CallInProgressNotification, object: nil) { note -> Bool in
             if let open = note.userInfo?[CallStateObserver.CallInProgressKey] as? Bool, open == false {
-                true
+                return true
             } else {
-                false
+                return false
             }
         }
 

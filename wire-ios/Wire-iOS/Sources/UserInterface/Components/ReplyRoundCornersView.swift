@@ -23,7 +23,6 @@ import WireSyncEngine
 import WireUtilities
 
 final class ReplyRoundCornersView: UIControl {
-
     // MARK: - Properties
 
     typealias ViewColors = SemanticColors.View

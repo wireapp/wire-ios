@@ -23,9 +23,10 @@ import WireData
 import WireFoundation
 import WireTesting
 import XCTest
+@testable import WireNetwork
+
 @testable @preconcurrency import WireDataModel
 @testable import WireDataModelSupport
-@testable import WireNetwork
 
 @preconcurrency
 final class MLSServiceTests: ZMConversationTestsBase, MLSServiceDelegate {

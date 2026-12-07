@@ -16,11 +16,12 @@
 // along with this program. If not, see http://www.gnu.org/licenses/.
 //
 
-package import Foundation
-import SwiftUI
 package import WireCallingDomain
-import WireCallingDomainSupport
+package import Foundation
 package import WireFoundation
+
+import SwiftUI
+import WireCallingDomainSupport
 import WireLogging
 
 /// ViewModel responsible for the AllMeetingsView screen.
@@ -95,10 +96,11 @@ package final class AllMeetingsViewModel {
 
     func meetingLinkTapped(_ meeting: Meeting) {
         guard let fetchMeetingLink, meetingsViewModel.isOrganizer(meeting) else { return }
-        let refreshLink: (@Sendable (String?) async throws -> MeetingLink?)? = if let refreshMeetingLink {
-            { try await refreshMeetingLink(meeting.id, $0) }
+        let refreshLink: (@Sendable (String?) async throws -> MeetingLink?)?
+        if let refreshMeetingLink {
+            refreshLink = { try await refreshMeetingLink(meeting.id, $0) }
         } else {
-            nil
+            refreshLink = nil
         }
         presentedLink = MeetingLinkViewModel(
             fetchLink: { try await fetchMeetingLink(meeting.id) },

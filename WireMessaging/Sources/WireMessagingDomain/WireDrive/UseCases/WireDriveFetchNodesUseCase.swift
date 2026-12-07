@@ -16,8 +16,8 @@
 // along with this program. If not, see http://www.gnu.org/licenses/.
 //
 
-package import Combine
 import Foundation
+package import Combine
 
 /// Fetches nodes for a particular configuration, and mutating the injected WireDriveNodesCollection.
 package final class WireDriveFetchNodesUseCase: Sendable {

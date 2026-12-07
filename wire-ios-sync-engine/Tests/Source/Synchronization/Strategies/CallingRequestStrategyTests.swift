@@ -755,7 +755,7 @@ class MockFetchUserClientsUseCase: FetchUserClientsUseCaseProtocol {
         if let error = mockErrorForFetchUserClients {
             throw error
         } else {
-            mockReturnValueForFetchUserClients
+            return mockReturnValueForFetchUserClients
         }
     }
 }

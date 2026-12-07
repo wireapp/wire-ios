@@ -75,9 +75,9 @@ final class ProximityMonitorManager: NSObject {
         let ongoingCalls = callCenter.nonIdleCalls.filter { (_, callState: CallState) -> Bool in
             switch callState {
             case .established, .establishedDataChannel, .answered(degraded: false), .outgoing(_, degraded: false):
-                true
+                return true
             default:
-                false
+                return false
             }
         }
 

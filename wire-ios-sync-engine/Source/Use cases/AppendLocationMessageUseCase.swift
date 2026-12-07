@@ -16,9 +16,10 @@
 // along with this program. If not, see http://www.gnu.org/licenses/.
 //
 
-public import WireAnalytics
-import WireDataModel
 public import WireFoundation
+public import WireAnalytics
+
+import WireDataModel
 
 public protocol AppendLocationMessageUseCaseProtocol {
 

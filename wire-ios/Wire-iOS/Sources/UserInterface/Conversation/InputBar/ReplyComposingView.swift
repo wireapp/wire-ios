@@ -66,7 +66,6 @@ private extension ZMConversationMessage {
 // MARK: - ReplyComposingView
 
 final class ReplyComposingView: UIView {
-
     // MARK: - Properties
 
     let message: ZMConversationMessage

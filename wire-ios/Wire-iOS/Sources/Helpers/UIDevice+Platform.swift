@@ -22,9 +22,9 @@ extension UIDevice {
 
     static var isSimulator: Bool {
         #if targetEnvironment(simulator)
-            true
+            return true
         #else
-            false
+            return false
         #endif
 
     }

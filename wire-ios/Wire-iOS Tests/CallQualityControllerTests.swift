@@ -17,9 +17,10 @@
 //
 
 import WireCommonComponents
-import WireSyncEngineSupport
 import WireTestingPackage
 import XCTest
+
+import WireSyncEngineSupport
 @testable import Wire
 
 final class CallQualityControllerTests: XCTestCase, CoreDataFixtureTestHelper {

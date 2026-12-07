@@ -171,7 +171,7 @@ class ZMMessageTests_Removal: BaseZMClientMessageTests {
     func testThatAClientMessageIsRemovedWhenAskForDeletion() throws {
         // when
         let removed = try checkThatAMessageIsRemoved { () -> ZMMessage in
-            ZMClientMessage(nonce: UUID.create(), managedObjectContext: self.uiMOC)
+            return ZMClientMessage(nonce: UUID.create(), managedObjectContext: self.uiMOC)
         }
         // then
         XCTAssertTrue(removed)
@@ -213,7 +213,7 @@ class ZMMessageTests_Removal: BaseZMClientMessageTests {
     func testThatATextMessageIsRemovedWhenAskForDeletion() throws {
         // when
         let removed = try checkThatAMessageIsRemoved { () -> ZMMessage in
-            TextMessage(nonce: UUID.create(), managedObjectContext: uiMOC)
+            return TextMessage(nonce: UUID.create(), managedObjectContext: uiMOC)
         }
         // then
         XCTAssertTrue(removed)
@@ -222,7 +222,7 @@ class ZMMessageTests_Removal: BaseZMClientMessageTests {
     func testThatAnAssetClientMessageIsRemovedWhenAskForDeletion() throws {
         // when
         let removed = try checkThatAMessageIsRemoved { () -> ZMMessage in
-            ZMAssetClientMessage(nonce: UUID.create(), managedObjectContext: uiMOC)
+            return ZMAssetClientMessage(nonce: UUID.create(), managedObjectContext: uiMOC)
         }
 
         // then
@@ -232,7 +232,7 @@ class ZMMessageTests_Removal: BaseZMClientMessageTests {
     func testThatAnPreE2EETextMessageIsRemovedWhenAskedForDeletion() throws {
         // when
         let removed = try checkThatAMessageIsRemoved { () -> ZMMessage in
-            TextMessage(nonce: UUID.create(), managedObjectContext: uiMOC)
+            return TextMessage(nonce: UUID.create(), managedObjectContext: uiMOC)
         }
         // then
         XCTAssertTrue(removed)
@@ -241,7 +241,7 @@ class ZMMessageTests_Removal: BaseZMClientMessageTests {
     func testThatAnPreE2EEImageMessageIsRemovedWhenAskedForDeletion() throws {
         // when
         let removed = try checkThatAMessageIsRemoved { () -> ZMMessage in
-            ZMImageMessage(nonce: UUID.create(), managedObjectContext: uiMOC)
+            return ZMImageMessage(nonce: UUID.create(), managedObjectContext: uiMOC)
         }
 
         // then
@@ -251,7 +251,7 @@ class ZMMessageTests_Removal: BaseZMClientMessageTests {
     func testThatAnPreE2EEKnockMessageIsRemovedWhenAskedForDeletion() throws {
         // when
         let removed = try checkThatAMessageIsRemoved { () -> ZMMessage in
-            ZMKnockMessage(nonce: UUID.create(), managedObjectContext: uiMOC)
+            return ZMKnockMessage(nonce: UUID.create(), managedObjectContext: uiMOC)
         }
 
         // then

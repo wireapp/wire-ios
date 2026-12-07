@@ -22,7 +22,6 @@ import WireLogging
 import WireSyncEngine
 
 extension ConversationContentViewController {
-
     // MARK: - EditMessages
 
     func editLastMessage() {

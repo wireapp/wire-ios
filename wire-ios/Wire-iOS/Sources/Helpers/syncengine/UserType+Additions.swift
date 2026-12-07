@@ -22,9 +22,9 @@ extension UserType {
 
     var canSeeServices: Bool {
         #if ADD_SERVICE_DISABLED
-            false
+            return false
         #else
-            hasTeam
+            return hasTeam
         #endif
     }
 

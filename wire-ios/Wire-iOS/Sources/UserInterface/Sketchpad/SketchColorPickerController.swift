@@ -179,7 +179,6 @@ final class SketchColorPickerController: UIViewController {
 }
 
 extension SketchColorPickerController: UICollectionViewDataSource, UICollectionViewDelegateFlowLayout {
-
     // MARK: - UICollectionViewDataSource
 
     func collectionView(_ collectionView: UICollectionView, numberOfItemsInSection section: Int) -> Int {

@@ -279,7 +279,7 @@ final class ProfileViewControllerViewModel: NSObject, ProfileViewControllerViewM
 
         guard let conversationID = conversation.qualifiedID,
               let useCase = userSession.clientSessionComponent?
-                  .clearConversationContentUseCase(conversationID: conversationID) else {
+              .clearConversationContentUseCase(conversationID: conversationID) else {
             return
         }
 

@@ -69,7 +69,7 @@ final class ConversationMessageTimerUpdateEventProcessorTests: XCTestCase {
         // Mock
 
         let conversation = await context.perform { [self] in
-            modelHelper.createGroupConversation(in: context)
+            return modelHelper.createGroupConversation(in: context)
         }
 
         conversationLocalStore.fetchOrCreateConversationIdDomain_MockValue = conversation

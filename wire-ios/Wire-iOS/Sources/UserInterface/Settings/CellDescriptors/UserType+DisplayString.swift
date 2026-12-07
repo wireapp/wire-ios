@@ -32,7 +32,7 @@ extension UserType {
         guard
             let handleString,
             let domainString
-        else { return handleString }
+        else { return self.handleString }
 
         return handleString + domainString
     }

@@ -207,7 +207,7 @@ public class ZMClientRegistrationStatus: NSObject, ClientRegistrationDelegate {
 
         // when the registration fails because the password is missing or wrong, we need to stop making requests until
         // we have a new password
-        if needsToCheckCredentials, emailCredentials == nil {
+        if needsToCheckCredentials && emailCredentials == nil {
             return .waitingForLogin
         }
 
@@ -354,8 +354,8 @@ public class ZMClientRegistrationStatus: NSObject, ClientRegistrationDelegate {
         var error: NSError = error
 
         // we should not reset login state for client registration errors
-        if error.code != UserSessionErrorCode.needsPasswordToRegisterClient.rawValue, error
-            .code != UserSessionErrorCode.needsToRegisterEmailToRegisterClient.rawValue, error
+        if error.code != UserSessionErrorCode.needsPasswordToRegisterClient.rawValue && error
+            .code != UserSessionErrorCode.needsToRegisterEmailToRegisterClient.rawValue && error
             .code != UserSessionErrorCode.canNotRegisterMoreClients.rawValue {
             emailCredentials = nil
         }

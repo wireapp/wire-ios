@@ -17,11 +17,11 @@
 //
 
 import Foundation
-import QuickLookThumbnailing
 import UIKit
+public import WireMessagingDomain
+import QuickLookThumbnailing
 import UniformTypeIdentifiers
 import WireLogging
-public import WireMessagingDomain
 
 @MainActor
 public final class AttachmentsCarouselViewModel: ObservableObject {

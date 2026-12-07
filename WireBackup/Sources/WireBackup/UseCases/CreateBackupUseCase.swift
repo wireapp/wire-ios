@@ -16,11 +16,12 @@
 // along with this program. If not, see http://www.gnu.org/licenses/.
 //
 
-import Foundation
-@preconcurrency import KaliumBackup
+public import WireUtilitiesPackage
 public import WireFoundation
 public import WireLogging
-public import WireUtilitiesPackage
+
+import Foundation
+@preconcurrency import KaliumBackup
 
 public struct CreateBackupUseCase: CreateBackupUseCaseProtocol {
 

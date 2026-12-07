@@ -18,8 +18,8 @@
 
 import SwiftUI
 import WireFoundation
-package import WireMessagingData
 package import WireMessagingDomain
+package import WireMessagingData
 
 package struct RecycleBinContainer: View {
     @Environment(\.dismiss) private var dismiss

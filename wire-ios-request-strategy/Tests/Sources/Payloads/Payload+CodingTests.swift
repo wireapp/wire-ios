@@ -17,8 +17,9 @@
 //
 
 import Foundation
-import WireTransport
 import XCTest
+
+import WireTransport
 @testable import WireRequestStrategy
 
 private struct CodableAPIVersionAwareObject: CodableAPIVersionAware {

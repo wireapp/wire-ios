@@ -90,8 +90,7 @@ public extension NSManagedObjectContext {
 enum MessageDestructionType: String {
     static let UserInfoKey = "destructionType"
 
-    case obfuscation
-    case deletion
+    case obfuscation, deletion
 }
 
 @objcMembers

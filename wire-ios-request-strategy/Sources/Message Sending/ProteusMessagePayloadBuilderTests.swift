@@ -68,8 +68,8 @@ final class ProteusMessagePayloadBuilderTests: XCTestCase {
 
         XCTAssertEqual(createdMessage.hasBlob, true)
         let clientIds = createdMessage.recipients.flatMap { userEntry -> [Proteus_ClientId] in
-            (userEntry.clients).map { clientEntry -> Proteus_ClientId in
-                clientEntry.client
+            return (userEntry.clients).map { clientEntry -> Proteus_ClientId in
+                return clientEntry.client
             }
         }
         let clientSet = Set(clientIds)

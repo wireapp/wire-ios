@@ -329,7 +329,6 @@ final class MockLocationMessageData: NSObject, LocationMessageData {
 }
 
 class MockMessage: NSObject, ZMConversationMessage, ConversationCompositeMessage, SwiftConversationMessage {
-
     // MARK: - ConversationCompositeMessage
 
     var compositeMessageData: CompositeMessageData?

@@ -18,8 +18,9 @@
 
 public import Foundation
 import os
-import WireCrypto
 public import WireFoundation
+
+import WireCrypto
 
 // sourcery: AutoMockable
 public protocol CookieStorageProtocol: Sendable {

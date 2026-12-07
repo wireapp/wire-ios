@@ -373,13 +373,13 @@ public extension WireCallCenterV3 {
         return nonIdleCalls.compactMap { (key: AVSIdentifier, value: CallState) -> ZMConversation? in
             switch value {
             case .establishedDataChannel, .established, .answered, .outgoing:
-                ZMConversation.fetch(
+                return ZMConversation.fetch(
                     with: key.identifier,
                     domain: key.domain,
                     in: userSession.managedObjectContext
                 )
             default:
-                nil
+                return nil
             }
         }
     }
@@ -387,7 +387,7 @@ public extension WireCallCenterV3 {
     /// Returns conversations with a non idle call state.
     func nonIdleCallConversations(in userSession: ZMUserSession) -> [ZMConversation] {
         nonIdleCalls.compactMap { (key: AVSIdentifier, _: CallState) -> ZMConversation? in
-            ZMConversation.fetch(
+            return ZMConversation.fetch(
                 with: key.identifier,
                 domain: key.domain,
                 in: userSession.managedObjectContext

@@ -17,8 +17,8 @@
 //
 
 import CellsSDK
-package import Foundation
 import WireMessagingDomain
+package import Foundation
 
 package struct WireDriveNodeVersionsNetworkModel: Equatable, Hashable, Sendable {
     package let versions: [Version]

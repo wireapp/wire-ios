@@ -70,7 +70,6 @@ enum SettingKey: String, CaseIterable {
 
 /// Model object for locally stored (not in SE or AVS) user app settings
 class Settings {
-
     // MARK: - subscript
 
     subscript<T>(index: SettingKey) -> T? {
@@ -182,7 +181,7 @@ class Settings {
     func restoreLastUsedAVSSettings() {
         if let savedIntensity = defaults
             .object(forKey: SettingKey.avsMediaManagerPersistentIntensity.rawValue) as? NSNumber,
-           let intensityLevel = AVSIntensityLevel(rawValue: UInt(savedIntensity.intValue)) {
+            let intensityLevel = AVSIntensityLevel(rawValue: UInt(savedIntensity.intValue)) {
             AVSMediaManager.sharedInstance().intensityLevel = intensityLevel
         } else {
             AVSMediaManager.sharedInstance().intensityLevel = .full

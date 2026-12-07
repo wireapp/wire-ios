@@ -79,11 +79,11 @@ package struct MeetingOccurrencePaginator {
         )
         while occurrenceStart < lowerBound {
             guard let nextStart = nextOccurrenceStart(
-                      after: occurrenceStart,
-                      recurrence: recurrence,
-                      calendar: calendar
-                  ),
-                  nextStart > occurrenceStart else {
+                after: occurrenceStart,
+                recurrence: recurrence,
+                calendar: calendar
+            ),
+                nextStart > occurrenceStart else {
                 return nil
             }
 

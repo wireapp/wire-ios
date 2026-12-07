@@ -16,8 +16,8 @@
 // along with this program. If not, see http://www.gnu.org/licenses/.
 //
 
-public import Combine
 import Foundation
+public import Combine
 
 public protocol SenderNameObserverProtocol {
     var authorChangedPublisher: AnyPublisher<String, Never>? { get }

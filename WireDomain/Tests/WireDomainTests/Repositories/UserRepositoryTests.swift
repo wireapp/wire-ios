@@ -217,7 +217,7 @@ final class UserRepositoryTests: XCTestCase {
         // Mock
 
         let selfUser = await context.perform { [self] in
-            modelHelper.createSelfUser(
+            return modelHelper.createSelfUser(
                 id: .mockID1,
                 in: context
             )
@@ -244,7 +244,7 @@ final class UserRepositoryTests: XCTestCase {
         // Mock
 
         let user = await context.perform { [self] in
-            modelHelper.createUser(
+            return modelHelper.createUser(
                 id: .mockID1,
                 in: context
             )
@@ -353,7 +353,7 @@ final class UserRepositoryTests: XCTestCase {
         // Mock
 
         let user = await context.perform { [self] in
-            modelHelper.createSelfUser(
+            return modelHelper.createSelfUser(
                 id: .mockID1,
                 in: context
             )

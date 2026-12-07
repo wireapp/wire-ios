@@ -180,7 +180,7 @@ struct SettingsCellDescriptorFactory {
                 )
             },
             previewGenerator: { _ -> SettingsCellPreview in
-                SettingsCellPreview.badge(ZMUser.selfUser()?.clients.count ?? 0)
+                return SettingsCellPreview.badge(ZMUser.selfUser()?.clients.count ?? 0)
             },
             icon: .devices,
             copiableText: nil,

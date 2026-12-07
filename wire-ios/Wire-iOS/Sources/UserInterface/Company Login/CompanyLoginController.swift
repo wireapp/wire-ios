@@ -142,7 +142,6 @@ final class CompanyLoginController: NSObject, CompanyLoginRequesterDelegate {
 // MARK: - Company Login
 
 extension CompanyLoginController {
-
     // MARK: - Login Prompt Presentation
 
     /// Presents the SSO login alert. If the code is available in the clipboard, we pre-fill it.

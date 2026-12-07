@@ -477,7 +477,7 @@ final class TokenField: UIView {
 
         guard let attachmentCharacter = UnicodeScalar.textAttachmentCharacter,
               let firstCharacterIndex = text.unicodeScalars
-                  .firstIndex(where: { $0 != attachmentCharacter && !CharacterSet.whitespaces.contains($0) }) else {
+              .firstIndex(where: { $0 != attachmentCharacter && !CharacterSet.whitespaces.contains($0) }) else {
             return
         }
 

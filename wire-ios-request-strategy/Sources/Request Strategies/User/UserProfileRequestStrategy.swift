@@ -148,7 +148,7 @@ class UserProfileByQualifiedIDTranscoder: IdentifierObjectSyncTranscoder {
         guard
             apiVersion > .v0,
             let payloadData = Payload.QualifiedUserIDList(qualifiedIDs: Array(identifiers))
-                .payloadData(encoder: encoder),
+            .payloadData(encoder: encoder),
             let payloadAsString = String(bytes: payloadData, encoding: .utf8)
         else {
             return nil

@@ -17,10 +17,10 @@
 //
 
 import CellsSDK
-package import Foundation
 import UniformTypeIdentifiers
 import WireFoundation
 package import WireMessagingDomain
+package import Foundation
 
 package struct WireDriveNodeNetworkModel: Equatable, Hashable, Sendable {
     package let uuid: UUID

@@ -19,8 +19,8 @@
 import Foundation
 import NeedleFoundation
 import WireAuthenticationAPI
-internal import WireAuthenticationLogic
 internal import WireAuthenticationUI
+internal import WireAuthenticationLogic
 import WireNetwork
 
 protocol ReloginViaSSOComponentDependency: Dependency {

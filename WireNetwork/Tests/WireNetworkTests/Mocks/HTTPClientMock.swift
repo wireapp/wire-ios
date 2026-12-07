@@ -48,7 +48,7 @@ final class HTTPClientMock: HTTPClient {
             if responses.isEmpty {
                 throw HTTPClientMockError(message: "no more responses")
             } else {
-                responses.removeFirst()
+                return responses.removeFirst()
             }
         }
     }

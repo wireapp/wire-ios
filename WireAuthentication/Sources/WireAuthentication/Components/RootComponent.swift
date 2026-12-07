@@ -19,13 +19,13 @@
 import Combine
 import NeedleFoundation
 import SwiftUI
-import WireAuthenticationAPI
-internal import WireAuthenticationLogic
-internal import WireAuthenticationUI
-import WireFoundation
-import WireMultiBackendUI
 import WireNetwork
 import WireReusableUIComponents
+internal import WireAuthenticationUI
+import WireAuthenticationAPI
+import WireMultiBackendUI
+internal import WireAuthenticationLogic
+import WireFoundation
 
 final class RootComponent: BootstrapComponent {
 

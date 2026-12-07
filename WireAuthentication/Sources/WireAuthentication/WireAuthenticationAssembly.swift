@@ -21,12 +21,12 @@ import Foundation
 import NeedleFoundation
 import SwiftUI
 import WireAuthenticationAPI
-internal import WireAuthenticationLogic
-internal import WireAuthenticationUI
 import WireFoundation
 import WireMultiBackendUI
 import WireNetwork
 import WireReusableUIComponents
+internal import WireAuthenticationUI
+internal import WireAuthenticationLogic
 
 public typealias WireAuthenticationBridge = WireAuthenticationAPI.WireAuthenticationBridge
 

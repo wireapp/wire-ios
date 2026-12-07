@@ -30,7 +30,6 @@ protocol CallGridViewControllerDelegate: AnyObject {
 }
 
 final class CallGridViewController: UIViewController {
-
     // MARK: - Statics
 
     static let isCoveredKey = "isCovered"
@@ -638,11 +637,11 @@ extension CGSize {
     static func previewSize(for traitCollection: UITraitCollection) -> CGSize {
         switch traitCollection.horizontalSizeClass {
         case .regular:
-            .floatingPreviewLarge
+            return .floatingPreviewLarge
         case .compact, .unspecified:
-            .floatingPreviewSmall
+            return .floatingPreviewSmall
         @unknown default:
-            .floatingPreviewSmall
+            return .floatingPreviewSmall
         }
     }
 

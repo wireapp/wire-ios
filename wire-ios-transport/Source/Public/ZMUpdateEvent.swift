@@ -190,10 +190,10 @@ extension ZMUpdateEventType {
                 return (eventType, stringValue)
             }
             .filter { _, stringValue -> Bool in
-                stringValue == string
+                return stringValue == string
             }
             .map { eventType, _ -> ZMUpdateEventType in
-                eventType
+                return eventType
             }
             .first
 

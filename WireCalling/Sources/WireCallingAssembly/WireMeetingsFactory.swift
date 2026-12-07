@@ -19,11 +19,12 @@
 public import Foundation
 public import SwiftUI
 public import UIKit
-import WireCallingData
 public import WireCallingDomain
+public import WireFoundation
+
+import WireCallingData
 import WireCallingUI
 import WireDesign
-public import WireFoundation
 
 public struct WireMeetingsFactory {
 

@@ -16,12 +16,13 @@
 // along with this program. If not, see http://www.gnu.org/licenses/.
 //
 
+public import WireFoundation
+
 import Combine
 import Foundation
 import WireCoreCrypto
 import WireDataModel
 import WireDomain
-public import WireFoundation
 import WireLogging
 import WireNetwork
 import WireRequestStrategy
@@ -792,7 +793,7 @@ public final class ZMUserSession: NSObject {
         do {
             try await migrator.migrate()
         } catch ConsumableNotificationsMigrator.Failure.apiVersionTooLow,
-              ConsumableNotificationsMigrator.Failure.featureConfigNotEnabled {
+            ConsumableNotificationsMigrator.Failure.featureConfigNotEnabled {
             // ignore error
             WireLogger.session.info("skipping migration to consumable-notifications")
         } catch {

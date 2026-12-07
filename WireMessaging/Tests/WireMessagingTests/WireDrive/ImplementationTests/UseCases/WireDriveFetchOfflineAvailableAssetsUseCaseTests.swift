@@ -49,9 +49,9 @@ final class WireDriveFetchOfflineAvailableAssetsUseCaseTests {
 
         store.offlineAssetsConversationNameAssetsPath_MockMethod = { [weak self] conversationName, _ in
             if let conversationName {
-                self?.storeBacking.map(\.value).filter { $0.conversationName == conversationName } ?? []
+                return self?.storeBacking.map(\.value).filter { $0.conversationName == conversationName } ?? []
             } else {
-                self?.storeBacking.map(\.value) ?? []
+                return self?.storeBacking.map(\.value) ?? []
             }
         }
     }

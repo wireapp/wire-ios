@@ -87,9 +87,9 @@ private extension WireCoreCrypto.E2eiConversationState {
     func toMLSVerificationStatus() -> MLSVerificationStatus {
         switch self {
         case .verified:
-            .verified
+            return .verified
         case .notVerified, .notEnabled:
-            .notVerified
+            return .notVerified
         @unknown default:
             fatalError("unsupported value of 'E2eiConversationState'!")
         }

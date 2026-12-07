@@ -19,8 +19,8 @@
 import NeedleFoundation
 import SwiftUI
 import WireAuthenticationAPI
-internal import WireAuthenticationLogic
 internal import WireAuthenticationUI
+internal import WireAuthenticationLogic
 import WireReusableUIComponents
 
 protocol NoHistoryComponentDependency: Dependency {

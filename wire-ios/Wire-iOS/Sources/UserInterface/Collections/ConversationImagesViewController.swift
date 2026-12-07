@@ -378,7 +378,7 @@ final class ConversationImagesViewController: UIViewController {
 
     private func indexOf(message messageToFind: ZMConversationMessage) -> Int? {
         imageMessages.firstIndex(where: { (message: ZMConversationMessage) -> (Bool) in
-            message == messageToFind
+            return message == messageToFind
         })
     }
 

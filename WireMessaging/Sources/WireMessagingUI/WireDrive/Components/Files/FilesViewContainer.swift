@@ -19,8 +19,8 @@
 import Combine
 import SwiftUI
 import WireFoundation
-package import WireMessagingData
 package import WireMessagingDomain
+package import WireMessagingData
 
 private typealias Strings = L10n.Localizable.Conversation.WireCells.Files
 

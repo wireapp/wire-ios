@@ -33,7 +33,7 @@ class MockTransportSessionCancellationTests: MockTransportSessionTests {
 
         // WHEN
         sut.mockedTransportSession().attemptToEnqueueSyncRequest { () -> ZMTransportRequest? in
-            request
+            return request
         }
         XCTAssertTrue(waitForAllGroupsToBeEmpty(withTimeout: 0.5))
 
@@ -58,12 +58,12 @@ class MockTransportSessionCancellationTests: MockTransportSessionTests {
         })
 
         sut.responseGeneratorBlock = { (_: ZMTransportRequest?) -> ZMTransportResponse in
-            ResponseGenerator.ResponseNotCompleted
+            return ResponseGenerator.ResponseNotCompleted
         }
 
         // WHEN
         sut.mockedTransportSession().attemptToEnqueueSyncRequest { () -> ZMTransportRequest? in
-            request
+            return request
         }
         XCTAssertTrue(waitForAllGroupsToBeEmpty(withTimeout: 0.5))
 
@@ -97,7 +97,7 @@ class MockTransportSessionCancellationTests: MockTransportSessionTests {
 
         // WHEN
         sut.mockedTransportSession().attemptToEnqueueSyncRequest { () -> ZMTransportRequest? in
-            request
+            return request
         }
         XCTAssertTrue(waitForAllGroupsToBeEmpty(withTimeout: 0.5))
 

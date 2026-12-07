@@ -39,9 +39,9 @@ final class BuildSettingAuthenticationFeatureProvider: AuthenticationFeatureProv
 
     var allowOnlyEmailLogin: Bool {
         #if ALLOW_ONLY_EMAIL_LOGIN
-            true
+            return true
         #else
-            false
+            return false
         #endif
     }
 

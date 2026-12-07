@@ -73,11 +73,11 @@ final class MentionTextAttachment: NSTextAttachment {
 
     private func updateImageIfNeeded(for textContainer: NSTextContainer?, characterIndex charIndex: Int) {
         guard let font = textContainer?.layoutManager?.textStorage?.attribute(
-                  .font,
-                  at: charIndex,
-                  effectiveRange: nil
-              ) as? UIFont,
-              let textContainerSize = textContainer?.size else { return }
+            .font,
+            at: charIndex,
+            effectiveRange: nil
+        ) as? UIFont,
+            let textContainerSize = textContainer?.size else { return }
 
         guard font != self.font || textContainerSize != lastFittingSize else { return }
 

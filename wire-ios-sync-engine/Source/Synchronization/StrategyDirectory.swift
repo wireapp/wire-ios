@@ -72,11 +72,11 @@ public class StrategyDirectory: NSObject, StrategyDirectoryProtocol {
         self.requestStrategies = strategies.compactMap { $0 as? RequestStrategy }
         self.contextChangeTrackers = strategies.flatMap { (object: Any) -> [ZMContextChangeTracker] in
             if let source = object as? ZMContextChangeTrackerSource {
-                source.contextChangeTrackers
+                return source.contextChangeTrackers
             } else if let tracker = object as? ZMContextChangeTracker {
-                [tracker]
+                return [tracker]
             } else {
-                []
+                return []
             }
         }
     }
@@ -382,11 +382,11 @@ public class StrategyDirectory: NSObject, StrategyDirectoryProtocol {
             self.requestStrategies.append(contentsOf: strategies.compactMap { $0 as? RequestStrategy })
             self.clientContextChangeTrackers = strategies.flatMap { (object: Any) -> [ZMContextChangeTracker] in
                 if let source = object as? ZMContextChangeTrackerSource {
-                    source.contextChangeTrackers
+                    return source.contextChangeTrackers
                 } else if let tracker = object as? ZMContextChangeTracker {
-                    [tracker]
+                    return [tracker]
                 } else {
-                    []
+                    return []
                 }
             }
             self.contextChangeTrackers.append(contentsOf: clientContextChangeTrackers)
