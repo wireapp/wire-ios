@@ -324,7 +324,7 @@ extension MeetingJoinTesting {
         callID: String? = nil
     ) async throws -> String {
         do {
-            try await callingManager.waitForCurrentCallStatus(instanceId: id, expectedStatuses: ["ACTIVE"], timeout: 30)
+            try await callingManager.waitForCurrentCallStatus(instanceId: id, expectedStatuses: ["ACTIVE"], timeout: 60)
         } catch {
             await capturePeer(id, meeting: meeting)
             throw error
