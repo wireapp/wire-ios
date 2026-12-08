@@ -534,7 +534,8 @@ final class NSEClientScope: Component<NSEClientScopeDependency> {
             userLocalStore: userLocalStore,
             conversationLocalStore: conversationLocalStore,
             conversationsAPI: ConversationsAPIBuilder(apiService: apiService).makeAPI(for: apiVersion),
-            userDefaults: dependency.sharedUserDefaults
+            userDefaults: dependency.sharedUserDefaults,
+            pendingGroupStore: conversationLocalStore
         )
 
         let context = ConversationCallingEventNotificationBuilder.Context(

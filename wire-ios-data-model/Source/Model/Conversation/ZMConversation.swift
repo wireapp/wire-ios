@@ -38,6 +38,26 @@ public extension ZMConversation {
 
     @NSManaged var isPendingInitialFetch: Bool
 
+    /// The notification extension can save group metadata while the app still holds the MLS welcome placeholder.
+    func refreshedForIncomingCall() -> ZMConversation? {
+        guard isPendingInitialFetch, conversationType == .invalid, mlsStatus == .ready, mlsGroupID != nil,
+              !objectID.isTemporaryID, let managedObjectContext else { return self }
+
+        let request = Self.fetchRequest()
+        request.predicate = NSPredicate(format: "SELF == %@", objectID)
+        request.fetchLimit = 1
+        request.includesPendingChanges = false
+        guard let conversation = (try? managedObjectContext.fetch(request))?.first as? ZMConversation
+        else { return nil }
+
+        // Expire the cached row so the refresh reads the extension's save and merges pending app edits.
+        let stalenessInterval = managedObjectContext.stalenessInterval
+        managedObjectContext.stalenessInterval = 0
+        defer { managedObjectContext.stalenessInterval = stalenessInterval }
+        managedObjectContext.refresh(conversation, mergeChanges: true)
+        return conversation
+    }
+
     /// True if this mls conversation was migrated from another proteus conversation.
     ///
     /// This property is only relevant for mls 1-1 conversation where 1-1 proteus conversation's messages where moved

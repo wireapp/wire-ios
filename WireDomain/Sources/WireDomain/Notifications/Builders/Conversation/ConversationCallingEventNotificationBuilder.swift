@@ -72,24 +72,53 @@ struct ConversationCallingEventNotificationBuilder: ConversationCallingEventNoti
             eventTimestamp: time,
             now: .now
         )
-        let displayCallKitNotification = await validator.validateCallKitNotification(
+        let callKitEligibility = await validator.callKitEligibility(
             conversationID: resolvedConversationID,
-            senderID: senderID,
             accountID: accountID,
             eventTimestamp: time,
             callContent: callContent
         )
+        var displayCallKitNotification = callKitEligibility == .eligible
 
-        let displayCallNotification = await validator.validateCallNotification(
-            conversationID: resolvedConversationID,
-            eventTimestamp: time,
-            callContent: callContent,
-            isCallerSelf: selfUser == sender,
-            wasAnsweredElsewhere: wasAnsweredElsewhere
-        )
+        if !displayCallKitNotification {
+            let fallback = await validator.validateCallNotification(
+                conversationID: resolvedConversationID,
+                eventTimestamp: time,
+                callContent: callContent,
+                isCallerSelf: selfUser == sender,
+                wasAnsweredElsewhere: wasAnsweredElsewhere
+            )
+            guard fallback.shouldDisplay else { return nil }
+
+            if callKitEligibility == .needsRefresh,
+               callContent.type == CallContent.CallType.confStart,
+               callContent.isIncomingCall,
+               resolvedConversationID == conversationID,
+               let remoteConversation = fallback.conversation,
+               await validator.storePendingGroup(remoteConversation, accountID: accountID) {
+                guard !Task.isCancelled else { return nil }
+                displayCallKitNotification = await validator.callKitEligibility(
+                    conversationID: resolvedConversationID,
+                    accountID: accountID,
+                    eventTimestamp: time,
+                    callContent: callContent
+                ) == .eligible
+
+                if !displayCallKitNotification {
+                    // The stored metadata can mute the fallback or the call can expire during the refresh.
+                    let refreshedFallback = await validator.validateCallNotification(
+                        conversationID: resolvedConversationID,
+                        eventTimestamp: time,
+                        callContent: callContent,
+                        isCallerSelf: selfUser == sender,
+                        wasAnsweredElsewhere: wasAnsweredElsewhere
+                    )
+                    guard refreshedFallback.shouldDisplay else { return nil }
+                }
+            }
+        }
 
         if displayCallKitNotification, let time {
-            // First, let's try to return a CallKit notification if possible.
             return await buildCallKitNotification(
                 callContent: callContent,
                 accountID: accountID,
@@ -97,20 +126,14 @@ struct ConversationCallingEventNotificationBuilder: ConversationCallingEventNoti
                 senderID: senderID,
                 eventTimestamp: time
             )
-
-        } else if displayCallNotification {
-            // If not, try to return a regular call notification.
-            return await buildCallNotification(
-                callContent: callContent,
-                senderID: senderID,
-                conversationID: resolvedConversationID,
-                originalCallerID: originalCallerID
-            )
-        } else {
-            // Else, this is not a call, return nil.
-            return nil
         }
 
+        return await buildCallNotification(
+            callContent: callContent,
+            senderID: senderID,
+            conversationID: resolvedConversationID,
+            originalCallerID: originalCallerID
+        )
     }
 
     // MARK: - Build CallKit notification
@@ -409,18 +432,24 @@ extension ConversationCallingEventNotificationBuilder {
         let conversationLocalStore: any ConversationLocalStoreProtocol
         let conversationsAPI: any ConversationsAPI
         let userDefaults: UserDefaults
+        var pendingGroupStore: ConversationLocalStore?
+
+        enum CallKitEligibility {
+            case eligible
+            case needsRefresh
+            case ineligible
+        }
 
         /// In priority, we'll try to validate a CallKit notification to show to the user
         ///
         /// Note: Account authentication is validated earlier in the notification flow by `VerifyUserSessionUseCase`.
         /// We don't check if the user session is loaded because sessions are loaded on-demand when needed.
-        func validateCallKitNotification(
+        func callKitEligibility(
             conversationID: ConversationID,
-            senderID: UserID,
             accountID: UUID,
             eventTimestamp: Date?,
             callContent: CallContent
-        ) async -> Bool {
+        ) async -> CallKitEligibility {
             let conversation = await conversationLocalStore.fetchOrCreateConversation(
                 id: conversationID.id,
                 domain: conversationID.domain
@@ -455,14 +484,24 @@ extension ConversationCallingEventNotificationBuilder {
             let isCallTimeOut = eventTimestamp != nil ? Int(currentTimestamp.timeIntervalSince(eventTimestamp!)) > 30 :
                 true
 
-            return !needsToBeUpdatedFromBackend
-                && !isConversationMuted
-                && !isConversationForcedReadOnly
-                && !isMeetingConversation
-                && isAVSReady
-                && isCallKitReady
-                && !isCallTimeOut
-                && isValidState
+            guard !isConversationMuted, !isConversationForcedReadOnly, !isMeetingConversation,
+                  isAVSReady, isCallKitReady, !isCallTimeOut, isValidState else {
+                return .ineligible
+            }
+            return needsToBeUpdatedFromBackend ? .needsRefresh : .eligible
+        }
+
+        func storePendingGroup(_ conversation: WireNetwork.Conversation, accountID: UUID) async -> Bool {
+            guard let pendingGroupStore, !Task.isCancelled else { return false }
+            do {
+                return try await pendingGroupStore.storePendingMLSGroupForIncomingCall(
+                    conversation.toDomainModel(),
+                    selfUserID: accountID
+                )
+            } catch {
+                WireLogger.calling.warn("Unable to save conversation for incoming call: \(error)", attributes: .newNSE)
+                return false
+            }
         }
 
         /// When a CallKit notification cannot be displayed, we'll try to validate a regular call notification.
@@ -472,7 +511,7 @@ extension ConversationCallingEventNotificationBuilder {
             callContent: CallContent,
             isCallerSelf: Bool,
             wasAnsweredElsewhere: Bool
-        ) async -> Bool {
+        ) async -> (shouldDisplay: Bool, conversation: WireNetwork.Conversation?) {
             let conversation = await conversationLocalStore.fetchOrCreateConversation(
                 id: conversationID.id,
                 domain: conversationID.domain
@@ -499,26 +538,30 @@ extension ConversationCallingEventNotificationBuilder {
             guard isValidState, !isCallerSelf, !wasAnsweredElsewhere, !isConversationMuted, !isMeetingConversation,
                   !isCallTimeOut
             else {
-                return false
+                return (false, nil)
             }
 
-            guard needsBackendUpdate else { return true }
+            guard needsBackendUpdate else { return (true, nil) }
 
             // Calls can decrypt before the NSE has the conversation's meeting metadata.
-            guard let qualifiedID = await conversationLocalStore.qualifiedID(for: conversation) else { return false }
+            guard let qualifiedID = await conversationLocalStore.qualifiedID(for: conversation) else { return (
+                false,
+                nil
+            ) }
 
             do {
                 let response = try await conversationsAPI.getConversations(for: [WireNetwork.QualifiedID(qualifiedID)])
-                guard let conversation = response.found.first, let eventTimestamp else { return false }
+                guard let conversation = response.found.first, let eventTimestamp else { return (false, nil) }
                 let currentTimestamp = Date.now.addingTimeInterval(serverTimeDelta)
                 let isCallTimeOut = Int(currentTimestamp.timeIntervalSince(eventTimestamp)) > 30
-                return conversation.groupType != .meeting && !isCallTimeOut
+                let shouldDisplay = conversation.groupType != .meeting && !isCallTimeOut
+                return (shouldDisplay, conversation.qualifiedID == conversationID ? conversation : nil)
             } catch {
                 WireLogger.notifications.warn(
                     "Unable to resolve conversation type for call notification: \(error)",
                     attributes: .newNSE
                 )
-                return false
+                return (false, nil)
             }
         }
 
