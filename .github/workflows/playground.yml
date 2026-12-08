@@ -15,7 +15,7 @@ on:
         description: 'Distribute externally: Wire Employees and Externals - Non Wire Employees'
         default: true
       pr_number:
-        description: 'PR number to mark Ready for QA and link to Jira (set by the /playground comment)'
+        description: 'Source PR number (set by the /playground comment)'
         type: string
         default: ''
       jira_keys:
@@ -66,17 +66,3 @@ jobs:
       JIRA_COMMENT_TOKEN: ${{ secrets.JIRA_COMMENT_TOKEN }}
       WIRE_WEBHOOK_URL: ${{ secrets.WIRE_IOS_DELIVERY_URL }}
       WIRE_WEBHOOK_TOKEN: ${{ secrets.WIRE_IOS_DELIVERY_TOKEN }}
-
-  ready_for_qa:
-    needs: playground
-    if: ${{ needs.playground.result == 'success' && inputs.pr_number != '' }}
-    runs-on: ubuntu-24.04
-    permissions:
-      pull-requests: write
-    steps:
-      - name: Label PR Ready for QA
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GH_REPO: ${{ github.repository }}
-          PR_NUMBER: ${{ inputs.pr_number }}
-        run: gh pr edit "$PR_NUMBER" --add-label "Ready for QA"
