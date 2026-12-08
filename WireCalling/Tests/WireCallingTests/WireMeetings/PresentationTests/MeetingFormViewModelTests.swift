@@ -19,6 +19,7 @@
 import SwiftUI
 import Testing
 import UIKit
+import WireCallingAssembly
 import WireCallingDomain
 import WireCallingDomainSupport
 import WireFoundation
@@ -316,10 +317,10 @@ struct MeetingFormViewModelTests {
         MeetingFormViewModel.Mode.instant, .scheduled
     ], [nil, URL(string: "https://wire.example/meeting-join/")])
     func submit_WithoutMeetingsPremium_CreatesBasicMeeting(mode: MeetingFormViewModel.Mode, link: URL?) async {
-        var isMeetingsPremiumEnabled = true
+        let presentationState = WireMeetingsPresentationState(wireAccentColor: .blue, canManageMeetingLinks: true)
         var completedMeetings: [Meeting] = []
         let viewModel = makeViewModel(
-            isMeetingsPremiumEnabled: { isMeetingsPremiumEnabled },
+            isMeetingsPremiumEnabled: { presentationState.canManageMeetingLinks },
             mode: mode,
             supportsMeetingLinks: true,
             onSuccess: { meeting, link, _ in
@@ -330,7 +331,7 @@ struct MeetingFormViewModelTests {
         viewModel.meetingTitle = "Planning"
         viewModel.generatePassword()
         #expect(!viewModel.password.isEmpty)
-        isMeetingsPremiumEnabled = false
+        presentationState.canManageMeetingLinks = false
         #expect(!viewModel.canSetPassword)
         createMeetingUseCaseMock
             .invokeTitleStringStartTimeDateEndTimeDateRecurrenceMeetingRecurrenceTypeMeetingTypePasswordStringParticipantsMeetingMemberInvitedEmailsStringMeetingCreationResultReturnValue =
@@ -462,8 +463,10 @@ struct MeetingFormViewModelTests {
         #expect(receivedHasEmailInvitees == !invitedEmails.isEmpty)
         let confirmation = MeetingCreationConfirmationView(
             link: try #require(receivedLink),
-            hasEmailInvitees: receivedHasEmailInvitees
-        ) {}
+            hasEmailInvitees: receivedHasEmailInvitees,
+            canManageMeetingLinks: { true },
+            onClose: {}
+        )
         #expect(confirmation.confirmationDescription == (invitedEmails.isEmpty
                 ? "Share this link to invite participants."
                 :
@@ -479,6 +482,28 @@ struct MeetingFormViewModelTests {
         #expect(arguments?.participants == [member])
         #expect(receivedMeeting == meeting)
         #expect(viewModel.isLoading == false)
+    }
+
+    @Test
+    func creationConfirmationCopyChecksCurrentPermission() throws {
+        let link = try #require(URL(string: "https://wire.example/meeting-join/"))
+        let pasteboard = UIPasteboard.withUniqueName()
+        defer { UIPasteboard.remove(withName: pasteboard.name) }
+        let presentationState = WireMeetingsPresentationState(wireAccentColor: .blue, canManageMeetingLinks: true)
+        let confirmation = MeetingCreationConfirmationView(
+            link: link,
+            hasEmailInvitees: false,
+            canManageMeetingLinks: { presentationState.canManageMeetingLinks },
+            onClose: {}
+        )
+
+        #expect(confirmation.copyLink(isClipboardEnabled: true, to: pasteboard))
+        #expect(pasteboard.string == link.absoluteString)
+
+        presentationState.canManageMeetingLinks = false
+        pasteboard.string = "sentinel"
+        #expect(!confirmation.copyLink(isClipboardEnabled: true, to: pasteboard))
+        #expect(pasteboard.string == "sentinel")
     }
 
     @Test("missing participants are acknowledged without creating another meeting", arguments: [

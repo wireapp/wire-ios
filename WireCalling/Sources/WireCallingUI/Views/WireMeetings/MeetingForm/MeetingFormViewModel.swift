@@ -77,7 +77,7 @@ package final class MeetingFormViewModel {
     }
 
     func meetingLinkTapped() {
-        guard canChangeMeetingLink, case let .edit(meeting) = mode,
+        guard canManageMeetingLinks, case let .edit(meeting) = mode,
               let fetchMeetingLink, let refreshMeetingLink else { return }
         presentedLink = MeetingLinkViewModel(
             isEnabled: isMeetingsPremiumEnabled,

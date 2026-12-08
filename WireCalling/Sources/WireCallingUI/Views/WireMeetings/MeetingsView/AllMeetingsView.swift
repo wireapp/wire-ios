@@ -79,10 +79,10 @@ package struct AllMeetingsView: View {
             if let link = viewModel.createdMeetingLink {
                 MeetingCreationConfirmationView(
                     link: link,
-                    hasEmailInvitees: viewModel.createdMeetingHasEmailInvitees
-                ) {
-                    viewModel.createdMeetingLink = nil
-                }
+                    hasEmailInvitees: viewModel.createdMeetingHasEmailInvitees,
+                    canManageMeetingLinks: { viewModel.canManageMeetingLinks },
+                    onClose: { viewModel.createdMeetingLink = nil }
+                )
             }
         }
         .sheet(item: $viewModel.presentedLink) { linkViewModel in

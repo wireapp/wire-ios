@@ -98,7 +98,7 @@ package final class AllMeetingsViewModel {
     }
 
     func meetingLinkTapped(_ meeting: Meeting) {
-        guard canManageMeetingLinks, let fetchMeetingLink, meetingsViewModel.isOrganizer(meeting) else { return }
+        guard isMeetingsPremiumEnabled(), let fetchMeetingLink, meetingsViewModel.isOrganizer(meeting) else { return }
         let refreshLink: (@Sendable (String?) async throws -> MeetingLink?)?
         if let refreshMeetingLink {
             refreshLink = { try await refreshMeetingLink(meeting.id, $0) }
