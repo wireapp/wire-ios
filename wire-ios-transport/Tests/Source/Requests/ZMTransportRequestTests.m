@@ -338,11 +338,9 @@
     XCTAssertEqualObjects(metadataItem.contentType, @"application/json; charset=utf-8");
     XCTAssertEqualObjects(metadataItem.data, metaDataData);
 
-    NSString *md5Digest = [[MD5DigestHelper md5DigestFor:data] base64EncodedStringWithOptions:0];
-
     ZMMultipartBodyItem *imageItem = items.lastObject;
     XCTAssertEqualObjects(imageItem.contentType, @"image/jpeg");
-    XCTAssertEqualObjects(imageItem.headers, @{@"Content-MD5": md5Digest});
+    XCTAssertEqualObjects(imageItem.headers, @{});
     XCTAssertEqualObjects(imageItem.data, data);
     
     NSString *expectedContentType = [NSString stringWithFormat:@"multipart/mixed; boundary=%@", boundary];
@@ -378,11 +376,9 @@
     XCTAssertEqualObjects(metadataItem.contentType, @"application/json; charset=utf-8");
     XCTAssertEqualObjects(metadataItem.data, metaDataData);
 
-    NSString *md5Digest = [[MD5DigestHelper md5DigestFor:data] base64EncodedStringWithOptions:0];
-
     ZMMultipartBodyItem *imageItem = items.lastObject;
     XCTAssertEqualObjects(imageItem.contentType, @"image/jpeg");
-    XCTAssertEqualObjects(imageItem.headers, @{@"Content-MD5": md5Digest});
+    XCTAssertEqualObjects(imageItem.headers, @{});
     XCTAssertEqualObjects(imageItem.data, data);
 
     NSString *expectedContentType = [NSString stringWithFormat:@"multipart/mixed; boundary=%@", boundary];
