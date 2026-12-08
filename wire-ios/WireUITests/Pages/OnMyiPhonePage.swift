@@ -61,10 +61,12 @@ class OnMyiPhonePage: PageModel {
         }
 
         let location = app.cells[Locators.OnMyiPhonePage.onMyiPhoneLocation.rawValue]
-        location.waitAndTap(timeout: 10)
+        let tappedLocation = location.waitAndTap(timeout: 10)
 
         guard saveButton.waitAndTap(requireEnabled: true) else {
-            throw RuntimeError("Files picker Save did not become enabled and tappable")
+            throw RuntimeError(
+                "Files picker Save did not become enabled and tappable (On My iPhone tapped: \(tappedLocation))"
+            )
         }
     }
 

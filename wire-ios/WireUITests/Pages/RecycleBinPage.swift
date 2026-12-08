@@ -87,14 +87,16 @@ class RecycleBinPage: PageModel {
         guard fileName.waitForExistence(timeout: 15) else {
             throw RuntimeError("The deleted file did not appear in the recycle bin")
         }
+        let fileLabel = fileName.label
+        let deletedFileName = fileLabel.components(separatedBy: ",").first ?? fileLabel
         guard moreButton.waitAndTap(timeout: 15) else {
             throw RuntimeError("The recycle bin file menu did not become tappable")
         }
         guard deletePermanentlyOnMenuContext.waitAndTap(), deletePermanentlyOptionOnBottomSheet.waitAndTap() else {
             throw RuntimeError("Could not confirm permanent deletion from the recycle bin")
         }
-        guard fileName.waitForNonExistence(timeout: 15) else {
-            throw RuntimeError("The file remained in the recycle bin after confirming permanent deletion")
+        guard fileRow(named: deletedFileName).waitForNonExistence(timeout: 15) else {
+            throw RuntimeError("File '\(deletedFileName)' remained in the recycle bin after confirming permanent deletion")
         }
         return self
     }
