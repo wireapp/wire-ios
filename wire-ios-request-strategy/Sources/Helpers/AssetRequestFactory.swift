@@ -62,7 +62,6 @@ public final class AssetRequestFactory: NSObject {
     }
 
     private enum Constant {
-        static let md5 = "Content-MD5"
         static let accessLevel = "public"
         static let retention = "retention"
         static let boundary = "frontier"
@@ -160,7 +159,6 @@ public final class AssetRequestFactory: NSObject {
         retention: Retention,
         assetAuditLogMetaData: AssetAuditLogMetaData?
     ) throws -> Data {
-        let fileDataHeader = [Constant.md5: data.zmMD5Digest().base64String()]
         var jsonObject: [String: Any] = [
             Constant.accessLevel: shareable,
             Constant.retention: retention.rawValue
@@ -179,7 +177,7 @@ public final class AssetRequestFactory: NSObject {
 
         return NSData.multipartData(withItems: [
             ZMMultipartBodyItem(data: metaData, contentType: Constant.ContentType.json, headers: nil),
-            ZMMultipartBodyItem(data: data, contentType: Constant.ContentType.octetStream, headers: fileDataHeader)
+            ZMMultipartBodyItem(data: data, contentType: Constant.ContentType.octetStream, headers: nil)
         ], boundary: Constant.boundary)
     }
 
