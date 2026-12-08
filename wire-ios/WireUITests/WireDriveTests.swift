@@ -677,10 +677,9 @@ final class WireDriveTests: WireUITestCase {
         XCTAssertTrue(sharedDrivePage.waitForFirstFile(startingWith: "IMG_"), "A-Z: image should come first")
 
         sharedDrivePage.sort(order: "descending")
-        XCTAssertTrue(
-            sharedDrivePage.waitForFirstFile(startingWith: documentFullName),
-            "Z-A: document should come first"
-        )
+        guard sharedDrivePage.waitForFirstFile(startingWith: documentFullName, timeout: 15) else {
+            throw RuntimeError("Z-A: expected \(documentFullName) first. Listed files: \(sharedDrivePage.listedFileNames)")
+        }
 
         // WHEN / THEN - filtering by type
         sharedDrivePage.filter(byType: "image")

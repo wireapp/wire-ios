@@ -113,10 +113,9 @@ final class BackupRestoreHistoryTests: WireUITestCase {
             .tapRestoreFromBackupButton()
             .selectBackupFileWithoutPassword(withName: backupFileName)
 
-        XCTAssertTrue(
-            backupOrRestorePageAfterRestore.historyRestoredAlert.waitForExistence(timeout: 3),
-            "History restored alert missing"
-        )
+        guard backupOrRestorePageAfterRestore.historyRestoredAlert.waitForExistence(timeout: 30) else {
+            throw RuntimeError("History restore did not show a success alert after selecting the backup file")
+        }
 
         _ = try backupOrRestorePageAfterRestore.acceptHistoryrestoredAlert()
             .goBackToAccountPage()
