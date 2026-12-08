@@ -99,6 +99,11 @@ struct MeetingFormView: View {
             .sheet(item: $viewModel.presentedLink) { model in
                 MeetingLinkView(viewModel: model)
             }
+            .onChange(of: viewModel.canManageMeetingLinks) { _, isEnabled in
+                if !isEnabled {
+                    viewModel.clearMeetingLinkState()
+                }
+            }
             .alert(viewModel.errorTitle, isPresented: $viewModel.hasError) {
                 Button(Strings.Error.Alert.ok) {
                     viewModel.acknowledgeError { dismiss() }

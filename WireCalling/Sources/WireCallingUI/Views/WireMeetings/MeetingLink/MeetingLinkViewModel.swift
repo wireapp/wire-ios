@@ -41,16 +41,19 @@ final class MeetingLinkViewModel: Identifiable {
     private(set) var didCreateLink = false
     private let fetchLink: @Sendable () async throws -> MeetingLink?
     private let refreshLink: (@Sendable (String?) async throws -> MeetingLink?)?
+    private let isEnabled: @MainActor () -> Bool
 
     init(
+        isEnabled: @escaping @MainActor () -> Bool = { true },
         fetchLink: @escaping @Sendable () async throws -> MeetingLink?,
         refreshLink: (@Sendable (String?) async throws -> MeetingLink?)? = nil
     ) {
         self.fetchLink = fetchLink
         self.refreshLink = refreshLink
+        self.isEnabled = isEnabled
     }
 
-    var canRotate: Bool { refreshLink != nil }
+    var canRotate: Bool { refreshLink != nil && isEnabled() }
     var isPasswordValid: Bool { MeetingFormViewModel.isPasswordValid(password) }
 
     var passwordsMatch: Bool {
@@ -58,6 +61,7 @@ final class MeetingLinkViewModel: Identifiable {
     }
 
     func beginRotation() {
+        guard canRotate else { return }
         password = ""
         confirmPassword = ""
         didCreateLink = false
@@ -67,17 +71,19 @@ final class MeetingLinkViewModel: Identifiable {
     }
 
     func generatePassword() {
+        guard canRotate else { return }
         password = MeetingFormViewModel.makePassword()
         confirmPassword = password
     }
 
     func copyPassword(isClipboardEnabled: Bool, to pasteboard: UIPasteboard = .general) {
-        guard isClipboardEnabled, !isCreating, !didCreateLink, !password.isEmpty, isPasswordValid else { return }
+        guard canRotate, isClipboardEnabled, !isCreating, !didCreateLink, !password.isEmpty,
+              isPasswordValid else { return }
         pasteboard.string = password
     }
 
     func createLink() async {
-        guard let refreshLink, !isCreating, !didCreateLink, isPasswordValid, passwordsMatch else { return }
+        guard isEnabled(), let refreshLink, !isCreating, !didCreateLink, isPasswordValid, passwordsMatch else { return }
         isCreating = true
         hasRotationError = false
         defer { isCreating = false }
@@ -85,31 +91,32 @@ final class MeetingLinkViewModel: Identifiable {
             guard let link = try await refreshLink(password.isEmpty ? nil : password) else {
                 throw URLError(.badServerResponse)
             }
+            guard isEnabled() else { return }
             password = ""
             confirmPassword = ""
             state = .loaded(link)
             copyConfirmation = nil
             didCreateLink = true
         } catch {
-            hasRotationError = true
+            hasRotationError = isEnabled()
         }
     }
 
     func load() async {
-        guard !isGeneratingLink else { return }
+        guard isEnabled(), !isGeneratingLink else { return }
         state = .loading
         do {
             let link = try await fetchLink()
-            guard !Task.isCancelled, !isGeneratingLink else { return }
+            guard isEnabled(), !Task.isCancelled, !isGeneratingLink else { return }
             state = link.map(State.loaded) ?? .unavailable
         } catch {
-            guard !Task.isCancelled, !isGeneratingLink else { return }
+            guard isEnabled(), !Task.isCancelled, !isGeneratingLink else { return }
             state = .failed
         }
     }
 
     func copyLink(isClipboardEnabled: Bool, to pasteboard: UIPasteboard = .general) {
-        guard isClipboardEnabled, case let .loaded(link) = state else { return }
+        guard isEnabled(), isClipboardEnabled, case let .loaded(link) = state else { return }
         pasteboard.string = link.url.absoluteString
         copyConfirmation = UUID()
         UIAccessibility.post(notification: .announcement, argument: L10n.Localizable.WireMeetings.Link.copied)

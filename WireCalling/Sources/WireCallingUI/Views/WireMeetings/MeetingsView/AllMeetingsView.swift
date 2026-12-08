@@ -32,7 +32,7 @@ package struct AllMeetingsView: View {
     }
 
     package var body: some View {
-        let onMeetingLink: ((Meeting) -> Void)? = viewModel.supportsMeetingLinks
+        let onMeetingLink: ((Meeting) -> Void)? = viewModel.canManageMeetingLinks
             ? { viewModel.meetingLinkTapped($0) } : nil
 
         MeetingsView(
@@ -73,7 +73,7 @@ package struct AllMeetingsView: View {
             MeetingFormView(viewModel: viewModel.makeMeetingFormViewModel(mode: mode))
         }
         .sheet(isPresented: Binding(
-            get: { viewModel.createdMeetingLink != nil },
+            get: { viewModel.canManageMeetingLinks && viewModel.createdMeetingLink != nil },
             set: { if !$0 { viewModel.createdMeetingLink = nil } }
         )) {
             if let link = viewModel.createdMeetingLink {
@@ -87,6 +87,11 @@ package struct AllMeetingsView: View {
         }
         .sheet(item: $viewModel.presentedLink) { linkViewModel in
             MeetingLinkView(viewModel: linkViewModel)
+        }
+        .onChange(of: viewModel.canManageMeetingLinks) { _, isEnabled in
+            guard !isEnabled else { return }
+            viewModel.presentedLink = nil
+            viewModel.createdMeetingLink = nil
         }
         .alert(
             L10n.Localizable.WireMeetings.List.Join.Error.Alert.title,

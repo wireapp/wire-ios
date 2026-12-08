@@ -66,6 +66,7 @@ struct MeetingFormViewModelTests {
     }
 
     private func makeViewModel(
+        isMeetingsPremiumEnabled: @escaping @MainActor () -> Bool = { true },
         mode: MeetingFormViewModel.Mode,
         supportsMeetingLinks: Bool = false,
         onSuccess: @escaping (Meeting, URL?, Bool) -> Void = { _, _, _ in }
@@ -79,6 +80,7 @@ struct MeetingFormViewModelTests {
             updateMeetingUseCase: updateMeetingUseCaseMock,
             currentDateProvider: dateProviderMock,
             supportsMeetingLinks: supportsMeetingLinks,
+            isMeetingsPremiumEnabled: isMeetingsPremiumEnabled,
             onSuccess: onSuccess
         )
     }
@@ -309,6 +311,39 @@ struct MeetingFormViewModelTests {
     }
 
     // MARK: - submit Tests
+
+    @Test(arguments: [
+        MeetingFormViewModel.Mode.instant, .scheduled
+    ], [nil, URL(string: "https://wire.example/meeting-join/")])
+    func submit_WithoutMeetingsPremium_CreatesBasicMeeting(mode: MeetingFormViewModel.Mode, link: URL?) async {
+        var isMeetingsPremiumEnabled = true
+        var completedMeetings: [Meeting] = []
+        let viewModel = makeViewModel(
+            isMeetingsPremiumEnabled: { isMeetingsPremiumEnabled },
+            mode: mode,
+            supportsMeetingLinks: true,
+            onSuccess: { meeting, link, _ in
+                completedMeetings.append(meeting)
+                #expect(link == nil)
+            }
+        )
+        viewModel.meetingTitle = "Planning"
+        viewModel.generatePassword()
+        #expect(!viewModel.password.isEmpty)
+        isMeetingsPremiumEnabled = false
+        #expect(!viewModel.canSetPassword)
+        createMeetingUseCaseMock
+            .invokeTitleStringStartTimeDateEndTimeDateRecurrenceMeetingRecurrenceTypeMeetingTypePasswordStringParticipantsMeetingMemberInvitedEmailsStringMeetingCreationResultReturnValue =
+            MeetingCreationResult(meeting: meeting, link: link)
+
+        await viewModel.submit()
+
+        let arguments = createMeetingUseCaseMock
+            .invokeTitleStringStartTimeDateEndTimeDateRecurrenceMeetingRecurrenceTypeMeetingTypePasswordStringParticipantsMeetingMemberInvitedEmailsStringMeetingCreationResultReceivedArguments
+        #expect(arguments?.password == nil)
+        #expect(completedMeetings == [meeting])
+        #expect(!viewModel.hasError)
+    }
 
     @Test("Meet Now starts at submission time and lasts one hour", arguments: [
         (12, 7, 23, nil), (23, 20, 23, "Abcdef1!"), (23, 45, 0, nil), (23, 59, 59, nil)

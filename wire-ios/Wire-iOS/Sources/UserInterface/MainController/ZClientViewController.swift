@@ -24,6 +24,7 @@ import WireAccountImageUI
 import WireCallingAssembly
 import WireCommonComponents
 import WireData
+import WireDataModel
 import WireDesign
 import WireDomain
 import WireFoundation
@@ -253,7 +254,9 @@ final class ZClientViewController: UIViewController {
 
         self.wireMeetingsFactory = wireMeetingsFactory
         self.meetingsAccentColorState = WireMeetingsAccentColorState(
-            wireAccentColor: userSession.selfUser.wireAccentColor
+            wireAccentColor: userSession.selfUser.wireAccentColor,
+            canManageMeetingLinks: Feature.fetch(name: .meetingsPremium, context: contextProvider.viewContext)?
+                .status == .enabled
         )
         self.wireMessagingFactory = wireMessagingFactory
         self.proximityMonitorManager = ProximityMonitorManager(userSession: userSession)
@@ -323,6 +326,8 @@ final class ZClientViewController: UIViewController {
                     setupWireDriveFilesTab()
                 case .meetings:
                     setupMeetingsTab()
+                case .meetingsPremium:
+                    meetingsAccentColorState.canManageMeetingLinks = featureState.isEnabled
                 default:
                     break
                 }

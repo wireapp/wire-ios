@@ -58,6 +58,7 @@ package final class MeetingFormViewModel {
 
     let mode: Mode
     private let supportsMeetingLinks: Bool
+    private let isMeetingsPremiumEnabled: @MainActor () -> Bool
     let searchMembersUseCase: any SearchMembersUseCaseProtocol
     private let createMeetingUseCase: any CreateMeetingUseCaseProtocol
     private let updateMeetingUseCase: any UpdateMeetingUseCaseProtocol
@@ -69,14 +70,26 @@ package final class MeetingFormViewModel {
     private let refreshMeetingLink: (@Sendable (QualifiedID, String?) async throws -> MeetingLink?)?
     var presentedLink: MeetingLinkViewModel?
 
-    var canChangeMeetingLink: Bool { mode.isEdit && fetchMeetingLink != nil && refreshMeetingLink != nil }
+    var canManageMeetingLinks: Bool { supportsMeetingLinks && isMeetingsPremiumEnabled() }
+
+    var canChangeMeetingLink: Bool {
+        canManageMeetingLinks && mode.isEdit && fetchMeetingLink != nil && refreshMeetingLink != nil
+    }
 
     func meetingLinkTapped() {
-        guard case let .edit(meeting) = mode, let fetchMeetingLink, let refreshMeetingLink else { return }
+        guard canChangeMeetingLink, case let .edit(meeting) = mode,
+              let fetchMeetingLink, let refreshMeetingLink else { return }
         presentedLink = MeetingLinkViewModel(
+            isEnabled: isMeetingsPremiumEnabled,
             fetchLink: { try await fetchMeetingLink(meeting.id) },
             refreshLink: { try await refreshMeetingLink(meeting.id, $0) }
         )
+    }
+
+    func clearMeetingLinkState() {
+        presentedLink = nil
+        createdMeetingLink = nil
+        password = ""
     }
 
     private static let timePickerMinuteInterval = 15
@@ -104,7 +117,7 @@ package final class MeetingFormViewModel {
         "!@#$%^&*()-_+=<>?/[]{|}"
     ]
 
-    var canSetPassword: Bool { supportsMeetingLinks && !mode.isEdit }
+    var canSetPassword: Bool { canManageMeetingLinks && !mode.isEdit }
 
     var passwordsMatch: Bool {
         !canSetPassword || password.unicodeScalars.elementsEqual(confirmPassword.unicodeScalars)
@@ -127,6 +140,7 @@ package final class MeetingFormViewModel {
     }
 
     func generatePassword() {
+        guard canSetPassword else { return }
         password = Self.makePassword()
         confirmPassword = password
     }
@@ -142,7 +156,7 @@ package final class MeetingFormViewModel {
     }
 
     func copyPassword(to pasteboard: UIPasteboard = .general) {
-        guard !password.isEmpty, isPasswordValid else { return }
+        guard canSetPassword, !password.isEmpty, isPasswordValid else { return }
         pasteboard.string = password
     }
 
@@ -301,7 +315,7 @@ package final class MeetingFormViewModel {
     }
 
     private func missingLinkMessage(hasLink: Bool) -> String {
-        supportsMeetingLinks && !hasLink ? "\n\n" + L10n.Localizable.Meetings.Error.missingLink : ""
+        canManageMeetingLinks && !hasLink ? "\n\n" + L10n.Localizable.Meetings.Error.missingLink : ""
     }
 
     private func participantFailureDetails(for participants: [MeetingMember]) -> String {
@@ -335,10 +349,12 @@ package final class MeetingFormViewModel {
         supportsMeetingLinks: Bool = false,
         fetchMeetingLink: (@Sendable (QualifiedID) async throws -> MeetingLink?)? = nil,
         refreshMeetingLink: (@Sendable (QualifiedID, String?) async throws -> MeetingLink?)? = nil,
+        isMeetingsPremiumEnabled: @escaping @MainActor () -> Bool = { true },
         onSuccess: @escaping (Meeting, URL?, Bool) -> Void = { _, _, _ in }
     ) {
         self.mode = mode
         self.supportsMeetingLinks = supportsMeetingLinks
+        self.isMeetingsPremiumEnabled = isMeetingsPremiumEnabled
         self.searchMembersUseCase = searchMembersUseCase
         self.createMeetingUseCase = createMeetingUseCase
         self.updateMeetingUseCase = updateMeetingUseCase
@@ -426,7 +442,7 @@ package final class MeetingFormViewModel {
             onSuccess(meeting, createdMeetingLink, createdMeetingHasEmailInvitees)
         } catch let CreateMeetingUseCaseError.participantsNotAdded(result, participants) {
             password = ""
-            createdMeetingLink = result.link
+            createdMeetingLink = canManageMeetingLinks ? result.link : nil
             participantMeetingHasLink = result.link != nil
             meetingWithParticipantsNotAdded = result.meeting
             participantsNotAdded = participants
@@ -510,7 +526,8 @@ package final class MeetingFormViewModel {
     /// Creation sends an explicit type. Immediate meetings start now and last one hour.
     /// Editing updates the existing meeting with the form values.
     private func saveMeeting() async throws -> Meeting {
-        let linkPassword = canSetPassword && !password.isEmpty ? password : nil
+        let expectsLink = canSetPassword
+        let linkPassword = expectsLink && !password.isEmpty ? password : nil
         switch mode {
         case .instant:
             let startTime = currentDateProvider.now
@@ -524,7 +541,7 @@ package final class MeetingFormViewModel {
                 participants: selectedMembers,
                 invitedEmails: []
             )
-            return try completeCreation(result)
+            return try completeCreation(result, expectsLink: expectsLink)
         case .scheduled:
             let emails = allowsEmailInvitations ? invitedEmails : []
             createdMeetingHasEmailInvitees = !emails.isEmpty
@@ -538,7 +555,7 @@ package final class MeetingFormViewModel {
                 participants: selectedMembers,
                 invitedEmails: emails
             )
-            return try completeCreation(result)
+            return try completeCreation(result, expectsLink: expectsLink)
         case let .edit(meeting):
             let original = allowsEmailInvitations ? originalInvitedEmails ?? [] : []
             let selected = allowsEmailInvitations ? invitedEmails : []
@@ -557,10 +574,10 @@ package final class MeetingFormViewModel {
         }
     }
 
-    private func completeCreation(_ result: MeetingCreationResult) throws -> Meeting {
-        createdMeetingLink = result.link
+    private func completeCreation(_ result: MeetingCreationResult, expectsLink: Bool) throws -> Meeting {
+        createdMeetingLink = canManageMeetingLinks ? result.link : nil
         password = ""
-        guard !supportsMeetingLinks || result.link != nil else {
+        if expectsLink, canManageMeetingLinks, result.link == nil {
             throw CreateMeetingUseCaseError.missingLink(meeting: result.meeting)
         }
         return result.meeting

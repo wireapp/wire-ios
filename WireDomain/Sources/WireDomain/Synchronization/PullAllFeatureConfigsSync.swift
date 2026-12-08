@@ -119,6 +119,12 @@ extension FeatureConfigLocalStoreProtocol {
                 isEnabled: config.status == .enabled,
                 config: nil
             )
+        case let .meetingsPremium(config):
+            await storeFeature(
+                name: .meetingsPremium,
+                isEnabled: config.status == .enabled,
+                config: nil
+            )
         case let .selfDeletingMessages(config):
             await storeFeature(
                 name: .selfDeletingMessages,
