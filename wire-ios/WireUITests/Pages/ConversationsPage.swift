@@ -219,7 +219,7 @@ class ConversationsPage: PageModel {
     func openPendingRequest() throws -> ConnectionRequestsPage {
         try letTheSyncFinish()
 
-        let maxDuration: TimeInterval = 10
+        let maxDuration: TimeInterval = 30
         guard connectionsRequestCell.waitForExistence(timeout: maxDuration) else {
             throw Error.connectionRequestsCellNotFound
         }

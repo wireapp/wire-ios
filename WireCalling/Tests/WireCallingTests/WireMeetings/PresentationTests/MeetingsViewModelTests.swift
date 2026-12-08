@@ -507,6 +507,33 @@ struct MeetingsViewModelTests {
         #expect(groups[1].meetings.map(\.title) == ["Next day"])
     }
 
+    @Test("clock refresh hides an expired overnight meeting and keeps today's completed meetings")
+    func groupedUpcomingMeetings_hidesExpiredOvernightMeeting() async {
+        let midnight = Calendar.current.startOfDay(for: mockDateProvider.now)
+        let overnight = Meeting.fixture(
+            title: "Overnight",
+            start: midnight.addingTimeInterval(-30 * 60),
+            timeZoneIdentifier: nil
+        )
+        let today = Meeting.fixture(title: "Today", start: midnight, duration: 10 * 60, timeZoneIdentifier: nil)
+        mockDateProvider.now = midnight.addingTimeInterval(60)
+        viewModel.refreshCurrentDate()
+        upcomingMeetingsUseCase.invokePageSizeIntOffsetIntPaginatedMeetingsReturnValue = PaginatedMeetings(
+            meetings: [overnight, today],
+            hasMore: true,
+            nextOffset: 2
+        )
+
+        await viewModel.loadInitialData()
+        #expect(viewModel.groupedUpcomingMeetings.flatMap(\.meetings).map(\.title) == ["Overnight", "Today"])
+
+        mockDateProvider.now = overnight.end
+        viewModel.refreshCurrentDate()
+        #expect(viewModel.groupedUpcomingMeetings.flatMap(\.meetings).map(\.title) == ["Today"])
+        #expect(viewModel.loadedMeetings.count == 2)
+        #expect(viewModel.hasMore)
+    }
+
     @Test("day grouping refresh uses the latest calendar provider value")
     func dayGroupingRefresh_usesLatestCalendarProviderValue() throws {
         var calendar = Calendar(identifier: .gregorian)

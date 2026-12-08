@@ -510,6 +510,21 @@ struct MeetingRepositoryTests {
     }
 
     @Test
+    func fetchMeetingsReturnsEmptyListWhenTheAPIDoesNotSupportMeetings() async throws {
+        meetingsAPI.listMeetings_MockError = MeetingsAPIError.unsupportedEndpointForAPIVersion
+        localStore.storedMeetingsMeetingReturnValue = []
+
+        let meetings = try await sut.fetchMeetings(
+            in: Scaffolding.referenceDate ..< Date.distantFuture,
+            offset: 0,
+            limit: 10
+        )
+
+        #expect(meetings.isEmpty)
+        #expect(localStore.replaceAllMeetingsWithMeetingsMeetingVoidReceivedInvocations.isEmpty)
+    }
+
+    @Test
     func fetchMeetingsRetriesMissingConversationUntilResolved() async throws {
         let pulls = ConversationPulls()
         let sut = MeetingRepository(

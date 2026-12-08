@@ -19,12 +19,11 @@
 public import Foundation
 public import SwiftUI
 public import UIKit
-public import WireCallingDomain
-public import WireFoundation
-
 import WireCallingData
+public import WireCallingDomain
 import WireCallingUI
 import WireDesign
+public import WireFoundation
 
 public struct WireMeetingsFactory {
 
@@ -52,7 +51,7 @@ public struct WireMeetingsFactory {
         memberRepository: any MeetingMemberRepositoryProtocol,
         conversationRepository: any MeetingConversationRepositoryProtocol,
         callRepository: any MeetingCallRepositoryProtocol,
-        accentColorState: WireMeetingsAccentColorState
+        presentationState: WireMeetingsPresentationState
     ) -> UIViewController {
         let currentDateProvider = makeCurrentDateProvider()
 
@@ -110,7 +109,7 @@ public struct WireMeetingsFactory {
             rootView: AnyView(
                 WireMeetingsRootView(
                     viewModel: meetingsViewModel,
-                    accentColorState: accentColorState
+                    presentationState: presentationState
                 )
                 .environment(\.isClipboardEnabled, isClipboardEnabled)
                 .environment(\.supportsMeetingEmailInvitations, supportsMeetingLinks)

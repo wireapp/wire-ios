@@ -16,16 +16,11 @@
 // along with this program. If not, see http://www.gnu.org/licenses/.
 //
 
-public import Observation
-public import WireFoundation
+// sourcery: AutoMockable
+public protocol PendingProteusSessionRepairScheduling {
 
-@Observable
-public final class WireMeetingsAccentColorState {
-
-    public var wireAccentColor: WireAccentColor
-
-    public init(wireAccentColor: WireAccentColor) {
-        self.wireAccentColor = wireAccentColor
-    }
+    /// Schedules the repairs of broken Proteus sessions that the notification service extension recorded
+    /// (see `ProteusSessionRepairRecorder`).
+    func schedulePendingRepairs() async
 
 }

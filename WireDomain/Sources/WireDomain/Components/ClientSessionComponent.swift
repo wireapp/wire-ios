@@ -419,6 +419,11 @@ public final class ClientSessionComponent {
         mlsService: mlsService
     )
 
+    private lazy var proteusSessionRepairScheduler = ProteusSessionRepairScheduler(
+        journal: journal,
+        context: syncContext
+    )
+
     public private(set) lazy var incrementalSync = IncrementalSync(
         selfClientID: selfClientID,
         pushChannelAPI: pushChannelAPI,
@@ -432,6 +437,7 @@ public final class ClientSessionComponent {
         liveBrokenGroupSubject: liveBrokenGroupSubject,
         journal: journal,
         mlsGroupRepairAgent: mlsGroupRepairAgent,
+        pendingProteusSessionRepairScheduler: proteusSessionRepairScheduler,
         earService: earService,
         backgroundTaskExecuter: backgroundTaskExecuter,
         beforeProcessingLiveEvent: { [weak self] event in
@@ -454,6 +460,7 @@ public final class ClientSessionComponent {
             coreCryptoProvider: coreCryptoProvider,
             journal: journal,
             mlsGroupRepairAgent: mlsGroupRepairAgent,
+            pendingProteusSessionRepairScheduler: proteusSessionRepairScheduler,
             earService: earService,
             backgroundTaskExecuter: backgroundTaskExecuter,
             createPushChannelState: { [selfClientID] in
@@ -548,7 +555,7 @@ public final class ClientSessionComponent {
         userLocalStore: userLocalStore,
         conversationLocalStore: conversationLocalStore,
         bufferedMessageRecoveryTracker: BufferedMLSMessageRecoveryTracker(journal: journal),
-        proteusSessionRepairScheduler: ProteusSessionRepairScheduler(journal: journal, context: syncContext)
+        proteusSessionRepairScheduler: proteusSessionRepairScheduler
     )
 
     private lazy var conversationAccessUpdateEventProcessor = ConversationAccessUpdateEventProcessor(

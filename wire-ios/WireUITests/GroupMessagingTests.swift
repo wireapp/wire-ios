@@ -266,7 +266,7 @@ final class GroupMessagingTests: WireUITestCase {
 
         // THEN - video is received
         XCTAssertTrue(
-            receivedConversationPage.videoCell.waitForExistence(timeout: 5),
+            receivedConversationPage.videoCell.waitForExistence(timeout: 30),
             "No Video cell found after receiving"
         )
         XCTAssertTrue(

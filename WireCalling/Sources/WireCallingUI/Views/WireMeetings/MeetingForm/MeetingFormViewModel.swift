@@ -16,11 +16,10 @@
 // along with this program. If not, see http://www.gnu.org/licenses/.
 //
 
-package import WireCallingDomain
-package import WireFoundation
-
 package import Foundation
 import UIKit
+package import WireCallingDomain
+package import WireFoundation
 import WireLogging
 
 @Observable

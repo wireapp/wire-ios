@@ -264,6 +264,7 @@ final class SearchResultsViewController: UIViewController {
                 messageProtocol: filterConversation?.messageProtocol
             )
 
+            guard !Task.isCancelled else { return }
             handleSearchResult(result: result)
         }
     }

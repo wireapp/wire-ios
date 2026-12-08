@@ -66,8 +66,9 @@ class SharedDriveFilesPage: PageModel {
     }
 
     var moreButton: XCUIElement {
-        app.buttons
+        app.descendants(matching: .any)
             .matching(identifier: Locators.WireDrive.FilesContentPage.fileItem(0))
+            .matching(NSPredicate(format: "label == %@", Locators.WireDrive.FilesPage.moreOptions.rawValue))
             .firstMatch
     }
 
@@ -166,10 +167,13 @@ class SharedDriveFilesPage: PageModel {
         fileMetadataText.label
     }
 
-    func openMoreOptionsOnFileAndDelete()  throws -> SharedDriveFilesPage {
-        moreButton.tap()
-        deleteOnMenuContext.tap()
-        deleteOptionOnBottomSheet.tap()
+    func openMoreOptionsOnFileAndDelete() throws -> SharedDriveFilesPage {
+        guard moreButton.waitAndTap(timeout: 15) else {
+            throw RuntimeError("The Shared Drive file menu did not become tappable")
+        }
+        guard deleteOnMenuContext.waitAndTap(), deleteOptionOnBottomSheet.waitAndTap() else {
+            throw RuntimeError("Could not confirm moving the file to the recycle bin")
+        }
         return try SharedDriveFilesPage()
     }
 
@@ -220,10 +224,7 @@ class SharedDriveFilesPage: PageModel {
     }
 
     func verifyFileIsCreated(fileName: String, fileExtension: String) -> Bool {
-        app.staticTexts
-            .matching(NSPredicate(format: "label CONTAINS %@", "\(fileName).\(fileExtension)"))
-            .firstMatch
-            .waitForExistence(timeout: 5)
+        fileRow(named: "\(fileName).\(fileExtension)").waitForExistence(timeout: 15)
     }
 
     func verifyFolderIsCreated(folderName: String) -> Bool {

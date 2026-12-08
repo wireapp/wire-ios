@@ -39,6 +39,37 @@ final class LoginViaEmailViewTests: XCTestCase {
     }
 
     @MainActor
+    func testColorSchemeVariantsWithInvalidCredentials() async {
+        let loginUseCase = MockLoginViaEmailUseCaseProtocol()
+        loginUseCase.invokeEmailPasswordVerificationCode_MockError = LoginViaEmailUseCaseFailure.invalidCredentials
+
+        var factory = FakeLoginViaEmailFactory(
+            email: "foo@bar.com",
+            environment: MockDependencies().backendEnvironment,
+            canCreateAccount: true,
+            didDetectDomainConflict: false
+        )
+        factory.mockLoginViaEmailUseCase = loginUseCase
+        let viewModel = factory.viewModel
+        viewModel.password = "incorrect password"
+        await viewModel.submitCredentials()
+        factory.mockViewModel = viewModel
+
+        let screenBounds = UIScreen.main.bounds
+        let view = NavigationStack {
+            LoginViaEmailView(factory: factory)
+        }
+        .frame(width: screenBounds.width, height: screenBounds.height)
+
+        snapshotHelper
+            .withUserInterfaceStyle(.light)
+            .verify(matching: view, named: "light")
+        snapshotHelper
+            .withUserInterfaceStyle(.dark)
+            .verify(matching: view, named: "dark")
+    }
+
+    @MainActor
     func testColorSchemeVariantsWithCreateAccount() {
         let screenBounds = UIScreen.main.bounds
 
