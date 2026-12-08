@@ -152,7 +152,11 @@ public final class AVSWrapper: AVSWrapperType {
             callType.rawValue,
             conversationType.rawValue,
             useCBR ? 1 : 0,
+<<<<<<< HEAD
             isMeeting ? 1 : 0
+=======
+            0 // is_meeting
+>>>>>>> 43a4e537e5 (chore: bump AVS to 10.5.53 - WPB-25897 🍒 (#5674))
         )
         return didStart == 0
     }
@@ -244,7 +248,11 @@ public final class AVSWrapper: AVSWrapperType {
                 callEvent.userId.serialized,
                 callEvent.clientId,
                 conversationType.rawValue,
+<<<<<<< HEAD
                 isMeeting ? 1 : 0
+=======
+                0 // is_meeting
+>>>>>>> 43a4e537e5 (chore: bump AVS to 10.5.53 - WPB-25897 🍒 (#5674))
             ))
         }
 
@@ -455,6 +463,11 @@ public final class AVSWrapper: AVSWrapperType {
     private let networkQualityHandler: Handler
         .NetworkQualityChange = { conversationIdRef, userIdRef, clientIdRef, qualityInfoRef, contextRef in
             AVSWrapper.withCallCenter(contextRef, conversationIdRef, userIdRef, clientIdRef, qualityInfoRef) {
+<<<<<<< HEAD
+=======
+                guard let quality = AVSWrapper.parseNetworkQuality(from: $4) else { return }
+
+>>>>>>> 43a4e537e5 (chore: bump AVS to 10.5.53 - WPB-25897 🍒 (#5674))
                 // For conference calls, userId and clientId will be respectively "sft" and "SFT".
                 // This means we cannot create an AVSIdentifier for the userId, because we intentionally crash when the
                 // identifier isn't formatted as expected.
@@ -513,6 +526,7 @@ public final class AVSWrapper: AVSWrapperType {
         }
     }
 
+<<<<<<< HEAD
     static func parseNetworkQuality(from qualityInfo: String) -> NetworkQuality? {
         guard let data = qualityInfo.data(using: .utf8) else { return nil }
 
@@ -524,4 +538,17 @@ public final class AVSWrapper: AVSWrapperType {
             return nil
         }
     }
+=======
+    private struct NetworkQualityPayload: Decodable {
+        let quality: Int32
+    }
+
+    static func parseNetworkQuality(from qualityInfo: String) -> NetworkQuality? {
+        guard let payload = try? JSONDecoder().decode(NetworkQualityPayload.self, from: Data(qualityInfo.utf8)) else {
+            return nil
+        }
+        return NetworkQuality(rawValue: payload.quality)
+    }
+
+>>>>>>> 43a4e537e5 (chore: bump AVS to 10.5.53 - WPB-25897 🍒 (#5674))
 }

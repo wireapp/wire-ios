@@ -143,6 +143,20 @@ class AVSBridgingTests: MessagingTest {
         XCTAssertEqual(result, EINVAL)
     }
 
+    func testParseNetworkQualityReadsKnownValuesAndIgnoresOtherFields() {
+        XCTAssertEqual(AVSWrapper.parseNetworkQuality(from: #"{"quality":1,"rtt":25}"#), .normal)
+        XCTAssertEqual(AVSWrapper.parseNetworkQuality(from: #"{"quality":2}"#), .medium)
+        XCTAssertEqual(AVSWrapper.parseNetworkQuality(from: #"{"quality":3}"#), .poor)
+        XCTAssertEqual(AVSWrapper.parseNetworkQuality(from: #"{"quality":4}"#), .problem)
+    }
+
+    func testParseNetworkQualityRejectsMalformedAndUnknownValues() {
+        XCTAssertNil(AVSWrapper.parseNetworkQuality(from: "invalid"))
+        XCTAssertNil(AVSWrapper.parseNetworkQuality(from: "{}"))
+        XCTAssertNil(AVSWrapper.parseNetworkQuality(from: #"{"quality":"1"}"#))
+        XCTAssertNil(AVSWrapper.parseNetworkQuality(from: #"{"quality":99}"#))
+    }
+
     // MARK: - Helpers
 
     private func checkDecodingResult(_ center: WireCallCenterV3, _ string: String) {
