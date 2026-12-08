@@ -60,8 +60,9 @@ extension XCUIElement {
     }
 
     @discardableResult
-    func waitAndTap(timeout: TimeInterval = 5) -> Bool {
-        let predicate = NSPredicate(format: "exists == true && isHittable == true")
+    func waitAndTap(timeout: TimeInterval = 5, requireEnabled: Bool = false) -> Bool {
+        let enabledCondition = requireEnabled ? " && isEnabled == true" : ""
+        let predicate = NSPredicate(format: "exists == true && isHittable == true" + enabledCondition)
         let exp = XCTNSPredicateExpectation(predicate: predicate, object: self)
         let result = XCTWaiter().wait(for: [exp], timeout: timeout)
         guard result == .completed else { return false }
