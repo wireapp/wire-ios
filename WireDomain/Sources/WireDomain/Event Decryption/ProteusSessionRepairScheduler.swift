@@ -21,27 +21,6 @@ import WireCoreCrypto
 import WireDataModel
 import WireLogging
 
-protocol ProteusSessionRepairScheduling {
-
-    /// Schedules an automatic repair of the Proteus session with the given remote client, if `error` indicates
-    /// that the session is broken and no repair was scheduled for that client recently.
-    func scheduleRepairIfNeeded(
-        for error: ProteusService.DecryptionError,
-        senderUserID: UUID,
-        senderClientID: String
-    ) async
-
-}
-
-// sourcery: AutoMockable
-public protocol PendingProteusSessionRepairScheduling {
-
-    /// Schedules the repairs of broken Proteus sessions that the notification service extension recorded
-    /// (see `ProteusSessionRepairRecorder`).
-    func schedulePendingRepairs() async
-
-}
-
 /// Schedules the repair of Proteus sessions that are broken, i.e. every message from a remote client fails to
 /// decrypt because the local session lost the keys that client encrypts for.
 ///
