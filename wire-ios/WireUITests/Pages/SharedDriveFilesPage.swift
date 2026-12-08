@@ -151,15 +151,14 @@ class SharedDriveFilesPage: PageModel {
     }
 
     @discardableResult
-    func verifyFileTypeAndMetadata(
-        name: String,
-        file: StaticString = #filePath,
-        line: UInt = #line
-    ) throws -> SharedDriveFilesPage {
-        XCTAssertTrue(fileIcon.waitForExistence(timeout: 3))
-        XCTAssertTrue(fileIcon.exists, file: file, line: line)
-        XCTAssertTrue(fileMetadataText.label.contains(".png"), file: file, line: line)
-        XCTAssertTrue(fileMetadataText.label.contains(name), file: file, line: line)
+    func verifyFileTypeAndMetadata(name: String) throws -> SharedDriveFilesPage {
+        guard fileMetadataText.waitForExistence(timeout: 15) else {
+            throw RuntimeError("The uploaded sketch did not appear in Shared Drive")
+        }
+        XCTAssertTrue(fileIcon.waitForExistence(timeout: 10), "The uploaded sketch icon did not appear")
+        let metadata = fileMetadataText.label
+        XCTAssertTrue(metadata.contains(".png"), "Expected a PNG in Shared Drive. Found: \(metadata)")
+        XCTAssertTrue(metadata.contains(name), "Expected metadata for \(name). Found: \(metadata)")
         return try SharedDriveFilesPage()
     }
 
