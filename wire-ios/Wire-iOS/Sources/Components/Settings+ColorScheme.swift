@@ -34,7 +34,7 @@ enum SettingsColorScheme: Int, CaseIterable {
         case .system:
             if let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
                let currentStyle = windowScene.windows.first(where: { $0.isKeyWindow })?.traitCollection
-               .userInterfaceStyle {
+                   .userInterfaceStyle {
                 return currentStyle == .dark ? .dark : .light
             }
             return .light

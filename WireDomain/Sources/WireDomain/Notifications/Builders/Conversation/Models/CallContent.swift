@@ -47,7 +47,8 @@ struct CallContent: Decodable {
         case callerUserID = "src_userid"
         case callerClientID = "src_clientid"
         case responded = "resp"
-        case data, targets
+        case data
+        case targets
     }
 
     init(from decoder: Decoder) throws {

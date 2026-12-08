@@ -17,8 +17,8 @@
 //
 
 public import SwiftUI
-public import WireMessagingDomain
 import UIKit
+public import WireMessagingDomain
 import WireMessagingUI
 
 public class ChannelViewFactory {
