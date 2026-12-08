@@ -17,7 +17,6 @@
 //
 
 import MobileCoreServices
-import Social
 import UIKit
 import UniformTypeIdentifiers
 import WireDesign
@@ -30,26 +29,33 @@ enum PreviewItem {
     case placeholder(StyleKitIcon)
 }
 
-extension SLComposeServiceViewController {
+/// Determines the preview for the content that is being shared.
+enum AttachmentPreviewLoader {
 
     /// Fetches the preview item of the main attachment in the background and provided the result to the UI
     /// for displaying it to the user.
     ///
+    /// - parameter text: The text of the message. Its first link is used if there is no other link.
+    /// - parameter extensionContext: The context holding the shared attachments.
     /// - parameter completionHandler: The block of code that provided the result of the preview lookup.
     /// - parameter item: The preview item for the attachment, if it could be determined.
     /// - parameter displayMode: The special mode in which the preview should displayed, if any.
 
-    func fetchMainAttachmentPreview(_ completionHandler: @escaping (
-        _ item: PreviewItem?,
-        _ displayMode: PreviewDisplayMode?
-    ) -> Void) {
+    static func fetchMainAttachmentPreview(
+        text: String?,
+        extensionContext: NSExtensionContext?,
+        _ completionHandler: @escaping (
+            _ item: PreviewItem?,
+            _ displayMode: PreviewDisplayMode?
+        ) -> Void
+    ) {
         func completeTask(_ result: PreviewItem?, _ preferredDisplayMode: PreviewDisplayMode?) {
             DispatchQueue.main.async { completionHandler(result, preferredDisplayMode) }
         }
 
         DispatchQueue.global(qos: .userInitiated).async {
 
-            guard let attachments = self.appendLinkFromTextIfNeeded(),
+            guard let attachments = appendLinkFromTextIfNeeded(text: text, extensionContext: extensionContext),
                   let (attachmentType, attachment) = attachments.main else {
                 completeTask(nil, nil)
                 return
@@ -62,18 +68,18 @@ extension SLComposeServiceViewController {
             switch attachmentType {
 
             case .walletPass, .image:
-                self.loadSystemPreviewForAttachment(attachment, type: attachmentType) { image, preferredDisplayMode in
+                loadSystemPreviewForAttachment(attachment, type: attachmentType) { image, preferredDisplayMode in
                     completeTask(image, .combined(defaultDisplayMode, preferredDisplayMode))
                 }
 
             case .video:
-                self.loadSystemPreviewForAttachment(attachment, type: attachmentType) { image, preferredDisplayMode in
+                loadSystemPreviewForAttachment(attachment, type: attachmentType) { image, preferredDisplayMode in
                     completeTask(image, .combined(defaultDisplayMode, preferredDisplayMode) ?? .video)
                 }
 
             case .rawFile,
                  .fileUrl:
-                let fallbackIcon = self.fallbackIcon(forAttachment: attachment, ofType: .rawFile)
+                let fallbackIcon = Self.fallbackIcon(forAttachment: attachment, ofType: .rawFile)
                 completeTask(.placeholder(fallbackIcon), .combined(defaultDisplayMode, .placeholder))
 
             case .url:
@@ -94,9 +100,12 @@ extension SLComposeServiceViewController {
         }
     }
 
-    func appendLinkFromTextIfNeeded() -> [AttachmentType: [NSItemProvider]]? {
+    private static func appendLinkFromTextIfNeeded(
+        text: String?,
+        extensionContext: NSExtensionContext?
+    ) -> [AttachmentType: [NSItemProvider]]? {
 
-        guard let text = contentText,
+        guard let text,
               var attachments = extensionContext?.attachments else {
             return nil
         }
@@ -117,7 +126,7 @@ extension SLComposeServiceViewController {
     /// This method generally works for movies, photos, wallet passes. It does not generate any preview for items shared
     /// from the iCloud drive app.
 
-    private func loadSystemPreviewForAttachment(
+    private static func loadSystemPreviewForAttachment(
         _ item: NSItemProvider,
         type: AttachmentType,
         completionHandler: @escaping (PreviewItem, PreviewDisplayMode?) -> Void
@@ -129,7 +138,7 @@ extension SLComposeServiceViewController {
             ]) { container, error in
                 @MainActor
                 func useFallbackIcon() {
-                    let fallbackIcon = self.fallbackIcon(forAttachment: item, ofType: type)
+                    let fallbackIcon = Self.fallbackIcon(forAttachment: item, ofType: type)
                     completionHandler(.placeholder(fallbackIcon), .placeholder)
                 }
 
@@ -153,7 +162,7 @@ extension SLComposeServiceViewController {
     }
 
     /// Returns the placeholder icon for the attachment of the specified type.
-    private func fallbackIcon(forAttachment item: NSItemProvider, ofType type: AttachmentType) -> StyleKitIcon {
+    private static func fallbackIcon(forAttachment item: NSItemProvider, ofType type: AttachmentType) -> StyleKitIcon {
         switch type {
         case .video:
             .movie

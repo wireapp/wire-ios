@@ -431,7 +431,10 @@ final class ShareExtensionViewController: SLComposeServiceViewController {
     }
 
     func updatePreview() {
-        fetchMainAttachmentPreview { previewItem, displayMode in
+        AttachmentPreviewLoader.fetchMainAttachmentPreview(
+            text: contentText,
+            extensionContext: extensionContext
+        ) { previewItem, displayMode in
             DispatchQueue.main.async {
                 guard let previewItem else {
                     self.preview?.image = nil
