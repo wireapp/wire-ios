@@ -927,7 +927,7 @@ public final class SessionManager: NSObject, SessionManagerType {
         guard let activeUserSession else {
             WireLogger.sessionManager.critical("No active user session")
             delegate?.sessionManagerWillLogout(
-                accountID: nil,
+                accountID: deleteAccount ? nil : account.userIdentifier,
                 environment: nil,
                 error: error,
                 userSessionCanBeTornDown: nil
@@ -968,7 +968,9 @@ public final class SessionManager: NSObject, SessionManagerType {
     func loadSession(for account: Account) async -> ZMUserSession? {
         if environment.isAuthenticated(account) {
             do {
-                return try await activateSession(for: account)
+                let session = try await activateSession(for: account)
+                await restorePendingClientRegistrationError(for: account, session: session)
+                return session
             } catch {
                 WireLogger.sessionManager.error("Failed to activate session for account: \(error)")
                 return nil
@@ -995,6 +997,26 @@ public final class SessionManager: NSObject, SessionManagerType {
         }
 
         return nil
+    }
+
+    @MainActor
+    private func restorePendingClientRegistrationError(for account: Account, session: ZMUserSession) {
+        guard accountManager.selectedAccount == account,
+              !session.isLoggedIn,
+              let error = session.pendingClientRegistrationError else { return }
+
+        // A reused session won't report the error again while registration is waiting for user input.
+        if unauthenticatedSession?.accountId != account.userIdentifier {
+            createUnauthenticatedSession(accountId: account.userIdentifier)
+        }
+
+        let environment = try? environmentStore.fetchBackendEnvironment(accountID: account.userIdentifier)
+        delegate?.sessionManagerWillLogout(
+            accountID: account.userIdentifier,
+            environment: environment,
+            error: error,
+            userSessionCanBeTornDown: nil
+        )
     }
 
     @MainActor
@@ -1361,7 +1383,7 @@ public final class SessionManager: NSObject, SessionManagerType {
         return unauthenticatedSession
     }
 
-    fileprivate func configure(session userSession: ZMUserSession, for account: Account) {
+    func configure(session userSession: ZMUserSession, for account: Account) {
         // we can go and activate Reachability
         markSessionsAsReady(true)
         userSession.sessionManager = self

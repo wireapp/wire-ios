@@ -18,6 +18,7 @@
 
 import Combine
 import Foundation
+import os
 import WireCoreCrypto
 import WireDataModel
 import WireDomain
@@ -48,6 +49,25 @@ public final class ZMUserSession: NSObject {
     public private(set) var isBuildBlacklisted = false
     private var tokens: [Any] = []
     public private(set) var isTornDown = false
+
+    private let pendingClientRegistrationErrorStorage = OSAllocatedUnfairLock<NSError?>(uncheckedState: nil)
+
+    /// The registration error to restore when returning to this session.
+    private(set) var pendingClientRegistrationError: NSError? {
+        get { pendingClientRegistrationErrorStorage.withLockUnchecked { $0 } }
+        set { pendingClientRegistrationErrorStorage.withLockUnchecked { $0 = newValue } }
+    }
+
+    func clearPendingClientRegistrationCredentialsError() {
+        pendingClientRegistrationErrorStorage.withLockUnchecked { error in
+            switch error?.userSessionErrorCode {
+            case .needsPasswordToRegisterClient, .invalidCredentials:
+                error = nil
+            default:
+                break
+            }
+        }
+    }
 
     private(set) var isNetworkOnline = true
     private var syncStateCancellable: AnyCancellable?
@@ -815,6 +835,7 @@ public final class ZMUserSession: NSObject {
     public func tearDown() {
         guard !isTornDown else { return }
         isTornDown = true
+        pendingClientRegistrationError = nil
         syncStateCancellable?.cancel()
         syncStateCancellable = nil
 
@@ -1571,6 +1592,7 @@ extension ZMUserSession: ZMClientRegistrationStatusDelegate {
                 return
             }
 
+            self?.pendingClientRegistrationError = nil
             self?.delegate?.clientRegistrationDidSucceed(accountId: accountId)
         }
 
@@ -1605,6 +1627,7 @@ extension ZMUserSession: ZMClientRegistrationStatusDelegate {
                 return
             }
 
+            self?.pendingClientRegistrationError = error as NSError
             self?.delegate?.clientRegistrationDidFail(error as NSError, accountId: accountId)
         }
     }
