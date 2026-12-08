@@ -21,33 +21,25 @@ import WireCoreCrypto
 import WireDataModel
 import WireLogging
 
-protocol ProteusSessionRepairScheduling {
-
-    /// Schedules an automatic repair of the Proteus session with the given remote client, if `error` indicates
-    /// that the session is broken and no repair was scheduled for that client recently.
-    func scheduleRepairIfNeeded(
-        for error: ProteusService.DecryptionError,
-        senderUserID: UUID,
-        senderClientID: String
-    ) async
-
-}
-
 /// Schedules the repair of Proteus sessions that are broken, i.e. every message from a remote client fails to
 /// decrypt because the local session lost the keys that client encrypts for.
 ///
 /// The repair itself is performed by `ResetSessionRequestStrategy` in the main app: it rebuilds the session from the
 /// client's prekey and sends a session reset message to that client only. This type only sets
-/// `UserClient.needsToNotifyOtherUserAboutSessionReset`, which doesn't touch CoreCrypto, so it is safe to call while
-/// decrypting inside a CoreCrypto transaction.
+/// `UserClient.needsToNotifyOtherUserAboutSessionReset` and, for repairs recorded by the extension, saves the
+/// context. Neither touches CoreCrypto, so it is safe to call while decrypting inside a CoreCrypto transaction.
 ///
 /// It is only used in the main app: a running app doesn't see the flag saved by the notification service extension.
+/// The extension records broken sessions in the `Journal` instead (see `ProteusSessionRepairRecorder`), and the app
+/// schedules their repairs with `schedulePendingRepairs()` once it has caught up with pending events.
 ///
 /// To avoid two clients resetting each other in a loop, a repair is scheduled at most once per client within
 /// `minimumInterval`. Attempts are persisted in the `Journal`. Updates are a read-modify-write of the journal value
-/// and are not synchronized; events are decrypted sequentially, and a lost update only causes one redundant repair.
+/// and are not synchronized; only the app writes them, sequentially, and a lost update only causes one redundant
+/// repair. The pending repairs are also a read-modify-write, shared with the extension: if the extension records a
+/// repair while the app removes the processed ones, it can be lost. The client's next failure records it again.
 
-struct ProteusSessionRepairScheduler: ProteusSessionRepairScheduling {
+struct ProteusSessionRepairScheduler: ProteusSessionRepairScheduling, PendingProteusSessionRepairScheduling {
 
     static let defaultMinimumInterval: TimeInterval = 24 * 60 * 60
 
@@ -77,7 +69,54 @@ struct ProteusSessionRepairScheduler: ProteusSessionRepairScheduling {
             return
         }
 
-        let attemptKey = "\(senderUserID.uuidString)/\(senderClientID)"
+        await scheduleRepair(senderUserID: senderUserID, senderClientID: senderClientID)
+    }
+
+    func schedulePendingRepairs() async {
+        let pendingRepairs = journal[.proteusSessionsPendingRepair]
+        guard !pendingRepairs.isEmpty else {
+            return
+        }
+
+        WireLogger.proteus.info(
+            "scheduling \(pendingRepairs.count) repair(s) of broken sessions detected in the extension",
+            attributes: .safePublic
+        )
+
+        let attemptsBeforeScheduling = journal[.proteusSessionRepairAttempts]
+
+        for pendingRepair in pendingRepairs {
+            if let client = Self.parseAttemptKey(pendingRepair) {
+                await scheduleRepair(senderUserID: client.senderUserID, senderClientID: client.senderClientID)
+            } else {
+                WireLogger.proteus.warn("ignoring invalid pending session repair", attributes: .safePublic)
+            }
+        }
+
+        // Unlike after decrypting, nothing else saves the context here. Saving lets `ResetSessionRequestStrategy`
+        // pick up the flag.
+        let didSave = await context.perform { [context] in
+            context.saveOrRollback()
+        }
+
+        guard didSave else {
+            // The rollback cleared the flags. Keep the pending repairs and drop the attempts recorded above, so the
+            // repairs are scheduled again after the next sync instead of being blocked by the limit.
+            journal[.proteusSessionRepairAttempts] = attemptsBeforeScheduling
+            WireLogger.proteus.error(
+                "failed to save scheduled repairs of broken sessions, will retry",
+                attributes: .safePublic
+            )
+            return
+        }
+
+        for pendingRepair in pendingRepairs {
+            journal.removeValue(pendingRepair, for: .proteusSessionsPendingRepair)
+        }
+    }
+
+    private func scheduleRepair(senderUserID: UUID, senderClientID: String) async {
+        let attemptKey = Self.attemptKey(senderUserID: senderUserID, senderClientID: senderClientID)
         let currentDate = now()
         var attempts = loadAttempts()
 
@@ -143,6 +182,23 @@ struct ProteusSessionRepairScheduler: ProteusSessionRepairScheduling {
             return false
         }
         return code == 406 || code == 202 || code == 212
+    }
+
+    /// Identifies a remote client in the attempts and in the repairs pending from the extension.
+    static func attemptKey(senderUserID: UUID, senderClientID: String) -> String {
+        "\(senderUserID.uuidString)/\(senderClientID)"
+    }
+
+    private static func parseAttemptKey(_ key: String) -> (senderUserID: UUID, senderClientID: String)? {
+        let components = key.split(separator: "/", omittingEmptySubsequences: false)
+        guard
+            components.count == 2,
+            let senderUserID = UUID(uuidString: String(components[0])),
+            !components[1].isEmpty
+        else {
+            return nil
+        }
+        return (senderUserID, String(components[1]))
     }
 
     // MARK: - Persistence
