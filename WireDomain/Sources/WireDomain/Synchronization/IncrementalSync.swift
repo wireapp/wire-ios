@@ -44,6 +44,7 @@ public struct IncrementalSync: IncrementalSyncProtocol {
     private let logger = WireLogger.sync
     private let journal: Journal
     private let mlsGroupRepairAgent: MLSGroupRepairAgentProtocol
+    private let pendingProteusSessionRepairScheduler: any PendingProteusSessionRepairScheduling
     private let earService: EARServiceInterface
     private let backgroundTaskExecuter: any BackgroundTaskExecuter
     private let beforeProcessingLiveEvent: (UpdateEvent) async -> Void
@@ -61,6 +62,7 @@ public struct IncrementalSync: IncrementalSyncProtocol {
         liveBrokenGroupSubject: PassthroughSubject<Set<String>, Never>,
         journal: Journal,
         mlsGroupRepairAgent: MLSGroupRepairAgentProtocol,
+        pendingProteusSessionRepairScheduler: any PendingProteusSessionRepairScheduling,
         earService: EARServiceInterface,
         backgroundTaskExecuter: any BackgroundTaskExecuter,
         beforeProcessingLiveEvent: @escaping (UpdateEvent) async -> Void = { _ in }
@@ -77,6 +79,7 @@ public struct IncrementalSync: IncrementalSyncProtocol {
         self.liveBrokenGroupSubject = liveBrokenGroupSubject
         self.journal = journal
         self.mlsGroupRepairAgent = mlsGroupRepairAgent
+        self.pendingProteusSessionRepairScheduler = pendingProteusSessionRepairScheduler
         self.earService = earService
         self.backgroundTaskExecuter = backgroundTaskExecuter
         self.beforeProcessingLiveEvent = beforeProcessingLiveEvent
@@ -166,6 +169,7 @@ public struct IncrementalSync: IncrementalSyncProtocol {
             }
 
             await mlsGroupRepairAgent.repairConversations()
+            await pendingProteusSessionRepairScheduler.schedulePendingRepairs()
 
             let liveEventTask = Task { @Sendable [self] in
                 logger.info("handling live event stream", attributes: .incrementalSyncV2, .safePublic)

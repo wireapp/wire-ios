@@ -43,6 +43,7 @@ final class IncrementalSyncTests: XCTestCase {
     var syncStateSubject: CurrentValueSubject<SyncState, Never>!
     var liveBrokenGroupSubject: PassthroughSubject<Set<String>, Never>!
     var mlsGroupRepairAgent: MockMLSGroupRepairAgentProtocol!
+    var pendingProteusSessionRepairScheduler: MockPendingProteusSessionRepairScheduling!
     var cancellables: Set<AnyCancellable>!
     var earService: MockEARServiceInterface!
     fileprivate var notificationContext: MockNotificationContext!
@@ -63,6 +64,8 @@ final class IncrementalSyncTests: XCTestCase {
         syncStateSubject = CurrentValueSubject(.idle)
         liveBrokenGroupSubject = PassthroughSubject()
         mlsGroupRepairAgent = MockMLSGroupRepairAgentProtocol()
+        pendingProteusSessionRepairScheduler = MockPendingProteusSessionRepairScheduling()
+        pendingProteusSessionRepairScheduler.schedulePendingRepairs_MockMethod = {}
         cancellables = Set<AnyCancellable>()
         earService = MockEARServiceInterface()
         notificationContext = MockNotificationContext()
@@ -85,6 +88,7 @@ final class IncrementalSyncTests: XCTestCase {
             liveBrokenGroupSubject: liveBrokenGroupSubject,
             journal: journal,
             mlsGroupRepairAgent: mlsGroupRepairAgent,
+            pendingProteusSessionRepairScheduler: pendingProteusSessionRepairScheduler,
             earService: earService,
             backgroundTaskExecuter: PassthroughTaskExecuter(),
             beforeProcessingLiveEvent: { [weak self] event in
@@ -106,6 +110,7 @@ final class IncrementalSyncTests: XCTestCase {
         syncStateSubject = nil
         liveBrokenGroupSubject = nil
         mlsGroupRepairAgent = nil
+        pendingProteusSessionRepairScheduler = nil
         cancellables = nil
         liveEventsObservedBeforeProcessing = nil
     }
@@ -205,6 +210,9 @@ final class IncrementalSyncTests: XCTestCase {
 
         // Broken conversation IDs are stored
         XCTAssertEqual(journal[.brokenMLSGroupIDs].first, Scaffolding.mlsGroupID)
+
+        // Then repairs of broken Proteus sessions detected in the extension were scheduled.
+        XCTAssertEqual(pendingProteusSessionRepairScheduler.schedulePendingRepairs_Invocations.count, 1)
 
         let storeInvocations = updateEventsStore.persistEventEnvelopeIndexPublicKeys_Invocations
         try XCTAssertCount(storeInvocations, count: 2)
