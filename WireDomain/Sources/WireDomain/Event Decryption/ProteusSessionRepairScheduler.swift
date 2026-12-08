@@ -26,8 +26,8 @@ import WireLogging
 ///
 /// The repair itself is performed by `ResetSessionRequestStrategy` in the main app: it rebuilds the session from the
 /// client's prekey and sends a session reset message to that client only. This type only sets
-/// `UserClient.needsToNotifyOtherUserAboutSessionReset`, which doesn't touch CoreCrypto, so it is safe to call while
-/// decrypting inside a CoreCrypto transaction.
+/// `UserClient.needsToNotifyOtherUserAboutSessionReset` and, for repairs recorded by the extension, saves the
+/// context. Neither touches CoreCrypto, so it is safe to call while decrypting inside a CoreCrypto transaction.
 ///
 /// It is only used in the main app: a running app doesn't see the flag saved by the notification service extension.
 /// The extension records broken sessions in the `Journal` instead (see `ProteusSessionRepairRecorder`), and the app
@@ -35,7 +35,9 @@ import WireLogging
 ///
 /// To avoid two clients resetting each other in a loop, a repair is scheduled at most once per client within
 /// `minimumInterval`. Attempts are persisted in the `Journal`. Updates are a read-modify-write of the journal value
-/// and are not synchronized; events are decrypted sequentially, and a lost update only causes one redundant repair.
+/// and are not synchronized; only the app writes them, sequentially, and a lost update only causes one redundant
+/// repair. The pending repairs are also a read-modify-write, shared with the extension: if the extension records a
+/// repair while the app removes the processed ones, it can be lost. The client's next failure records it again.
 
 struct ProteusSessionRepairScheduler: ProteusSessionRepairScheduling, PendingProteusSessionRepairScheduling {
 
