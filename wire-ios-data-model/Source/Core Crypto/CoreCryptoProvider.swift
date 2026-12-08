@@ -434,7 +434,10 @@ public actor CoreCryptoProvider: CoreCryptoProviderProtocol {
 
                 try await $0.mlsInit(clientId: mlsClientID.cryptoId(), transport: self.mlsTransportProxy)
             }
+<<<<<<< HEAD
             self.mlsClientID = mlsClientID
+=======
+>>>>>>> dd0663bb67 (fix: restore MLS epoch updates after fresh login - WPB-30593 🍒 (#5667))
             epochObserverRegistration.markMLSInitialised()
         } else {
             WireLogger.coreCrypto.info(

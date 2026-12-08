@@ -48,12 +48,15 @@ final class EpochObserverRegistration {
         isMLSInitialised = true
     }
 
+<<<<<<< HEAD
     /// Registers the retained observer with a new instance after MLS initialization.
     func register(with registrar: some EpochObserverRegistrar) async throws {
         guard let observer else { return }
         try await registrar.registerEpochObserver(epochObserver: observer)
     }
 
+=======
+>>>>>>> dd0663bb67 (fix: restore MLS epoch updates after fresh login - WPB-30593 🍒 (#5667))
     /// Registers the observer with `registrar` if it's ready to be and hasn't been yet.
     func registerIfNecessary(with registrar: some EpochObserverRegistrar) async throws {
         guard let observer, isMLSInitialised, !hasRegistered else {
