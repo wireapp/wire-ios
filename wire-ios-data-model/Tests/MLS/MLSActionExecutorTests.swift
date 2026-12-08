@@ -285,6 +285,39 @@ class MLSActionExecutorTests: ZMBaseManagedObjectTest {
         XCTAssertEqual(mockCoreCrypto.transaction_Invocations.count, 0)
     }
 
+    func test_processWelcomeMessage_conversationAlreadyExists_wipesAndRetries() async throws {
+        // Given
+        let groupID = MLSGroupID.random()
+        let message = Data.random()
+        let welcomeBundle = WelcomeBundle(id: groupID.conversationId, crlNewDistributionPoints: nil)
+        var attempts = 0
+
+        // Mock
+        mockCoreCryptoContext
+            .processWelcomeMessageWelcomeMessageCustomConfiguration_MockMethod = { _, _ in
+                attempts += 1
+                if attempts == 1 {
+                    throw CoreCryptoError.Mls(mlsError: .ConversationAlreadyExists(conversationId: groupID.data))
+                }
+                return welcomeBundle
+            }
+        mockCoreCryptoContext.wipeConversationConversationId_MockMethod = { _ in }
+
+        // When
+        let result = try await sut.processWelcomeMessage(message, context: mockCoreCryptoContext)
+
+        // Then
+        XCTAssertEqual(groupID, result)
+        XCTAssertEqual(
+            mockCoreCryptoContext.processWelcomeMessageWelcomeMessageCustomConfiguration_Invocations.count,
+            2
+        )
+        XCTAssertEqual(
+            mockCoreCryptoContext.wipeConversationConversationId_Invocations.map { MLSGroupID($0) },
+            [groupID]
+        )
+    }
+
     // MARK: - Add members
 
     func test_AddMembers() async throws {
