@@ -18,6 +18,9 @@ let package = Package(
         // Pinned: newer versions depend on smithy-swift's SmithyCodeGeneratorPlugin,
         // which fails Xcode's build plugin validation on CI.
         .package(url: "https://github.com/awslabs/aws-sdk-swift.git", exact: "1.6.113"),
+        // Pinned: swift-log is only used transitively (aws-sdk-swift, async-http-client, CocoaLumberjack, ...).
+        // From 1.17.0 it uses the `@nonexhaustive` attribute, which Swift 6.2 (Xcode 26.1.1) can't compile.
+        .package(url: "https://github.com/apple/swift-log", exact: "1.16.2"),
         .package(url: "https://github.com/apple/swift-collections.git", from: "1.1.4"),
         .package(name: "WireFoundation", path: "../WireFoundation"),
         .package(path: "../WirePlugins"),
