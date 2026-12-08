@@ -247,7 +247,11 @@ final class WireDriveTests: WireUITestCase {
         // WHEN
         let sharedDrivePage = try uploadSketchAndOpenSharedDrive(message: message, for: teamOwner)
 
-        let sharedFileName = sharedDrivePage.fileNameText
+        let uploadedSketch = sharedDrivePage.fileRow(named: "IMG_")
+        guard uploadedSketch.waitForExistence(timeout: 15) else {
+            throw RuntimeError("The uploaded sketch did not appear in Shared Drive before deletion")
+        }
+        let sharedFileName = uploadedSketch.label
 
         let recycleBinPage = try sharedDrivePage
             .openMoreOptionsOnFileAndDelete()
@@ -683,8 +687,13 @@ final class WireDriveTests: WireUITestCase {
 
         // WHEN / THEN - filtering by type
         sharedDrivePage.filter(byType: "image")
-        XCTAssertTrue(sharedDrivePage.fileRow(named: "IMG_").waitForExistence(timeout: 5))
-        XCTAssertTrue(sharedDrivePage.fileRow(named: documentFullName).waitForNonExistence(timeout: 5))
+        guard sharedDrivePage.fileRow(named: "IMG_").waitForExistence(timeout: 15) else {
+            throw RuntimeError("Expected the sketch after applying the image filter. Listed files: \(sharedDrivePage.listedFileNames)")
+        }
+        XCTAssertTrue(
+            sharedDrivePage.fileRow(named: documentFullName).waitForNonExistence(timeout: 5),
+            "The image filter should exclude \(documentFullName)"
+        )
     }
 
     /// [critical]

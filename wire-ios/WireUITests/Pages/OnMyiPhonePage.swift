@@ -56,17 +56,15 @@ class OnMyiPhonePage: PageModel {
     }
 
     func save() throws {
-        let location = app.cells[Locators.OnMyiPhonePage.onMyiPhoneLocation.rawValue]
-        if !saveButton.exists || !saveButton.isEnabled {
-            guard location.waitForExistence(timeout: 10) else {
-                throw RuntimeError("On My iPhone did not appear in the Files picker")
-            }
-            guard location.waitAndTap() else {
-                throw RuntimeError("On My iPhone could not be opened in the Files picker")
-            }
+        if saveButton.waitAndTap(requireEnabled: true) {
+            return
         }
+
+        let location = app.cells[Locators.OnMyiPhonePage.onMyiPhoneLocation.rawValue]
+        location.waitAndTap(timeout: 10)
+
         guard saveButton.waitAndTap(requireEnabled: true) else {
-            throw RuntimeError("Save did not become tappable in the Files picker")
+            throw RuntimeError("Files picker Save did not become enabled and tappable")
         }
     }
 

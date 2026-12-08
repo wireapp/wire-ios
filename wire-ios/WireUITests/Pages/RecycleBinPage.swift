@@ -60,7 +60,7 @@ class RecycleBinPage: PageModel {
     }
 
     func verifyFileMovedToRecycleBin(fileName: String) -> Bool {
-        self.fileName.label == fileName
+        self.fileName.waitForExistence(timeout: 15) && self.fileName.label == fileName
     }
 
     func openMoreOptionsOnFileAndRestoreFile() throws -> RecycleBinPage {
