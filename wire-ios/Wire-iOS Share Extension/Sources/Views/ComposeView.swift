@@ -32,10 +32,22 @@ final class ComposeViewModel {
     /// `nil` if no conversation has been selected yet.
     var conversationName: String?
 
-    /// Only set when the text is close to or above the maximum length.
-    var charactersRemaining: Int?
-
     var isPreviewVisible = false
+
+    static let maximumMessageLength = 8000
+
+    /// Below this number of remaining characters, the count is shown.
+    private static let remainingCharactersThreshold = 30
+
+    /// Only set when the text is close to or above the maximum length.
+    var charactersRemaining: Int? {
+        let remaining = Self.maximumMessageLength - text.trimmingCharacters(in: .whitespaces).count
+        return remaining <= Self.remainingCharactersThreshold ? remaining : nil
+    }
+
+    var isTextTooLong: Bool {
+        (charactersRemaining ?? 0) < 0
+    }
 }
 
 /// The main screen of the share extension.
