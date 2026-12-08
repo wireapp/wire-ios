@@ -107,6 +107,7 @@ final class AuthenticationInterfaceBuilder {
             return AuthenticationHostingController(
                 rootView: rootView,
                 bridge: bridge,
+                isReauthenticating: false,
                 authenticationCoordinator: authenticationCoordinator
             )
 
@@ -149,6 +150,7 @@ final class AuthenticationInterfaceBuilder {
             return AuthenticationHostingController(
                 rootView: rootView,
                 bridge: bridge,
+                isReauthenticating: true,
                 authenticationCoordinator: authenticationCoordinator
             )
 

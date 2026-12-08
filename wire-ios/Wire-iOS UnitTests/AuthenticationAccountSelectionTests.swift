@@ -40,6 +40,29 @@ final class AuthenticationAccountSelectionTests: XCTestCase {
         XCTAssertEqual(select(after: first, authenticatedAccount: third), third)
     }
 
+    func testReauthenticationSkipsCurrentAccountWithValidCookie() {
+        XCTAssertEqual(select(after: first, authenticatedAccount: first), second)
+    }
+
+    func testReauthenticationPrefersAnotherAuthenticatedAccountOverCurrentAccountWithValidCookie() {
+        XCTAssertEqual(select(after: first, authenticatedAccounts: [first, third]), third)
+    }
+
+    func testReauthenticationDoesNotReturnTheOnlyAccountEvenWithValidCookie() {
+        XCTAssertNil(select(from: [first], after: first, authenticatedAccount: first))
+    }
+
+    func testCancelingAddAccountReturnsToCurrentAuthenticatedAccount() {
+        XCTAssertEqual(
+            select(after: second, authenticatedAccounts: [first, second], isReauthenticating: false),
+            second
+        )
+    }
+
+    func testCancelingAddAccountKeepsCurrentAccountEligibleWithoutValidCookie() {
+        XCTAssertEqual(select(from: [first], after: first, isReauthenticating: false), first)
+    }
+
     func testCyclesThroughAllExpiredAccounts() {
         XCTAssertEqual(select(after: first), second)
         XCTAssertEqual(select(after: second), third)
@@ -71,12 +94,15 @@ final class AuthenticationAccountSelectionTests: XCTestCase {
     private func select(
         from accounts: Set<Account>? = nil,
         after selectedAccount: Account?,
-        authenticatedAccount: Account? = nil
+        authenticatedAccount: Account? = nil,
+        authenticatedAccounts: Set<Account> = [],
+        isReauthenticating: Bool = true
     ) -> Account? {
         AuthenticationAccountSelection.accountToSelect(
             accounts: accounts ?? [first, second, third],
             selectedAccount: selectedAccount,
-            authenticatedAccount: authenticatedAccount
+            isReauthenticating: isReauthenticating,
+            isAuthenticated: { $0 == authenticatedAccount || authenticatedAccounts.contains($0) }
         )
     }
 

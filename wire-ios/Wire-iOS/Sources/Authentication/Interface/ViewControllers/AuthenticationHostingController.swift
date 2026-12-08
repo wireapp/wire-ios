@@ -32,15 +32,18 @@ final class AuthenticationHostingController<Content: View>: UIHostingController<
 
     weak var authenticationCoordinator: AuthenticationCoordinator?
     private let bridge: WireAuthenticationBridge
+    private let isReauthenticating: Bool
     private var cancellables = Set<AnyCancellable>()
 
     init(
         rootView: Content,
         bridge: WireAuthenticationBridge,
+        isReauthenticating: Bool,
         authenticationCoordinator: AuthenticationCoordinator?
     ) {
         self.authenticationCoordinator = authenticationCoordinator
         self.bridge = bridge
+        self.isReauthenticating = isReauthenticating
         super.init(rootView: rootView)
 
         bridge.outboundEvents.sink { [weak authenticationCoordinator, weak self] event in
@@ -82,7 +85,8 @@ final class AuthenticationHostingController<Content: View>: UIHostingController<
             let account = AuthenticationAccountSelection.accountToSelect(
                 accounts: sessionManager.accountManager.accounts,
                 selectedAccount: sessionManager.accountManager.selectedAccount,
-                authenticatedAccount: sessionManager.firstAuthenticatedAccount
+                isReauthenticating: isReauthenticating,
+                isAuthenticated: BackendEnvironment.shared.isAuthenticated
             )
         else {
             WireLogger.authentication.error("WireAuthentication requested exit but no account to go back to")
@@ -124,21 +128,22 @@ enum AuthenticationAccountSelection {
     static func accountToSelect(
         accounts: Set<Account>,
         selectedAccount: Account?,
-        authenticatedAccount: Account?
+        isReauthenticating: Bool,
+        isAuthenticated: (Account) -> Bool
     ) -> Account? {
-        if let authenticatedAccount {
-            return authenticatedAccount
-        }
-
         // The account manager stores a set. Use a stable order so every account can be reached.
-        let sortedAccounts = accounts.sorted { $0.userIdentifier.uuidString < $1.userIdentifier.uuidString }
-        guard let selectedAccount,
-              let selectedIndex = sortedAccounts.firstIndex(of: selectedAccount) else {
-            return sortedAccounts.first
+        var orderedAccounts = accounts.sorted { $0.userIdentifier.uuidString < $1.userIdentifier.uuidString }
+        if let selectedAccount,
+           let selectedIndex = orderedAccounts.firstIndex(of: selectedAccount) {
+            orderedAccounts = Array(orderedAccounts[selectedIndex...]) + Array(orderedAccounts[..<selectedIndex])
         }
 
-        guard sortedAccounts.count > 1 else { return nil }
-        return sortedAccounts[(selectedIndex + 1) % sortedAccounts.count]
+        // A valid cookie doesn't mean the current account has finished client registration.
+        if isReauthenticating {
+            orderedAccounts.removeAll { $0 == selectedAccount }
+        }
+
+        return orderedAccounts.first(where: isAuthenticated) ?? orderedAccounts.first
     }
 
 }
