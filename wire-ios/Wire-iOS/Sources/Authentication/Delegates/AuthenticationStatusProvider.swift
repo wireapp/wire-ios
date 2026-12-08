@@ -21,6 +21,9 @@ import WireSyncEngine
 
 final class AuthenticationStatusProvider {
 
+    /// The account that opened this authentication flow, if any.
+    let accountID: UUID?
+
     private let _sharedUserSession: ZMUserSession?
     var sharedUserSession: ZMUserSession? {
         _sharedUserSession ?? ZMUserSession.shared()
@@ -47,7 +50,8 @@ final class AuthenticationStatusProvider {
         SessionManager.numberOfAccounts
     }
 
-    init(sharedUserSession: ZMUserSession?) {
+    init(accountID: UUID?, sharedUserSession: ZMUserSession?) {
+        self.accountID = accountID
         self._sharedUserSession = sharedUserSession
     }
 }

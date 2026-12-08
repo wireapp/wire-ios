@@ -32,18 +32,18 @@ final class AuthenticationHostingController<Content: View>: UIHostingController<
 
     weak var authenticationCoordinator: AuthenticationCoordinator?
     private let bridge: WireAuthenticationBridge
-    private let isReauthenticating: Bool
+    private let reauthenticatingAccountID: UUID?
     private var cancellables = Set<AnyCancellable>()
 
     init(
         rootView: Content,
         bridge: WireAuthenticationBridge,
-        isReauthenticating: Bool,
+        reauthenticatingAccountID: UUID?,
         authenticationCoordinator: AuthenticationCoordinator?
     ) {
         self.authenticationCoordinator = authenticationCoordinator
         self.bridge = bridge
-        self.isReauthenticating = isReauthenticating
+        self.reauthenticatingAccountID = reauthenticatingAccountID
         super.init(rootView: rootView)
 
         bridge.outboundEvents.sink { [weak authenticationCoordinator, weak self] event in
@@ -85,7 +85,7 @@ final class AuthenticationHostingController<Content: View>: UIHostingController<
             let account = AuthenticationAccountSelection.accountToSelect(
                 accounts: sessionManager.accountManager.accounts,
                 selectedAccount: sessionManager.accountManager.selectedAccount,
-                isReauthenticating: isReauthenticating,
+                excludingAccountID: reauthenticatingAccountID,
                 isAuthenticated: BackendEnvironment.shared.isAuthenticated
             )
         else {
@@ -128,7 +128,7 @@ enum AuthenticationAccountSelection {
     static func accountToSelect(
         accounts: Set<Account>,
         selectedAccount: Account?,
-        isReauthenticating: Bool,
+        excludingAccountID: UUID?,
         isAuthenticated: (Account) -> Bool
     ) -> Account? {
         // The account manager stores a set. Use a stable order so every account can be reached.
@@ -138,10 +138,8 @@ enum AuthenticationAccountSelection {
             orderedAccounts = Array(orderedAccounts[selectedIndex...]) + Array(orderedAccounts[..<selectedIndex])
         }
 
-        // A valid cookie doesn't mean the current account has finished client registration.
-        if isReauthenticating {
-            orderedAccounts.removeAll { $0 == selectedAccount }
-        }
+        // A valid cookie doesn't mean the account being reauthenticated has finished client registration.
+        orderedAccounts.removeAll { $0.userIdentifier == excludingAccountID }
 
         return orderedAccounts.first(where: isAuthenticated) ?? orderedAccounts.first
     }

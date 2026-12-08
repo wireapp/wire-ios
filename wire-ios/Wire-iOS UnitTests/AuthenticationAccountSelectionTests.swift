@@ -41,42 +41,54 @@ final class AuthenticationAccountSelectionTests: XCTestCase {
     }
 
     func testReauthenticationSkipsCurrentAccountWithValidCookie() {
-        XCTAssertEqual(select(after: first, authenticatedAccount: first), second)
+        XCTAssertEqual(select(after: first, excluding: first, authenticatedAccount: first), second)
     }
 
     func testReauthenticationPrefersAnotherAuthenticatedAccountOverCurrentAccountWithValidCookie() {
-        XCTAssertEqual(select(after: first, authenticatedAccounts: [first, third]), third)
+        XCTAssertEqual(select(after: first, excluding: first, authenticatedAccounts: [first, third]), third)
     }
 
     func testReauthenticationDoesNotReturnTheOnlyAccountEvenWithValidCookie() {
-        XCTAssertNil(select(from: [first], after: first, authenticatedAccount: first))
+        XCTAssertNil(select(from: [first], after: first, excluding: first, authenticatedAccount: first))
+    }
+
+    func testReauthenticationReturnsToSelectedAccountWhenAnotherAccountNeedsReauthentication() {
+        XCTAssertEqual(select(after: first, excluding: second, authenticatedAccounts: [first, second]), first)
+    }
+
+    func testReauthenticationSkipsItsAccountWhenAnotherAccountIsSelected() {
+        XCTAssertEqual(select(after: first, excluding: second, authenticatedAccounts: [second, third]), third)
+    }
+
+    func testReauthenticationExcludesItsAccountWhenNoneIsSelected() {
+        XCTAssertEqual(select(after: nil, excluding: first, authenticatedAccount: first), second)
     }
 
     func testCancelingAddAccountReturnsToCurrentAuthenticatedAccount() {
         XCTAssertEqual(
-            select(after: second, authenticatedAccounts: [first, second], isReauthenticating: false),
+            select(after: second, authenticatedAccounts: [first, second]),
             second
         )
     }
 
     func testCancelingAddAccountKeepsCurrentAccountEligibleWithoutValidCookie() {
-        XCTAssertEqual(select(from: [first], after: first, isReauthenticating: false), first)
+        XCTAssertEqual(select(from: [first], after: first), first)
     }
 
     func testCyclesThroughAllExpiredAccounts() {
-        XCTAssertEqual(select(after: first), second)
-        XCTAssertEqual(select(after: second), third)
-        XCTAssertEqual(select(after: third), first)
+        XCTAssertEqual(select(after: first, excluding: first), second)
+        XCTAssertEqual(select(after: second, excluding: second), third)
+        XCTAssertEqual(select(after: third, excluding: third), first)
     }
 
     func testAlternatesBetweenTwoExpiredAccounts() {
         let accounts: Set<Account> = [first, second]
-        XCTAssertEqual(select(from: accounts, after: first), second)
-        XCTAssertEqual(select(from: accounts, after: second), first)
+        XCTAssertEqual(select(from: accounts, after: first, excluding: first), second)
+        XCTAssertEqual(select(from: accounts, after: second, excluding: second), first)
     }
 
     func testDoesNotReturnTheOnlyExpiredAccount() {
-        XCTAssertNil(select(from: [first], after: first))
+        XCTAssertNil(select(from: [first], after: first, excluding: first))
     }
 
     func testSelectsSavedAccountWhenNoneIsSelected() {
@@ -94,14 +106,14 @@ final class AuthenticationAccountSelectionTests: XCTestCase {
     private func select(
         from accounts: Set<Account>? = nil,
         after selectedAccount: Account?,
+        excluding reauthenticatingAccount: Account? = nil,
         authenticatedAccount: Account? = nil,
-        authenticatedAccounts: Set<Account> = [],
-        isReauthenticating: Bool = true
+        authenticatedAccounts: Set<Account> = []
     ) -> Account? {
         AuthenticationAccountSelection.accountToSelect(
             accounts: accounts ?? [first, second, third],
             selectedAccount: selectedAccount,
-            isReauthenticating: isReauthenticating,
+            excludingAccountID: reauthenticatingAccount?.userIdentifier,
             isAuthenticated: { $0 == authenticatedAccount || authenticatedAccounts.contains($0) }
         )
     }

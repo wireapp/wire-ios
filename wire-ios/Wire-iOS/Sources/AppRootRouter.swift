@@ -423,7 +423,7 @@ extension AppRootRouter: AppStateCalculatorDelegate {
         if let accountID {
             session = sessionManager.backgroundUserSessions[accountID]
         }
-        let statusProvider = AuthenticationStatusProvider(sharedUserSession: session)
+        let statusProvider = AuthenticationStatusProvider(accountID: accountID, sharedUserSession: session)
 
         authenticationCoordinator = AuthenticationCoordinator(
             defaultEnvironment: defaultEnvironment,
