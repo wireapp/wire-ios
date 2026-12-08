@@ -96,7 +96,7 @@ class RecycleBinPage: PageModel {
             throw RuntimeError("Could not confirm permanent deletion from the recycle bin")
         }
         guard fileRow(named: deletedFileName).waitForNonExistence(timeout: 15) else {
-            throw RuntimeError("File '\(deletedFileName)' remained in the recycle bin after confirming permanent deletion")
+            throw RuntimeError("File '\(deletedFileName)' remained in the recycle bin after deletion")
         }
         return self
     }

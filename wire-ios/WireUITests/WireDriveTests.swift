@@ -682,13 +682,15 @@ final class WireDriveTests: WireUITestCase {
 
         sharedDrivePage.sort(order: "descending")
         guard sharedDrivePage.waitForFirstFile(startingWith: documentFullName, timeout: 15) else {
-            throw RuntimeError("Z-A: expected \(documentFullName) first. Listed files: \(sharedDrivePage.listedFileNames)")
+            let listedFiles = sharedDrivePage.listedFileNames
+            throw RuntimeError("Z-A: expected \(documentFullName) first. Listed files: \(listedFiles)")
         }
 
         // WHEN / THEN - filtering by type
         sharedDrivePage.filter(byType: "image")
         guard sharedDrivePage.fileRow(named: "IMG_").waitForExistence(timeout: 15) else {
-            throw RuntimeError("Expected the sketch after applying the image filter. Listed files: \(sharedDrivePage.listedFileNames)")
+            let listedFiles = sharedDrivePage.listedFileNames
+            throw RuntimeError("Expected the sketch after applying the image filter. Listed files: \(listedFiles)")
         }
         XCTAssertTrue(
             sharedDrivePage.fileRow(named: documentFullName).waitForNonExistence(timeout: 5),
