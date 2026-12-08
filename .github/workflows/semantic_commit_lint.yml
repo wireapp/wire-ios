@@ -15,6 +15,11 @@ concurrency:
 
 jobs:
   semantic-commit-pr-title-lint:
+    if: >-
+      github.event.action == 'opened' ||
+      github.event.action == 'reopened' ||
+      (github.event.action == 'edited' && github.event.changes.title != null) ||
+      (github.event.action == 'synchronize' && github.event.pull_request.user.login == 'dependabot[bot]')
     runs-on: ubuntu-24.04
     env:
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -29,7 +34,7 @@ jobs:
           pr=$(gh api "repos/$GH_REPO/pulls/$PR_NUMBER")
           patch=$(jq '
             "WPB-27220" as $ticket |
-            if (.title | test("\\bWPB-27220\\b")) then {} else
+            if (.title | test(" - WPB-[0-9]+( 🍒)?$")) then {} else
               {title: (.title + " - " + $ticket)} end
           ' <<< "$pr")
           if [ "$patch" != '{}' ]; then
