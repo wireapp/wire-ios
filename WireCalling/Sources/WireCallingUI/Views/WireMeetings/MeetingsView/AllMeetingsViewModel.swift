@@ -16,12 +16,11 @@
 // along with this program. If not, see http://www.gnu.org/licenses/.
 //
 
-package import WireCallingDomain
 package import Foundation
-package import WireFoundation
-
 import SwiftUI
+package import WireCallingDomain
 import WireCallingDomainSupport
+package import WireFoundation
 import WireLogging
 
 /// ViewModel responsible for the AllMeetingsView screen.

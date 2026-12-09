@@ -106,7 +106,7 @@ public struct AppBackgroundTaskExecuter: BackgroundTaskExecuter {
     ) async throws -> T {
         let name = name ?? "unnamed"
 
-        if applicationState.isInBackground && application.backgroundTimeRemaining < 5 {
+        if applicationState.isInBackground, application.backgroundTimeRemaining < 5 {
             WireLogger.backgroundActivity.debug("background task \(name) cannot begin. Not enough time")
             throw CancellationError()
         }

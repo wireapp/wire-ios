@@ -19,10 +19,10 @@
 import NeedleFoundation
 import SwiftUI
 import WireAuthenticationAPI
+internal import WireAuthenticationLogic
+internal import WireAuthenticationUI
 import WireLogging
 import WireNetwork
-internal import WireAuthenticationUI
-internal import WireAuthenticationLogic
 
 protocol DetermineAuthMethodComponentDependency: Dependency {
 

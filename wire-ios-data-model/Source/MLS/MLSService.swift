@@ -2048,10 +2048,10 @@ public final class MLSService: MLSServiceInterface {
         }
 
         if let subConversationGroupID = await subconversationGroupIDRepository.fetchSubconversationGroupID(
-            forType: subconversationType,
-            parentGroupID: parentGroupID
-        ),
-            try await conversationExists(groupID: subConversationGroupID) {
+               forType: subconversationType,
+               parentGroupID: parentGroupID
+           ),
+           try await conversationExists(groupID: subConversationGroupID) {
             try await leaveSubconversation(id: subConversationGroupID)
         } else if let context = context?.notificationContext {
             let subconversation = try await actionsProvider.fetchSubgroup(

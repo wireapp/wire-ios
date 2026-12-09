@@ -552,17 +552,17 @@ final class NewMessagesMatcher: TypedConversationStatusMatcher {
             return resultString && type(of: self).regularStyle
         } else {
             guard let message = status.messagesRequiringAttention.reversed().first(where: {
-                if $0.senderUser != nil,
-                   let type = StatusMessageType(message: $0),
-                   matchedTypesDescriptions[type] != nil {
-                    true
-                } else {
-                    false
-                }
-            }),
-                let sender = message.senderUser,
-                let type = StatusMessageType(message: message),
-                let localizationKey = matchedTypesDescriptions[type] else {
+                      if $0.senderUser != nil,
+                         let type = StatusMessageType(message: $0),
+                         matchedTypesDescriptions[type] != nil {
+                          true
+                      } else {
+                          false
+                      }
+                  }),
+                  let sender = message.senderUser,
+                  let type = StatusMessageType(message: message),
+                  let localizationKey = matchedTypesDescriptions[type] else {
                 return "" && Swift.type(of: self).regularStyle
             }
 
@@ -609,15 +609,15 @@ final class NewMessagesMatcher: TypedConversationStatusMatcher {
         }
 
         guard let message = status.messagesRequiringAttention.reversed().first(where: {
-            if $0.senderUser != nil,
-               let type = StatusMessageType(message: $0),
-               matchedTypesDescriptions[type] != nil {
-                true
-            } else {
-                false
-            }
-        }),
-            let type = StatusMessageType(message: message) else {
+                  if $0.senderUser != nil,
+                     let type = StatusMessageType(message: $0),
+                     matchedTypesDescriptions[type] != nil {
+                      true
+                  } else {
+                      false
+                  }
+              }),
+              let type = StatusMessageType(message: message) else {
             return nil
         }
 

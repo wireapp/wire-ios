@@ -19,8 +19,8 @@
 import Combine
 import SwiftUI
 import WireFoundation
-package import WireMessagingDomain
 package import WireMessagingData
+package import WireMessagingDomain
 
 package struct FilesViewContainer: View {
     @Environment(\.dismiss) private var dismiss
