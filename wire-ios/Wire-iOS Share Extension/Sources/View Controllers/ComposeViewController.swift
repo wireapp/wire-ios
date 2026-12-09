@@ -223,7 +223,7 @@ final class ComposeViewController: UIViewController {
         guard
             let account,
             let appGroupID = Bundle.main.applicationGroupIdentifier,
-            let hostBundleID = Bundle.main.hostBundleIdentifier,
+            Bundle.main.hostBundleIdentifier != nil,
             let bundleInfo = Bundle.main.infoDictionary,
             let buildNumber = bundleInfo[kCFBundleVersionKey as String] as? String
         else {

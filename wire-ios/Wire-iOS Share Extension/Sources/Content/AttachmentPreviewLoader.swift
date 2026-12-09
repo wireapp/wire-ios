@@ -16,6 +16,8 @@
 // along with this program. If not, see http://www.gnu.org/licenses/.
 //
 
+import AVFoundation
+import ImageIO
 import MobileCoreServices
 import UIKit
 import UniformTypeIdentifiers
@@ -123,8 +125,8 @@ enum AttachmentPreviewLoader {
 
     /// Loads the system preview for the item, if possible.
     ///
-    /// This method generally works for movies, photos, wallet passes. It does not generate any preview for items shared
-    /// from the iCloud drive app.
+    /// The system preview is only available if the sharing app provides one, which e.g. Photos doesn't.
+    /// In that case a thumbnail is created from the attachment itself, and the placeholder icon is the last resort.
 
     private static func loadSystemPreviewForAttachment(
         _ item: NSItemProvider,
@@ -136,29 +138,107 @@ enum AttachmentPreviewLoader {
                 NSItemProviderPreferredImageSizeKey: PreviewDisplayMode
                     .pixelSize
             ]) { container, error in
-                @MainActor
-                func useFallbackIcon() {
-                    let fallbackIcon = Self.fallbackIcon(forAttachment: item, ofType: type)
-                    completionHandler(.placeholder(fallbackIcon), .placeholder)
+                let systemPreview: UIImage? = switch container {
+                case let image as UIImage: image
+                case let data as Data: UIImage(data: data)
+                default: nil
                 }
 
-                guard error == nil else {
-                    useFallbackIcon()
+                if error == nil, let systemPreview {
+                    completionHandler(.image(systemPreview), nil)
                     return
                 }
 
-                if let image = container as? UIImage {
-                    completionHandler(PreviewItem.image(image), nil)
-                } else if let data = container as? Data {
-                    guard let image = UIImage(data: data) else {
-                        useFallbackIcon()
-                        return
+                loadThumbnail(for: item, type: type) { thumbnail in
+                    if let thumbnail {
+                        completionHandler(.image(thumbnail), nil)
+                    } else {
+                        let fallbackIcon = Self.fallbackIcon(forAttachment: item, ofType: type)
+                        completionHandler(.placeholder(fallbackIcon), .placeholder)
                     }
-                    completionHandler(PreviewItem.image(image), nil)
-                } else {
-                    useFallbackIcon()
                 }
             }
+    }
+
+    // MARK: - Thumbnails
+
+    /// Creates a small thumbnail from the image or video of the attachment.
+    ///
+    /// Images are not fully decoded, to stay within the memory limit of the extension.
+    private static func loadThumbnail(
+        for item: NSItemProvider,
+        type: AttachmentType,
+        completion: @escaping (UIImage?) -> Void
+    ) {
+        let contentType: UTType
+        switch type {
+        case .image:
+            contentType = .image
+        case .video:
+            contentType = .movie
+        default:
+            completion(nil)
+            return
+        }
+
+        guard let typeIdentifier = item.registeredTypeIdentifiers.first(where: {
+            UTType($0)?.conforms(to: contentType) == true
+        }) else {
+            completion(nil)
+            return
+        }
+
+        // The file is deleted once the handler returns, so the thumbnail is created inside it.
+        item.loadFileRepresentation(forTypeIdentifier: typeIdentifier) { url, _ in
+            if let url {
+                completion(type == .video ? videoThumbnail(url: url) : imageThumbnail(url: url))
+                return
+            }
+
+            guard type == .image else {
+                completion(nil)
+                return
+            }
+
+            // Some apps only provide the image data, without a file.
+            item.loadDataRepresentation(forTypeIdentifier: typeIdentifier) { data, _ in
+                let source = data.flatMap { CGImageSourceCreateWithData($0 as CFData, nil) }
+                completion(source.flatMap(imageThumbnail(source:)))
+            }
+        }
+    }
+
+    private static func imageThumbnail(url: URL) -> UIImage? {
+        CGImageSourceCreateWithURL(url as CFURL, nil).flatMap(imageThumbnail(source:))
+    }
+
+    private static func imageThumbnail(source: CGImageSource) -> UIImage? {
+        let pixelSize = PreviewDisplayMode.pixelSize
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceShouldCacheImmediately: true,
+            kCGImageSourceThumbnailMaxPixelSize: max(pixelSize.width, pixelSize.height)
+        ]
+
+        return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary).map(UIImage.init(cgImage:))
+    }
+
+    private static func videoThumbnail(url: URL) -> UIImage? {
+        let generator = AVAssetImageGenerator(asset: AVURLAsset(url: url))
+        generator.appliesPreferredTrackTransform = true
+        generator.maximumSize = PreviewDisplayMode.pixelSize
+
+        // Waits for the result, because the file is only available until the caller returns.
+        let semaphore = DispatchSemaphore(value: 0)
+        var thumbnail: UIImage?
+        generator.generateCGImageAsynchronously(for: .zero) { image, _, _ in
+            thumbnail = image.map(UIImage.init(cgImage:))
+            semaphore.signal()
+        }
+        semaphore.wait()
+
+        return thumbnail
     }
 
     /// Returns the placeholder icon for the attachment of the specified type.
