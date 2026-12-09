@@ -124,10 +124,25 @@ final class ConversationCallingEventNotificationBuilderTests: XCTestCase {
         try await checkFreshMLSGroupCall(.mutedGroup)
     }
 
+    func testFreshMLSGroupCallFallsBackToTextWhenCallKitBecomesUnavailable() async throws {
+        try await checkFreshMLSGroupCall(.callKitUnavailable)
+    }
+
+    func testFreshMLSGroupCallRollsBackWhenConcurrentSaveWins() async throws {
+        try await checkFreshMLSGroupCall(.concurrentSave)
+    }
+
+    func testStaleMLSPlaceholderRefreshReturnsNilAfterDeletion() async throws {
+        try await checkFreshMLSGroupCall(.deletedPlaceholder)
+    }
+
     private enum FreshMLSGroupResponse {
         case matchingGroup
         case differentMLSGroup
         case mutedGroup
+        case callKitUnavailable
+        case concurrentSave
+        case deletedPlaceholder
     }
 
     private func checkFreshMLSGroupCall(_ response: FreshMLSGroupResponse) async throws {
@@ -166,7 +181,7 @@ final class ConversationCallingEventNotificationBuilderTests: XCTestCase {
             conversationDomain: conversationID.domain,
             mlsGroupID: groupID
         )
-        let placeholderID = try await syncContext.perform {
+        let placeholder = try await syncContext.perform {
             let placeholder = try XCTUnwrap(ZMConversation.fetch(
                 with: conversationID.id, domain: conversationID.domain, in: syncContext
             ))
@@ -175,10 +190,11 @@ final class ConversationCallingEventNotificationBuilderTests: XCTestCase {
             XCTAssertEqual(placeholder.mlsGroupID, groupID)
             XCTAssertEqual(placeholder.mlsStatus, .ready)
             XCTAssertFalse(placeholder.isSelfAnActiveMember)
-            return placeholder.objectID
+            return placeholder
         }
         let appReader: (stack: CoreDataStack, conversation: ZMConversation)?
-        if response == .matchingGroup {
+        switch response {
+        case .matchingGroup, .concurrentSave, .deletedPlaceholder:
             let reader = CoreDataStack(
                 account: stack.account,
                 applicationContainer: stack.applicationContainer,
@@ -191,18 +207,37 @@ final class ConversationCallingEventNotificationBuilderTests: XCTestCase {
                     with: conversationID.id, domain: conversationID.domain, in: reader.viewContext
                 ))
                 XCTAssertTrue(conversation.isPendingInitialFetch)
+                XCTAssertEqual(conversation.conversationType, .invalid)
+                XCTAssertEqual(conversation.mlsStatus, .ready)
+                XCTAssertEqual(conversation.mlsGroupID, groupID)
                 return conversation
             }
             appReader = (reader, placeholder)
-        } else {
+        case .differentMLSGroup, .mutedGroup, .callKitUnavailable:
             appReader = nil
+        }
+
+        if response == .deletedPlaceholder {
+            let (appStack, appPlaceholder) = try XCTUnwrap(appReader)
+            try await syncContext.perform {
+                syncContext.delete(placeholder)
+                try syncContext.save()
+            }
+            await appStack.viewContext.perform {
+                XCTAssertTrue(appPlaceholder.isPendingInitialFetch)
+                XCTAssertEqual(appPlaceholder.conversationType, .invalid)
+                XCTAssertEqual(appPlaceholder.mlsStatus, .ready)
+                XCTAssertEqual(appPlaceholder.mlsGroupID, groupID)
+                XCTAssertNil(appPlaceholder.refreshedForIncomingCall())
+            }
+            return
         }
 
         defaults.set(true, forKey: "isAVSReady")
         defaults.set(true, forKey: "isCallKitAvailable")
         let responseGroupID = response == .differentMLSGroup ? MLSGroupID(Data([4, 5, 6])) : groupID
         let mutedStatus: MutedMessageOptionValue = response == .mutedGroup ? .all : .none
-        conversationsAPI.getConversationsFor_MockValue = .init(
+        let backendResponse = ConversationList(
             found: [.init(
                 qualifiedID: conversationID,
                 type: .group,
@@ -223,14 +258,57 @@ final class ConversationCallingEventNotificationBuilderTests: XCTestCase {
             notFound: [],
             failed: []
         )
+        let concurrentName = "Name saved by app sync"
+        let saveAttempt: XCTestExpectation?
+        var saveObserver: NSObjectProtocol?
+        defer {
+            if let saveObserver {
+                NotificationCenter.default.removeObserver(saveObserver)
+            }
+        }
+
+        switch response {
+        case .callKitUnavailable:
+            let defaults = try XCTUnwrap(defaults)
+            conversationsAPI.getConversationsFor_MockMethod = { _ in
+                defaults.set(false, forKey: "isCallKitAvailable")
+                return backendResponse
+            }
+            saveAttempt = nil
+
+        case .concurrentSave:
+            let (appStack, appPlaceholder) = try XCTUnwrap(appReader)
+            conversationsAPI.getConversationsFor_MockMethod = { _ in
+                try await appStack.viewContext.perform {
+                    appPlaceholder.userDefinedName = concurrentName
+                    try appStack.viewContext.save()
+                }
+                return backendResponse
+            }
+            let expectation = expectation(description: "The extension tries to save the metadata")
+            saveAttempt = expectation
+            saveObserver = NotificationCenter.default.addObserver(
+                forName: .NSManagedObjectContextWillSave,
+                object: syncContext,
+                queue: nil
+            ) { _ in
+                if syncContext.updatedObjects.contains(placeholder), placeholder.conversationType == .group {
+                    expectation.fulfill()
+                }
+            }
+
+        default:
+            conversationsAPI.getConversationsFor_MockValue = backendResponse
+            saveAttempt = nil
+        }
+
         sut = ConversationCallingEventNotificationBuilder(
             context: .init(conversationLocalStore: conversationStore, userLocalStore: userStore),
             validator: .init(
                 userLocalStore: userStore,
                 conversationLocalStore: conversationStore,
                 conversationsAPI: conversationsAPI,
-                userDefaults: defaults,
-                pendingGroupStore: conversationStore
+                userDefaults: defaults
             ),
             accountID: recipient.id
         )
@@ -250,16 +328,29 @@ final class ConversationCallingEventNotificationBuilderTests: XCTestCase {
             XCTAssertEqual(payload["shouldRing"] as? Bool, true)
         case (.matchingGroup, _):
             XCTFail("Expected an incoming CallKit notification for the new MLS group")
-        case let (.differentMLSGroup, .text(content)):
+        case let (.differentMLSGroup, .text(content)),
+             let (.callKitUnavailable, .text(content)),
+             let (.concurrentSave, .text(content)):
             XCTAssertEqual(content.categoryIdentifier, NotificationCategory.incomingCall.rawValue)
-        case (.differentMLSGroup, _):
-            XCTFail("Expected the text fallback when the MLS group IDs differ")
+        case (.differentMLSGroup, _), (.callKitUnavailable, _), (.concurrentSave, _):
+            XCTFail("Expected the text fallback for \(response)")
         case (.mutedGroup, _):
             XCTAssertNil(notification)
+        case (.deletedPlaceholder, _):
+            XCTFail("The deleted placeholder should fail before notification building")
         }
         XCTAssertEqual(conversationsAPI.getConversationsFor_Invocations, [[conversationID]])
 
-        if let (appStack, appPlaceholder) = appReader {
+        if let saveAttempt {
+            await fulfillment(of: [saveAttempt], timeout: 1)
+            await syncContext.perform {
+                XCTAssertFalse(syncContext.hasChanges)
+                XCTAssertEqual(placeholder.conversationType, .invalid)
+                XCTAssertTrue(placeholder.isPendingInitialFetch)
+            }
+        }
+
+        if response == .matchingGroup, let (appStack, appPlaceholder) = appReader {
             try await appStack.viewContext.perform {
                 XCTAssertEqual(appPlaceholder.conversationType, .invalid)
                 appPlaceholder.userDefinedName = "Unsaved app name"
@@ -271,12 +362,18 @@ final class ConversationCallingEventNotificationBuilderTests: XCTestCase {
             }
         }
 
-        let readContext = stack.newBackgroundContext()
+        let readStack = try XCTUnwrap(response == .concurrentSave ? appReader?.stack : stack)
+        let readContext = readStack.newBackgroundContext()
         try await readContext.perform {
-            let conversation = try XCTUnwrap(readContext.existingObject(with: placeholderID) as? ZMConversation)
+            let conversation = try XCTUnwrap(ZMConversation.fetch(
+                with: conversationID.id, domain: conversationID.domain, in: readContext
+            ))
             XCTAssertEqual(conversation.mlsGroupID, groupID)
             XCTAssertEqual(conversation.mlsStatus, .ready)
-            let remainsPending = response == .differentMLSGroup
+            let remainsPending = response == .differentMLSGroup || response == .concurrentSave
+            if response == .concurrentSave {
+                XCTAssertEqual(conversation.userDefinedName, concurrentName)
+            }
             XCTAssertEqual(conversation.needsToBeUpdatedFromBackend, remainsPending)
             XCTAssertEqual(conversation.isPendingInitialFetch, remainsPending)
             XCTAssertEqual(conversation.isSelfAnActiveMember, !remainsPending)

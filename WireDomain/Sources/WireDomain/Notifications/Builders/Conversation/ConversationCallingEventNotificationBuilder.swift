@@ -432,7 +432,6 @@ extension ConversationCallingEventNotificationBuilder {
         let conversationLocalStore: any ConversationLocalStoreProtocol
         let conversationsAPI: any ConversationsAPI
         let userDefaults: UserDefaults
-        var pendingGroupStore: ConversationLocalStore?
 
         enum CallKitEligibility {
             case eligible
@@ -492,9 +491,9 @@ extension ConversationCallingEventNotificationBuilder {
         }
 
         func storePendingGroup(_ conversation: WireNetwork.Conversation, accountID: UUID) async -> Bool {
-            guard let pendingGroupStore, !Task.isCancelled else { return false }
+            guard !Task.isCancelled else { return false }
             do {
-                return try await pendingGroupStore.storePendingMLSGroupForIncomingCall(
+                return try await conversationLocalStore.storePendingMLSGroupForIncomingCall(
                     conversation.toDomainModel(),
                     selfUserID: accountID
                 )
@@ -544,10 +543,9 @@ extension ConversationCallingEventNotificationBuilder {
             guard needsBackendUpdate else { return (true, nil) }
 
             // Calls can decrypt before the NSE has the conversation's meeting metadata.
-            guard let qualifiedID = await conversationLocalStore.qualifiedID(for: conversation) else { return (
-                false,
-                nil
-            ) }
+            guard let qualifiedID = await conversationLocalStore.qualifiedID(for: conversation) else {
+                return (false, nil)
+            }
 
             do {
                 let response = try await conversationsAPI.getConversations(for: [WireNetwork.QualifiedID(qualifiedID)])
