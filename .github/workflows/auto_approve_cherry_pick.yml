@@ -4,11 +4,16 @@ on:
   pull_request:
     types: [opened, reopened, edited, synchronize, labeled]
 
+concurrency:
+  group: auto-approve-cherry-pick-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
 jobs:
   auto-approve:
     # Cherry-pick PRs are created in this repository; fork PRs cannot access the bot token.
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
+      (github.event.action != 'labeled' || github.event.label.name == 'cherry-pick') &&
       contains(github.event.pull_request.labels.*.name, 'cherry-pick')
     runs-on: ubuntu-latest
 
