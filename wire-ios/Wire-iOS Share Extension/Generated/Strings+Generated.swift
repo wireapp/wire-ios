@@ -32,10 +32,10 @@ internal enum L10n {
       }
     }
     internal enum ConversationSelection {
-      /// Account:
-      internal static let account = L10n.tr("Localizable", "share_extension.conversation_selection.account", fallback: "Account:")
-      /// Conversation:
-      internal static let title = L10n.tr("Localizable", "share_extension.conversation_selection.title", fallback: "Conversation:")
+      /// Account
+      internal static let account = L10n.tr("Localizable", "share_extension.conversation_selection.account", fallback: "Account")
+      /// Conversation
+      internal static let title = L10n.tr("Localizable", "share_extension.conversation_selection.title", fallback: "Conversation")
       internal enum Empty {
         /// Choose
         internal static let value = L10n.tr("Localizable", "share_extension.conversation_selection.empty.value", fallback: "Choose")
