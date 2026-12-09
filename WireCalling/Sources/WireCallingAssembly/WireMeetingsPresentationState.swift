@@ -24,10 +24,16 @@ public final class WireMeetingsPresentationState {
 
     public var wireAccentColor: WireAccentColor
     public var canManageMeetings: Bool
+    public var canManageMeetingLinks: Bool
 
-    public init(wireAccentColor: WireAccentColor, canManageMeetings: Bool = true) {
+    public init(
+        wireAccentColor: WireAccentColor,
+        canManageMeetings: Bool = true,
+        canManageMeetingLinks: Bool = false
+    ) {
         self.wireAccentColor = wireAccentColor
         self.canManageMeetings = canManageMeetings
+        self.canManageMeetingLinks = canManageMeetingLinks
     }
 
 }

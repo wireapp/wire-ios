@@ -273,7 +273,8 @@ public final class ClientSessionComponent {
 
     private lazy var pullAllFeatureConfigsSync = PullAllFeatureConfigsSync(
         api: featureConfigsAPI,
-        store: featureConfigsLocalStore
+        store: featureConfigsLocalStore,
+        repository: featureConfigRepository
     )
 
     private lazy var pullConversationLabelsSync = PullConversationLabelsSync(

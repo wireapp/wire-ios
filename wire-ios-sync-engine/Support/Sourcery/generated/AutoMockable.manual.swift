@@ -522,6 +522,7 @@ public class MockUserSession: UserSession {
     public var isWireDriveEnabled: Bool = false
 
     public var isMeetingsEnabled: Bool = false
+    public var isMeetingsPremiumEnabled: Bool = false
 
     public var wireDriveBackendURL: URL? = nil
 

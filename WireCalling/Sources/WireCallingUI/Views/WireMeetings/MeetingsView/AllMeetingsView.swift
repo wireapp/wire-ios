@@ -37,7 +37,7 @@ package struct AllMeetingsView: View {
     }
 
     package var body: some View {
-        let onMeetingLink: ((Meeting) -> Void)? = canManageMeetings && viewModel.supportsMeetingLinks
+        let onMeetingLink: ((Meeting) -> Void)? = canManageMeetings && viewModel.canManageMeetingLinks
             ? { viewModel.meetingLinkTapped($0) } : nil
 
         MeetingsView(
@@ -80,20 +80,25 @@ package struct AllMeetingsView: View {
             MeetingFormView(viewModel: viewModel.makeMeetingFormViewModel(mode: mode))
         }
         .sheet(isPresented: Binding(
-            get: { canManageMeetings && viewModel.createdMeetingLink != nil },
+            get: { canManageMeetings && viewModel.canManageMeetingLinks && viewModel.createdMeetingLink != nil },
             set: { if !$0 { viewModel.createdMeetingLink = nil } }
         )) {
             if let link = viewModel.createdMeetingLink {
                 MeetingCreationConfirmationView(
                     link: link,
-                    hasEmailInvitees: viewModel.createdMeetingHasEmailInvitees
-                ) {
-                    viewModel.createdMeetingLink = nil
-                }
+                    hasEmailInvitees: viewModel.createdMeetingHasEmailInvitees,
+                    canManageMeetingLinks: { viewModel.canManageMeetingLinks },
+                    onClose: { viewModel.createdMeetingLink = nil }
+                )
             }
         }
         .sheet(item: $viewModel.presentedLink) { linkViewModel in
             MeetingLinkView(viewModel: linkViewModel)
+        }
+        .onChange(of: viewModel.canManageMeetingLinks) { _, isEnabled in
+            guard !isEnabled else { return }
+            viewModel.presentedLink = nil
+            viewModel.createdMeetingLink = nil
         }
         .onChange(of: canManageMeetings) {
             viewModel.presentedFormMode = nil

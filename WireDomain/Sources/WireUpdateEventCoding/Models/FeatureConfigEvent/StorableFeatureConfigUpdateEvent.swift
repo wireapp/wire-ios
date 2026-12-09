@@ -115,6 +115,12 @@ struct StorableFeatureConfigUpdateEvent: Equatable, Codable, Sendable {
                     status: StorableFeatureConfigStatus(config.status)
                 )
             )
+        case let .meetingsPremium(config):
+            .meetingsPremium(
+                StorableBasicFeatureConfig(
+                    status: StorableFeatureConfigStatus(config.status)
+                )
+            )
         case let .selfDeletingMessages(config):
             .selfDeletingMessages(
                 StorableSelfDeletingMessagesFeatureConfig(
@@ -271,6 +277,12 @@ struct StorableFeatureConfigUpdateEvent: Equatable, Codable, Sendable {
                     status: config.status.toAPIModel()
                 )
             )
+        case let .meetingsPremium(config):
+            .meetingsPremium(
+                MeetingsFeatureConfig(
+                    status: config.status.toAPIModel()
+                )
+            )
         case let .selfDeletingMessages(config):
             .selfDeletingMessages(
                 .init(
@@ -353,6 +365,7 @@ enum StorableFeatureConfig: Equatable, Codable, Sendable {
     case mls(StorableMLSFeatureConfig)
     case mlsMigration(StorableMLSMigrationFeatureConfig)
     case meetings(StorableBasicFeatureConfig)
+    case meetingsPremium(StorableBasicFeatureConfig)
     case selfDeletingMessages(StorableSelfDeletingMessagesFeatureConfig)
     case channels(StorableChannelsFeatureConfig)
     case allowedGlobalOperations(StorableAllowedGlobalOperationsFeatureConfig)
