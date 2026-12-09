@@ -41,20 +41,27 @@ final class ZMUserSessionTests: ZMUserSessionTestsBase {
     }
 
     func testThatMeetingsAvailabilityFollowsBackendFeatureStatus() {
+        let features: [(name: Feature.Name, isEnabled: KeyPath<ZMUserSession, Bool>)] = [
+            (.meetings, \.isMeetingsEnabled),
+            (.meetingsPremium, \.isMeetingsPremiumEnabled)
+        ]
         let testCases: [(status: Feature.Status, isEnabled: Bool)] = [
             (.enabled, true),
             (.disabled, false)
         ]
 
-        for testCase in testCases {
-            syncMOC.performAndWait {
-                Feature.updateOrCreate(havingName: .meetings, in: syncMOC) {
-                    $0.status = testCase.status
+        for feature in features {
+            XCTAssertFalse(sut[keyPath: feature.isEnabled])
+            for testCase in testCases {
+                syncMOC.performAndWait {
+                    Feature.updateOrCreate(havingName: feature.name, in: syncMOC) {
+                        $0.status = testCase.status
+                    }
                 }
-            }
-            uiMOC.refreshAllObjects()
+                uiMOC.refreshAllObjects()
 
-            XCTAssertEqual(sut.isMeetingsEnabled, testCase.isEnabled)
+                XCTAssertEqual(sut[keyPath: feature.isEnabled], testCase.isEnabled)
+            }
         }
     }
 

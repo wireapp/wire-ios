@@ -252,9 +252,15 @@ final class ZClientViewController: UIViewController {
         self.colorSchemeController = .init(userSession: userSession)
 
         self.wireMeetingsFactory = wireMeetingsFactory
+<<<<<<< HEAD
         self.meetingsPresentationState = WireMeetingsPresentationState(
             wireAccentColor: userSession.selfUser.wireAccentColor,
             canManageMeetings: userSession.isMeetingsEnabled
+=======
+        self.meetingsAccentColorState = WireMeetingsAccentColorState(
+            wireAccentColor: userSession.selfUser.wireAccentColor,
+            canManageMeetingLinks: userSession.isMeetingsPremiumEnabled
+>>>>>>> 1c4020822e (fix: gate meeting links and promote API v19 - WPB-30738 (#5678))
         )
         self.wireMessagingFactory = wireMessagingFactory
         self.proximityMonitorManager = ProximityMonitorManager(userSession: userSession)
@@ -320,7 +326,13 @@ final class ZClientViewController: UIViewController {
                 case .cells, .cellsInternal:
                     setupWireDriveFilesTab()
                 case .meetings:
+<<<<<<< HEAD
                     meetingsPresentationState.canManageMeetings = featureState.isEnabled
+=======
+                    setupMeetingsTab()
+                case .meetingsPremium:
+                    meetingsAccentColorState.canManageMeetingLinks = featureState.isEnabled
+>>>>>>> 1c4020822e (fix: gate meeting links and promote API v19 - WPB-30738 (#5678))
                 default:
                     break
                 }

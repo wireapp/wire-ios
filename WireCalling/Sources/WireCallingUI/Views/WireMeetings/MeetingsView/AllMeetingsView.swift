@@ -37,7 +37,11 @@ package struct AllMeetingsView: View {
     }
 
     package var body: some View {
+<<<<<<< HEAD
         let onMeetingLink: ((Meeting) -> Void)? = canManageMeetings && viewModel.supportsMeetingLinks
+=======
+        let onMeetingLink: ((Meeting) -> Void)? = viewModel.canManageMeetingLinks
+>>>>>>> 1c4020822e (fix: gate meeting links and promote API v19 - WPB-30738 (#5678))
             ? { viewModel.meetingLinkTapped($0) } : nil
 
         MeetingsView(
@@ -80,23 +84,32 @@ package struct AllMeetingsView: View {
             MeetingFormView(viewModel: viewModel.makeMeetingFormViewModel(mode: mode))
         }
         .sheet(isPresented: Binding(
+<<<<<<< HEAD
             get: { canManageMeetings && viewModel.createdMeetingLink != nil },
+=======
+            get: { viewModel.canManageMeetingLinks && viewModel.createdMeetingLink != nil },
+>>>>>>> 1c4020822e (fix: gate meeting links and promote API v19 - WPB-30738 (#5678))
             set: { if !$0 { viewModel.createdMeetingLink = nil } }
         )) {
             if let link = viewModel.createdMeetingLink {
                 MeetingCreationConfirmationView(
                     link: link,
-                    hasEmailInvitees: viewModel.createdMeetingHasEmailInvitees
-                ) {
-                    viewModel.createdMeetingLink = nil
-                }
+                    hasEmailInvitees: viewModel.createdMeetingHasEmailInvitees,
+                    canManageMeetingLinks: { viewModel.canManageMeetingLinks },
+                    onClose: { viewModel.createdMeetingLink = nil }
+                )
             }
         }
         .sheet(item: $viewModel.presentedLink) { linkViewModel in
             MeetingLinkView(viewModel: linkViewModel)
         }
+<<<<<<< HEAD
         .onChange(of: canManageMeetings) {
             viewModel.presentedFormMode = nil
+=======
+        .onChange(of: viewModel.canManageMeetingLinks) { _, isEnabled in
+            guard !isEnabled else { return }
+>>>>>>> 1c4020822e (fix: gate meeting links and promote API v19 - WPB-30738 (#5678))
             viewModel.presentedLink = nil
             viewModel.createdMeetingLink = nil
         }

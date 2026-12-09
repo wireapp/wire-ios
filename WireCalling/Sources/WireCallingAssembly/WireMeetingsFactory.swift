@@ -81,6 +81,7 @@ public struct WireMeetingsFactory {
         let refreshMeetingLink: @Sendable (QualifiedID, String?) async throws -> MeetingLink? = {
             try await meetingRepository.refreshMeetingLink(id: $0, password: $1)
         }
+        let isMeetingsPremiumEnabled: @MainActor () -> Bool = { accentColorState.canManageMeetingLinks }
         let meetingsViewModel = AllMeetingsViewModel(
             currentDateProvider: currentDateProvider,
             upcomingMeetingsUseCase: fetchUpcomingMeetingsUseCase,
@@ -91,6 +92,7 @@ public struct WireMeetingsFactory {
             joinMeetingCallUseCase: joinMeetingCallUseCase,
             fetchMeetingLink: supportsMeetingLinks ? fetchMeetingLink : nil,
             refreshMeetingLink: supportsMeetingLinks ? refreshMeetingLink : nil,
+            isMeetingsPremiumEnabled: isMeetingsPremiumEnabled,
             makeFormViewModel: { mode, onSuccess in
                 MeetingFormViewModel(
                     mode: mode,
@@ -101,6 +103,7 @@ public struct WireMeetingsFactory {
                     supportsMeetingLinks: supportsMeetingLinks,
                     fetchMeetingLink: supportsMeetingLinks ? fetchMeetingLink : nil,
                     refreshMeetingLink: supportsMeetingLinks ? refreshMeetingLink : nil,
+                    isMeetingsPremiumEnabled: isMeetingsPremiumEnabled,
                     onSuccess: onSuccess
                 )
             }
