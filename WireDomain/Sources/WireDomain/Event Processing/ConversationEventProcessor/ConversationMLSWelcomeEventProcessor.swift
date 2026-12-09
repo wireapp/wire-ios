@@ -61,7 +61,8 @@ struct ConversationMLSWelcomeEventProcessor: ConversationMLSWelcomeEventProcesso
         )
 
         // Ensures we have MLS valid key packages published otherwise the user can’t be added to any new groups.
-        await mlsService.uploadKeyPackagesIfNeeded()
+        // Runs in the background so that event processing isn't blocked by uploading key packages.
+        mlsService.scheduleKeyPackageRefill()
 
         do {
             // We need to resolve the now MLS 1:1 conversation with the other user

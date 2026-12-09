@@ -373,7 +373,15 @@ public protocol MLSServiceInterface: MLSEncryptionServiceInterface, MLSDecryptio
     /// [confluence use
     /// case](https://wearezeta.atlassian.net/wiki/spaces/ENGINEERIN/pages/556499553/Use+case+refill+key+packages+MLS)
 
+    ///
+    /// While an MLS migration is upcoming or ongoing, the target is 1000 key packages instead of 100.
+    /// Only one refill runs at a time; concurrent calls wait for the running one to finish.
+
     func uploadKeyPackagesIfNeeded() async
+
+    /// Calls ``uploadKeyPackagesIfNeeded()`` in the background, without waiting for it to finish.
+
+    func scheduleKeyPackageRefill()
 
     // MARK: - Out of sync groups
 

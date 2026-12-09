@@ -43,7 +43,7 @@ final class MLSEventProcessorTests: MessagingTestBase {
         mlsServiceMock = .init()
         mlsServiceMock.wipeGroup_MockMethod = { _ in }
         mlsServiceMock.processWelcomeMessageWelcomeMessageContext_MockValue = .random()
-        mlsServiceMock.uploadKeyPackagesIfNeeded_MockMethod = {}
+        mlsServiceMock.scheduleKeyPackageRefill_MockMethod = {}
 
         oneOnOneResolverMock = .init()
         oneOnOneResolverMock.resolveOneOnOneConversationWithIn_MockMethod = { _, _ in .noAction }
@@ -104,7 +104,7 @@ final class MLSEventProcessorTests: MessagingTestBase {
 
         // Then
         XCTAssertEqual(staleKeyMaterialDetectorMock.keyingMaterialUpdatedFor_Invocations.count, 1)
-        XCTAssertEqual(mlsServiceMock.uploadKeyPackagesIfNeeded_Invocations.count, 1)
+        XCTAssertEqual(mlsServiceMock.scheduleKeyPackageRefill_Invocations.count, 1)
         XCTAssertEqual(conversationServiceMock.syncConversationIfMissingQualifiedID_Invocations, [qualifiedID])
         XCTAssertTrue(oneOnOneResolverMock.resolveOneOnOneConversationWithIn_Invocations.isEmpty)
     }
@@ -146,7 +146,7 @@ final class MLSEventProcessorTests: MessagingTestBase {
 
         // Then
         XCTAssertEqual(staleKeyMaterialDetectorMock.keyingMaterialUpdatedFor_Invocations.count, 1)
-        XCTAssertEqual(mlsServiceMock.uploadKeyPackagesIfNeeded_Invocations.count, 1)
+        XCTAssertEqual(mlsServiceMock.scheduleKeyPackageRefill_Invocations.count, 1)
         XCTAssertEqual(conversationServiceMock.syncConversationIfMissingQualifiedID_Invocations, [qualifiedID])
         XCTAssertEqual(oneOnOneResolverMock.resolveOneOnOneConversationWithIn_Invocations.count, 1)
         XCTAssertEqual(oneOnOneResolverMock.resolveOneOnOneConversationWithIn_Invocations.first?.userID, otherUserID)
