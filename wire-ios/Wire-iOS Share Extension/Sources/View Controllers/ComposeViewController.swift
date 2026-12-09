@@ -630,11 +630,10 @@ final class ComposeViewController: UIViewController {
 
         currentAccount = account
         updateAccountRow()
+        // The conversation belongs to the previous sharing session, so it has to be chosen again.
         model.conversationName = nil
-        updateSendButton()
-
-        guard account != currentAccount else { return }
         postContent?.target = nil
+        updateSendButton()
     }
 
     private func presentChooseAccount() {
