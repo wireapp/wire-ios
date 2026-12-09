@@ -37,11 +37,7 @@ package struct AllMeetingsView: View {
     }
 
     package var body: some View {
-<<<<<<< HEAD
-        let onMeetingLink: ((Meeting) -> Void)? = canManageMeetings && viewModel.supportsMeetingLinks
-=======
-        let onMeetingLink: ((Meeting) -> Void)? = viewModel.canManageMeetingLinks
->>>>>>> 1c4020822e (fix: gate meeting links and promote API v19 - WPB-30738 (#5678))
+        let onMeetingLink: ((Meeting) -> Void)? = canManageMeetings && viewModel.canManageMeetingLinks
             ? { viewModel.meetingLinkTapped($0) } : nil
 
         MeetingsView(
@@ -84,11 +80,7 @@ package struct AllMeetingsView: View {
             MeetingFormView(viewModel: viewModel.makeMeetingFormViewModel(mode: mode))
         }
         .sheet(isPresented: Binding(
-<<<<<<< HEAD
-            get: { canManageMeetings && viewModel.createdMeetingLink != nil },
-=======
-            get: { viewModel.canManageMeetingLinks && viewModel.createdMeetingLink != nil },
->>>>>>> 1c4020822e (fix: gate meeting links and promote API v19 - WPB-30738 (#5678))
+            get: { canManageMeetings && viewModel.canManageMeetingLinks && viewModel.createdMeetingLink != nil },
             set: { if !$0 { viewModel.createdMeetingLink = nil } }
         )) {
             if let link = viewModel.createdMeetingLink {
@@ -103,13 +95,13 @@ package struct AllMeetingsView: View {
         .sheet(item: $viewModel.presentedLink) { linkViewModel in
             MeetingLinkView(viewModel: linkViewModel)
         }
-<<<<<<< HEAD
-        .onChange(of: canManageMeetings) {
-            viewModel.presentedFormMode = nil
-=======
         .onChange(of: viewModel.canManageMeetingLinks) { _, isEnabled in
             guard !isEnabled else { return }
->>>>>>> 1c4020822e (fix: gate meeting links and promote API v19 - WPB-30738 (#5678))
+            viewModel.presentedLink = nil
+            viewModel.createdMeetingLink = nil
+        }
+        .onChange(of: canManageMeetings) {
+            viewModel.presentedFormMode = nil
             viewModel.presentedLink = nil
             viewModel.createdMeetingLink = nil
         }

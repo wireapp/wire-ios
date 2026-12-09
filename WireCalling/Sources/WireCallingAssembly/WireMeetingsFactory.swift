@@ -81,7 +81,7 @@ public struct WireMeetingsFactory {
         let refreshMeetingLink: @Sendable (QualifiedID, String?) async throws -> MeetingLink? = {
             try await meetingRepository.refreshMeetingLink(id: $0, password: $1)
         }
-        let isMeetingsPremiumEnabled: @MainActor () -> Bool = { accentColorState.canManageMeetingLinks }
+        let isMeetingsPremiumEnabled: @MainActor () -> Bool = { presentationState.canManageMeetingLinks }
         let meetingsViewModel = AllMeetingsViewModel(
             currentDateProvider: currentDateProvider,
             upcomingMeetingsUseCase: fetchUpcomingMeetingsUseCase,

@@ -318,7 +318,7 @@ struct MeetingFormViewModelTests {
         MeetingFormViewModel.Mode.instant, .scheduled
     ], [nil, URL(string: "https://wire.example/meeting-join/")])
     func submit_WithoutMeetingsPremium_CreatesBasicMeeting(mode: MeetingFormViewModel.Mode, link: URL?) async {
-        let presentationState = WireMeetingsAccentColorState(wireAccentColor: .blue, canManageMeetingLinks: true)
+        let presentationState = WireMeetingsPresentationState(wireAccentColor: .blue, canManageMeetingLinks: true)
         var completedMeetings: [Meeting] = []
         let viewModel = makeViewModel(
             isMeetingsPremiumEnabled: { presentationState.canManageMeetingLinks },
@@ -501,7 +501,7 @@ struct MeetingFormViewModelTests {
         let link = try #require(URL(string: "https://wire.example/meeting-join/"))
         let pasteboard = UIPasteboard.withUniqueName()
         defer { UIPasteboard.remove(withName: pasteboard.name) }
-        let presentationState = WireMeetingsAccentColorState(wireAccentColor: .blue, canManageMeetingLinks: true)
+        let presentationState = WireMeetingsPresentationState(wireAccentColor: .blue, canManageMeetingLinks: true)
         let confirmation = MeetingCreationConfirmationView(
             link: link,
             hasEmailInvitees: false,

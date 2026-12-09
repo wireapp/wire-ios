@@ -23,19 +23,17 @@ public import WireFoundation
 public final class WireMeetingsPresentationState {
 
     public var wireAccentColor: WireAccentColor
-<<<<<<< HEAD:WireCalling/Sources/WireCallingAssembly/WireMeetingsPresentationState.swift
     public var canManageMeetings: Bool
-
-    public init(wireAccentColor: WireAccentColor, canManageMeetings: Bool = true) {
-        self.wireAccentColor = wireAccentColor
-        self.canManageMeetings = canManageMeetings
-=======
     public var canManageMeetingLinks: Bool
 
-    public init(wireAccentColor: WireAccentColor, canManageMeetingLinks: Bool = false) {
+    public init(
+        wireAccentColor: WireAccentColor,
+        canManageMeetings: Bool = true,
+        canManageMeetingLinks: Bool = false
+    ) {
         self.wireAccentColor = wireAccentColor
+        self.canManageMeetings = canManageMeetings
         self.canManageMeetingLinks = canManageMeetingLinks
->>>>>>> 1c4020822e (fix: gate meeting links and promote API v19 - WPB-30738 (#5678)):WireCalling/Sources/WireCallingAssembly/WireMeetingsAccentColorState.swift
     }
 
 }

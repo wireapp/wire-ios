@@ -97,16 +97,9 @@ package final class AllMeetingsViewModel {
     }
 
     func meetingLinkTapped(_ meeting: Meeting) {
-<<<<<<< HEAD
-        guard let fetchMeetingLink, meetingsViewModel.isOrganizer(meeting) else { return }
+        guard isMeetingsPremiumEnabled(), let fetchMeetingLink, meetingsViewModel.isOrganizer(meeting) else { return }
         let refreshLink: (@Sendable (String?) async throws -> MeetingLink?)? = if let refreshMeetingLink {
             { try await refreshMeetingLink(meeting.id, $0) }
-=======
-        guard isMeetingsPremiumEnabled(), let fetchMeetingLink, meetingsViewModel.isOrganizer(meeting) else { return }
-        let refreshLink: (@Sendable (String?) async throws -> MeetingLink?)?
-        if let refreshMeetingLink {
-            refreshLink = { try await refreshMeetingLink(meeting.id, $0) }
->>>>>>> 1c4020822e (fix: gate meeting links and promote API v19 - WPB-30738 (#5678))
         } else {
             nil
         }
