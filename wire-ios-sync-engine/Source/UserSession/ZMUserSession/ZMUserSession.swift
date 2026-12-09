@@ -187,6 +187,11 @@ public final class ZMUserSession: NSObject {
         return feature?.status == .enabled
     }
 
+    public var isMeetingsPremiumEnabled: Bool {
+        let feature = Feature.fetch(name: .meetingsPremium, context: coreDataStack.viewContext)
+        return feature?.status == .enabled
+    }
+
     public var conferenceCallingFeature: Feature.ConferenceCalling {
         let featureRepository = LegacyFeatureRepository(context: coreDataStack.viewContext)
         return featureRepository.fetchConferenceCalling()

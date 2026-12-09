@@ -62,7 +62,8 @@ struct MeetingFormViewModelTests {
             searchMembersUseCase: SearchMembersUseCaseProtocolMock(),
             createMeetingUseCase: createMeetingUseCaseMock,
             updateMeetingUseCase: updateMeetingUseCaseMock,
-            currentDateProvider: dateProviderMock
+            currentDateProvider: dateProviderMock,
+            isMeetingsPremiumEnabled: { false }
         )
     }
 
@@ -317,22 +318,32 @@ struct MeetingFormViewModelTests {
         MeetingFormViewModel.Mode.instant, .scheduled
     ], [nil, URL(string: "https://wire.example/meeting-join/")])
     func submit_WithoutMeetingsPremium_CreatesBasicMeeting(mode: MeetingFormViewModel.Mode, link: URL?) async {
-        let presentationState = WireMeetingsPresentationState(wireAccentColor: .blue, canManageMeetingLinks: true)
+        let presentationState = WireMeetingsAccentColorState(wireAccentColor: .blue, canManageMeetingLinks: true)
         var completedMeetings: [Meeting] = []
         let viewModel = makeViewModel(
             isMeetingsPremiumEnabled: { presentationState.canManageMeetingLinks },
             mode: mode,
             supportsMeetingLinks: true,
-            onSuccess: { meeting, link, _ in
+            onSuccess: { meeting, link, hasEmailInvitees in
                 completedMeetings.append(meeting)
                 #expect(link == nil)
+                #expect(hasEmailInvitees == (mode == .scheduled))
             }
         )
         viewModel.meetingTitle = "Planning"
+        viewModel.invitedEmails = ["guest@example.com"]
         viewModel.generatePassword()
-        #expect(!viewModel.password.isEmpty)
+        let password = viewModel.password
+        #expect(!password.isEmpty)
         presentationState.canManageMeetingLinks = false
         #expect(!viewModel.canSetPassword)
+        viewModel.generatePassword()
+        #expect(viewModel.password == password)
+        let pasteboard = UIPasteboard.withUniqueName()
+        defer { UIPasteboard.remove(withName: pasteboard.name) }
+        pasteboard.string = "unchanged"
+        viewModel.copyPassword(to: pasteboard)
+        #expect(pasteboard.string == "unchanged")
         createMeetingUseCaseMock
             .invokeTitleStringStartTimeDateEndTimeDateRecurrenceMeetingRecurrenceTypeMeetingTypePasswordStringParticipantsMeetingMemberInvitedEmailsStringMeetingCreationResultReturnValue =
             MeetingCreationResult(meeting: meeting, link: link)
@@ -342,6 +353,7 @@ struct MeetingFormViewModelTests {
         let arguments = createMeetingUseCaseMock
             .invokeTitleStringStartTimeDateEndTimeDateRecurrenceMeetingRecurrenceTypeMeetingTypePasswordStringParticipantsMeetingMemberInvitedEmailsStringMeetingCreationResultReceivedArguments
         #expect(arguments?.password == nil)
+        #expect(arguments?.invitedEmails == (mode == .scheduled ? ["guest@example.com"] : []))
         #expect(completedMeetings == [meeting])
         #expect(!viewModel.hasError)
     }
@@ -489,7 +501,7 @@ struct MeetingFormViewModelTests {
         let link = try #require(URL(string: "https://wire.example/meeting-join/"))
         let pasteboard = UIPasteboard.withUniqueName()
         defer { UIPasteboard.remove(withName: pasteboard.name) }
-        let presentationState = WireMeetingsPresentationState(wireAccentColor: .blue, canManageMeetingLinks: true)
+        let presentationState = WireMeetingsAccentColorState(wireAccentColor: .blue, canManageMeetingLinks: true)
         let confirmation = MeetingCreationConfirmationView(
             link: link,
             hasEmailInvitees: false,
@@ -643,6 +655,18 @@ struct MeetingFormViewModelTests {
         #expect(pasteboard.string?.count == 8)
     }
 
+    @Test
+    func clearMeetingLinkStateClearsPasswordConfirmation() {
+        let viewModel = makeViewModel(mode: .scheduled, supportsMeetingLinks: true)
+        viewModel.generatePassword()
+        #expect(!viewModel.confirmPassword.isEmpty)
+
+        viewModel.clearMeetingLinkState()
+
+        #expect(viewModel.password.isEmpty)
+        #expect(viewModel.confirmPassword.isEmpty)
+    }
+
     @Test("missing-link warnings complete the saved meeting once")
     func submit_MissingLink() async {
         var completedMeetings: [Meeting] = []
@@ -715,6 +739,7 @@ struct MeetingFormViewModelTests {
             updateMeetingUseCase: updateMeetingUseCaseMock,
             currentDateProvider: dateProviderMock,
             supportsMeetingLinks: true,
+            isMeetingsPremiumEnabled: { true },
             onSuccess: { _, _, _ in didComplete = true }
         )
         viewModel.meetingTitle = meeting.title

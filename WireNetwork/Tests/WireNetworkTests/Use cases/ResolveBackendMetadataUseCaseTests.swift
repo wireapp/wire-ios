@@ -55,7 +55,7 @@ struct ResolveBackendMetadataUseCaseTests {
 
     // MARK: - Resolve for production
 
-    @Test("Resolves to max production version", arguments: [APIVersion.v15, .v16, .v17, .v18, .v19])
+    @Test("Resolves to max production version", arguments: APIVersion.v15.andNextVersions)
     func resolvesToMaxProductionVersion(maxBackendVersion: APIVersion) async throws {
         // Given
         let sut = ResolveBackendMetadataUseCase(
@@ -76,7 +76,7 @@ struct ResolveBackendMetadataUseCaseTests {
         let backendMetadata = try await sut.invoke()
 
         // Then
-        #expect(backendMetadata.apiVersion == maxBackendVersion)
+        #expect(backendMetadata.apiVersion == min(maxBackendVersion, .v19))
         #expect(backendMetadata.domain == "wire.com")
         #expect(backendMetadata.isFederationEnabled == true)
     }

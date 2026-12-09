@@ -496,7 +496,8 @@ private extension MeetingRepeatOption {
             searchMembersUseCase: MockSearchMembersUseCase(),
             createMeetingUseCase: CreateMeetingUseCaseProtocolMock(),
             updateMeetingUseCase: UpdateMeetingUseCaseProtocolMock(),
-            currentDateProvider: .system
+            currentDateProvider: .system,
+            isMeetingsPremiumEnabled: { false }
         )
     )
 }
@@ -508,7 +509,8 @@ private extension MeetingRepeatOption {
             searchMembersUseCase: MockSearchMembersUseCase(),
             createMeetingUseCase: CreateMeetingUseCaseProtocolMock(),
             updateMeetingUseCase: UpdateMeetingUseCaseProtocolMock(),
-            currentDateProvider: .system
+            currentDateProvider: .system,
+            isMeetingsPremiumEnabled: { false }
         )
     )
 }
@@ -519,7 +521,8 @@ private extension MeetingRepeatOption {
         searchMembersUseCase: MockSearchMembersUseCase(),
         createMeetingUseCase: CreateMeetingUseCaseProtocolMock(),
         updateMeetingUseCase: UpdateMeetingUseCaseProtocolMock(),
-        currentDateProvider: .system
+        currentDateProvider: .system,
+        isMeetingsPremiumEnabled: { false }
     )
     viewModel.selectedMembers = Array([MeetingMember].mock.shuffled().prefix(3))
     return MeetingFormView(viewModel: viewModel)
@@ -545,7 +548,8 @@ private extension MeetingRepeatOption {
             searchMembersUseCase: MockSearchMembersUseCase(),
             createMeetingUseCase: CreateMeetingUseCaseProtocolMock(),
             updateMeetingUseCase: UpdateMeetingUseCaseProtocolMock(),
-            currentDateProvider: .system
+            currentDateProvider: .system,
+            isMeetingsPremiumEnabled: { false }
         )
     )
 }

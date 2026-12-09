@@ -44,7 +44,7 @@ final class MeetingLinkViewModel: Identifiable {
     private let isEnabled: @MainActor () -> Bool
 
     init(
-        isEnabled: @escaping @MainActor () -> Bool = { true },
+        isEnabled: @escaping @MainActor () -> Bool,
         fetchLink: @escaping @Sendable () async throws -> MeetingLink?,
         refreshLink: (@Sendable (String?) async throws -> MeetingLink?)? = nil
     ) {

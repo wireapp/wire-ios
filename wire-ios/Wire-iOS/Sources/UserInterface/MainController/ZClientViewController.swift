@@ -24,7 +24,6 @@ import WireAccountImageUI
 import WireCallingAssembly
 import WireCommonComponents
 import WireData
-import WireDataModel
 import WireDesign
 import WireDomain
 import WireFoundation
@@ -255,8 +254,7 @@ final class ZClientViewController: UIViewController {
         self.wireMeetingsFactory = wireMeetingsFactory
         self.meetingsAccentColorState = WireMeetingsAccentColorState(
             wireAccentColor: userSession.selfUser.wireAccentColor,
-            canManageMeetingLinks: Feature.fetch(name: .meetingsPremium, context: contextProvider.viewContext)?
-                .status == .enabled
+            canManageMeetingLinks: userSession.isMeetingsPremiumEnabled
         )
         self.wireMessagingFactory = wireMessagingFactory
         self.proximityMonitorManager = ProximityMonitorManager(userSession: userSession)

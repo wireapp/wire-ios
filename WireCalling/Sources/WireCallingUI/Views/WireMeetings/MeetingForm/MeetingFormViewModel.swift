@@ -349,7 +349,7 @@ package final class MeetingFormViewModel {
         supportsMeetingLinks: Bool = false,
         fetchMeetingLink: (@Sendable (QualifiedID) async throws -> MeetingLink?)? = nil,
         refreshMeetingLink: (@Sendable (QualifiedID, String?) async throws -> MeetingLink?)? = nil,
-        isMeetingsPremiumEnabled: @escaping @MainActor () -> Bool = { true },
+        isMeetingsPremiumEnabled: @escaping @MainActor () -> Bool,
         onSuccess: @escaping (Meeting, URL?, Bool) -> Void = { _, _, _ in }
     ) {
         self.mode = mode

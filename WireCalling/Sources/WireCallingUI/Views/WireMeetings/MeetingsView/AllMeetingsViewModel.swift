@@ -61,7 +61,7 @@ package final class AllMeetingsViewModel {
         joinMeetingCallUseCase: any JoinMeetingCallUseCaseProtocol,
         fetchMeetingLink: (@Sendable (QualifiedID) async throws -> MeetingLink?)? = nil,
         refreshMeetingLink: (@Sendable (QualifiedID, String?) async throws -> MeetingLink?)? = nil,
-        isMeetingsPremiumEnabled: @escaping @MainActor () -> Bool = { true },
+        isMeetingsPremiumEnabled: @escaping @MainActor () -> Bool,
         makeFormViewModel: @escaping @MainActor (
             _ mode: MeetingFormViewModel.Mode,
             _ onSuccess: @escaping (Meeting, URL?, Bool) -> Void
