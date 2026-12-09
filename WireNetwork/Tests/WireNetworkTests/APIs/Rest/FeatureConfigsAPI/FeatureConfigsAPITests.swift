@@ -331,8 +331,39 @@ final class FeatureConfigsAPITests: XCTestCase {
             let result = try await sut.getFeatureConfigs()
             // Then
             let resultSet = Set(result)
-            let expectedSet = Scaffolding.featureConfigsV18
+            let expectedSet = if sut is FeatureConfigsAPIV19 {
+                Scaffolding.featureConfigsV18.union([.meetingsPremium(.init(status: .disabled))])
+            } else {
+                Scaffolding.featureConfigsV18
+            }
             XCTAssertEqual(resultSet, expectedSet)
+        }
+    }
+
+    func testGetFeatureConfigs_V19_DecodesPremiumMeetingsStatus() async throws {
+        let resource = try MockJSONPayloadResource(name: "GetFeatureConfigsSuccessResponseV18")
+        var responseJSON = try XCTUnwrap(JSONSerialization.jsonObject(with: resource.jsonData) as? [String: Any])
+        let scenarios: [(rawStatus: String, expected: FeatureConfigStatus)] = [
+            ("enabled", .enabled),
+            ("disabled", .disabled)
+        ]
+
+        for scenario in scenarios {
+            responseJSON["meetingsPremium"] = ["status": scenario.rawStatus, "lockStatus": "locked"]
+            let responseData = try JSONSerialization.data(withJSONObject: responseJSON)
+            let apiService = MockAPIServiceProtocol()
+            apiService.executeRequestRequiringAccessToken_MockMethod = { request, _ in
+                let (_, response) = try request.mockResponse(statusCode: .ok)
+                return (responseData, response)
+            }
+            let sut = FeatureConfigsAPIBuilder(apiService: apiService).makeAPI(for: .v19)
+
+            let result = try await sut.getFeatureConfigs()
+
+            XCTAssertEqual(
+                Set(result),
+                Scaffolding.featureConfigsV18.union([.meetingsPremium(.init(status: scenario.expected))])
+            )
         }
     }
 

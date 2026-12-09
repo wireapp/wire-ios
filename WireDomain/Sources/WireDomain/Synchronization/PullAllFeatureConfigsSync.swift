@@ -24,20 +24,29 @@ struct PullAllFeatureConfigsSync: PullAllFeatureConfigsSyncProtocol {
 
     private let api: any FeatureConfigsAPI
     private let store: any FeatureConfigLocalStoreProtocol
+    private let repository: any FeatureConfigRepositoryProtocol
 
     init(
         api: any FeatureConfigsAPI,
-        store: any FeatureConfigLocalStoreProtocol
+        store: any FeatureConfigLocalStoreProtocol,
+        repository: any FeatureConfigRepositoryProtocol
     ) {
         self.api = api
         self.store = store
+        self.repository = repository
     }
 
     func pull() async throws {
         let featureConfigs = try await api.getFeatureConfigs()
 
         for featureConfig in featureConfigs {
-            await store.storeFeatureConfig(featureConfig)
+            switch featureConfig {
+            case .meetings, .meetingsPremium:
+                // Meeting controls can already be visible during full sync recovery.
+                await repository.updateFeatureConfig(featureConfig)
+            default:
+                await store.storeFeatureConfig(featureConfig)
+            }
         }
     }
 
@@ -116,6 +125,12 @@ extension FeatureConfigLocalStoreProtocol {
         case let .meetings(config):
             await storeFeature(
                 name: .meetings,
+                isEnabled: config.status == .enabled,
+                config: nil
+            )
+        case let .meetingsPremium(config):
+            await storeFeature(
+                name: .meetingsPremium,
                 isEnabled: config.status == .enabled,
                 config: nil
             )

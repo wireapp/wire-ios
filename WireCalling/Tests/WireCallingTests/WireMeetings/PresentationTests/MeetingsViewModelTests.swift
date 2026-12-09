@@ -74,6 +74,53 @@ struct MeetingsViewModelTests {
         #expect(viewModel.attendingConversationIDs.isEmpty)
     }
 
+    @Test
+    func revokedLinkPermissionBlocksOrganizerLinkAndScheduledConfirmation() throws {
+        let meeting = Meeting.fixture(title: "Planning", start: mockDateProvider.now, timeZoneIdentifier: nil)
+        let link = try #require(URL(string: "https://wire.example/link"))
+        var isMeetingsPremiumEnabled = true
+        var completeForm: ((Meeting, URL?, Bool) -> Void)?
+        let model = AllMeetingsViewModel(
+            currentDateProvider: mockDateProvider,
+            upcomingMeetingsUseCase: upcomingMeetingsUseCase,
+            observeMeetingChangesUseCase: observeMeetingChangesUseCase,
+            deleteMeetingUseCase: deleteMeetingUseCase,
+            selfUserID: Scaffolding.selfUserID,
+            joinMeetingCallUseCase: JoinMeetingCallUseCase(repository: MeetingCallRepositoryProtocolMock()),
+            fetchMeetingLink: { _ in MeetingLink(url: link, hasPassword: false) },
+            isMeetingsPremiumEnabled: { isMeetingsPremiumEnabled },
+            makeFormViewModel: { mode, onSuccess in
+                completeForm = onSuccess
+                return MeetingFormViewModel(
+                    mode: mode,
+                    searchMembersUseCase: SearchMembersUseCaseProtocolMock(),
+                    createMeetingUseCase: CreateMeetingUseCaseProtocolMock(),
+                    updateMeetingUseCase: UpdateMeetingUseCaseProtocolMock(),
+                    currentDateProvider: mockDateProvider,
+                    supportsMeetingLinks: true,
+                    isMeetingsPremiumEnabled: { isMeetingsPremiumEnabled },
+                    onSuccess: onSuccess
+                )
+            }
+        )
+        model.meetingLinkTapped(meeting)
+        #expect(model.presentedLink != nil)
+        model.presentedLink = nil
+        model.scheduleMeetingTapped()
+        #expect(model.presentedFormMode == .scheduled)
+        _ = model.makeMeetingFormViewModel(mode: .scheduled)
+
+        isMeetingsPremiumEnabled = false
+        model.meetingLinkTapped(meeting)
+        let onSuccess = try #require(completeForm)
+        onSuccess(meeting, link, true)
+
+        #expect(model.presentedLink == nil)
+        #expect(model.presentedFormMode == nil)
+        #expect(model.createdMeetingLink == nil)
+        #expect(!model.createdMeetingHasEmailInvitees)
+    }
+
     // MARK: - loadInitialData
 
     @Test("loadInitialData loads the first page using the initial page size and a zero offset")
@@ -1125,7 +1172,8 @@ struct MeetingsViewModelTests {
             searchMembersUseCase: SearchMembersUseCaseProtocolMock(),
             createMeetingUseCase: CreateMeetingUseCaseProtocolMock(),
             updateMeetingUseCase: UpdateMeetingUseCaseProtocolMock(),
-            currentDateProvider: mockDateProvider
+            currentDateProvider: mockDateProvider,
+            isMeetingsPremiumEnabled: { false }
         )
         #expect(form.startDate == meeting.start)
         #expect(form.endDate == meeting.end)

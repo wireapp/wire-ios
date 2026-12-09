@@ -253,7 +253,8 @@ final class ZClientViewController: UIViewController {
 
         self.wireMeetingsFactory = wireMeetingsFactory
         self.meetingsAccentColorState = WireMeetingsAccentColorState(
-            wireAccentColor: userSession.selfUser.wireAccentColor
+            wireAccentColor: userSession.selfUser.wireAccentColor,
+            canManageMeetingLinks: userSession.isMeetingsPremiumEnabled
         )
         self.wireMessagingFactory = wireMessagingFactory
         self.proximityMonitorManager = ProximityMonitorManager(userSession: userSession)
@@ -323,6 +324,8 @@ final class ZClientViewController: UIViewController {
                     setupWireDriveFilesTab()
                 case .meetings:
                     setupMeetingsTab()
+                case .meetingsPremium:
+                    meetingsAccentColorState.canManageMeetingLinks = featureState.isEnabled
                 default:
                     break
                 }

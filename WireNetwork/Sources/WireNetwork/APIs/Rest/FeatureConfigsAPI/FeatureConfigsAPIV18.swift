@@ -23,6 +23,12 @@ class FeatureConfigsAPIV18: FeatureConfigsAPIV17 {
     }
 
     override func getFeatureConfigs() async throws -> [FeatureConfig] {
+        try await getFeatureConfigs(responseType: FeatureConfigsResponseAPIV18.self)
+    }
+
+    func getFeatureConfigs<Response: Decodable & ToAPIModelConvertible>(
+        responseType: Response.Type
+    ) async throws -> [FeatureConfig] where Response.APIModel == [FeatureConfig] {
         let request = try URLRequestBuilder(path: resourcePath)
             .withMethod(.get)
             .build()
@@ -33,7 +39,7 @@ class FeatureConfigsAPIV18: FeatureConfigsAPIV17 {
         )
 
         return try ResponseParser()
-            .success(code: .ok, type: FeatureConfigsResponseAPIV18.self)
+            .success(code: .ok, type: responseType)
             .failure(code: .forbidden, label: "operation-denied", error: FeatureConfigsAPIError.insufficientPermissions)
             .failure(code: .forbidden, label: "no-team-member", error: FeatureConfigsAPIError.userIsNotTeamMember)
             .failure(code: .notFound, label: "no-team", error: FeatureConfigsAPIError.teamNotFound)

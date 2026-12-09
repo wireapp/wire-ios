@@ -23,9 +23,11 @@ public import WireFoundation
 public final class WireMeetingsAccentColorState {
 
     public var wireAccentColor: WireAccentColor
+    public var canManageMeetingLinks: Bool
 
-    public init(wireAccentColor: WireAccentColor) {
+    public init(wireAccentColor: WireAccentColor, canManageMeetingLinks: Bool = false) {
         self.wireAccentColor = wireAccentColor
+        self.canManageMeetingLinks = canManageMeetingLinks
     }
 
 }

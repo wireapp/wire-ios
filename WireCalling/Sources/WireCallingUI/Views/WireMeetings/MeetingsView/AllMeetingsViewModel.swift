@@ -46,8 +46,9 @@ package final class AllMeetingsViewModel {
     private let joinMeetingCallUseCase: any JoinMeetingCallUseCaseProtocol
     private let fetchMeetingLink: (@Sendable (QualifiedID) async throws -> MeetingLink?)?
     private let refreshMeetingLink: (@Sendable (QualifiedID, String?) async throws -> MeetingLink?)?
+    private let isMeetingsPremiumEnabled: @MainActor () -> Bool
 
-    var supportsMeetingLinks: Bool { fetchMeetingLink != nil }
+    var canManageMeetingLinks: Bool { fetchMeetingLink != nil && isMeetingsPremiumEnabled() }
 
     package init(
         currentDateProvider: any CurrentDateProviding,
@@ -60,6 +61,7 @@ package final class AllMeetingsViewModel {
         joinMeetingCallUseCase: any JoinMeetingCallUseCaseProtocol,
         fetchMeetingLink: (@Sendable (QualifiedID) async throws -> MeetingLink?)? = nil,
         refreshMeetingLink: (@Sendable (QualifiedID, String?) async throws -> MeetingLink?)? = nil,
+        isMeetingsPremiumEnabled: @escaping @MainActor () -> Bool,
         makeFormViewModel: @escaping @MainActor (
             _ mode: MeetingFormViewModel.Mode,
             _ onSuccess: @escaping (Meeting, URL?, Bool) -> Void
@@ -77,6 +79,7 @@ package final class AllMeetingsViewModel {
         self.joinMeetingCallUseCase = joinMeetingCallUseCase
         self.fetchMeetingLink = fetchMeetingLink
         self.refreshMeetingLink = refreshMeetingLink
+        self.isMeetingsPremiumEnabled = isMeetingsPremiumEnabled
         self.makeFormViewModel = makeFormViewModel
     }
 
@@ -95,7 +98,7 @@ package final class AllMeetingsViewModel {
     }
 
     func meetingLinkTapped(_ meeting: Meeting) {
-        guard let fetchMeetingLink, meetingsViewModel.isOrganizer(meeting) else { return }
+        guard isMeetingsPremiumEnabled(), let fetchMeetingLink, meetingsViewModel.isOrganizer(meeting) else { return }
         let refreshLink: (@Sendable (String?) async throws -> MeetingLink?)?
         if let refreshMeetingLink {
             refreshLink = { try await refreshMeetingLink(meeting.id, $0) }
@@ -103,6 +106,7 @@ package final class AllMeetingsViewModel {
             refreshLink = nil
         }
         presentedLink = MeetingLinkViewModel(
+            isEnabled: isMeetingsPremiumEnabled,
             fetchLink: { try await fetchMeetingLink(meeting.id) },
             refreshLink: refreshLink
         )
@@ -118,7 +122,7 @@ package final class AllMeetingsViewModel {
             presentedFormMode = nil
             if case .instant = mode {
                 Task { await self.joinCall(conversationID: meeting.conversationID) }
-            } else if case .scheduled = mode {
+            } else if case .scheduled = mode, canManageMeetingLinks {
                 createdMeetingHasEmailInvitees = hasEmailInvitees
                 createdMeetingLink = link
             }

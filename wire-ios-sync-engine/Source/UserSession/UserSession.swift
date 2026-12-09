@@ -230,6 +230,8 @@ public protocol UserSession: AnyObject {
 
     var isMeetingsEnabled: Bool { get }
 
+    var isMeetingsPremiumEnabled: Bool { get }
+
     var wireDriveBackendURL: URL? { get }
 
     var isEnterpriseUser: Bool { get }

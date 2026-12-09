@@ -87,7 +87,8 @@ final class ScheduledMeetingFormViewSnapshotTests: XCTestCase {
             searchMembersUseCase: SearchMembersUseCaseProtocolMock(),
             createMeetingUseCase: CreateMeetingUseCaseProtocolMock(),
             updateMeetingUseCase: UpdateMeetingUseCaseProtocolMock(),
-            currentDateProvider: dateProviderMock
+            currentDateProvider: dateProviderMock,
+            isMeetingsPremiumEnabled: { false }
         )
         dateProviderMock.now = try! Date.ISO8601FormatStyle().parse("2026-06-11T18:15:00+02:00")
         return viewModel
