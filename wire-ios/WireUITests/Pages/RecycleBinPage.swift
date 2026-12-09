@@ -30,8 +30,9 @@ class RecycleBinPage: PageModel {
     }
 
     var moreButton: XCUIElement {
-        app.buttons
+        app.descendants(matching: .any)
             .matching(identifier: Locators.WireDrive.FilesContentPage.fileItem(0))
+            .matching(NSPredicate(format: "label == %@", Locators.WireDrive.FilesPage.moreOptions.rawValue))
             .firstMatch
     }
 
@@ -59,7 +60,7 @@ class RecycleBinPage: PageModel {
     }
 
     func verifyFileMovedToRecycleBin(fileName: String) -> Bool {
-        self.fileName.label == fileName
+        self.fileName.waitForExistence(timeout: 15) && self.fileName.label == fileName
     }
 
     func openMoreOptionsOnFileAndRestoreFile() throws -> RecycleBinPage {
@@ -82,14 +83,21 @@ class RecycleBinPage: PageModel {
         app.buttons[Locators.WireDrive.FilesItemPage.confirmDeleteButton.rawValue].firstMatch
     }
 
-    func deleteFilePermanently() -> Self {
-        XCTAssertTrue(
-            app.activityIndicators.firstMatch.waitToDisappear(andThenWaitFor: moreButton, timeout: 15),
-            "Recycle bin did not finish loading or its file menu did not become hittable"
-        )
-        moreButton.tap()
-        deletePermanentlyOnMenuContext.tap()
-        deletePermanentlyOptionOnBottomSheet.tap()
+    func deleteFilePermanently() throws -> Self {
+        guard fileName.waitForExistence(timeout: 15) else {
+            throw RuntimeError("The deleted file did not appear in the recycle bin")
+        }
+        let fileLabel = fileName.label
+        let deletedFileName = fileLabel.components(separatedBy: ",").first ?? fileLabel
+        guard moreButton.waitAndTap(timeout: 15) else {
+            throw RuntimeError("The recycle bin file menu did not become tappable")
+        }
+        guard deletePermanentlyOnMenuContext.waitAndTap(), deletePermanentlyOptionOnBottomSheet.waitAndTap() else {
+            throw RuntimeError("Could not confirm permanent deletion from the recycle bin")
+        }
+        guard fileRow(named: deletedFileName).waitForNonExistence(timeout: 15) else {
+            throw RuntimeError("File '\(deletedFileName)' remained in the recycle bin after deletion")
+        }
         return self
     }
 

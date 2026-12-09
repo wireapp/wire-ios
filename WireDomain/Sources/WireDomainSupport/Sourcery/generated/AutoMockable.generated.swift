@@ -3422,6 +3422,30 @@ public class MockOneOnOneResolverProtocol: OneOnOneResolverProtocol {
 
 }
 
+public class MockPendingProteusSessionRepairScheduling: PendingProteusSessionRepairScheduling {
+
+    // MARK: - Life cycle
+
+    public init() {}
+
+
+    // MARK: - schedulePendingRepairs
+
+    public var schedulePendingRepairs_Invocations: [Void] = []
+    public var schedulePendingRepairs_MockMethod: (() async -> Void)?
+
+    public func schedulePendingRepairs() async {
+        schedulePendingRepairs_Invocations.append(())
+
+        guard let mock = schedulePendingRepairs_MockMethod else {
+            fatalError("no mock for `schedulePendingRepairs`")
+        }
+
+        await mock()
+    }
+
+}
+
 public class MockProcessNotificationUseCaseProtocol: ProcessNotificationUseCaseProtocol {
 
     // MARK: - Life cycle
