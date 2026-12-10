@@ -17,10 +17,9 @@
 //
 
 public import Foundation
+import SwiftUI
 public import UIKit
 public import WireCallingDomain
-
-import SwiftUI
 import WireCallingUI
 import WireFoundation
 

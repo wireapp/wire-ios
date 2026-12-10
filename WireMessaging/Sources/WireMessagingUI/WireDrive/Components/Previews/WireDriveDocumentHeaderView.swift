@@ -150,7 +150,7 @@ struct WireDriveDocumentHeaderView: View {
                     .overlay {
                         Image(systemName: "checkmark")
                             .resizable()
-                            .aspectRatio(contentMode: .fit)
+                            .scaledToFit()
                             .fontWeight(.black)
                             .foregroundStyle(.blue)
                             .padding(4 * scale)
@@ -158,7 +158,7 @@ struct WireDriveDocumentHeaderView: View {
             } else {
                 headerIcon
                     .resizable()
-                    .aspectRatio(contentMode: .fit)
+                    .scaledToFit()
                     .frame(width: iconSize.width, height: iconSize.height)
             }
         case .failed:
@@ -171,13 +171,13 @@ struct WireDriveDocumentHeaderView: View {
             } else {
                 headerIcon
                     .resizable()
-                    .aspectRatio(contentMode: .fit)
+                    .scaledToFit()
                     .frame(width: iconSize.width, height: iconSize.height)
             }
         case .notLoaded:
             headerIcon
                 .resizable()
-                .aspectRatio(contentMode: .fit)
+                .scaledToFit()
                 .frame(width: iconSize.width, height: iconSize.height)
         case let .loading(progress, _):
             progressView(progress: progress)

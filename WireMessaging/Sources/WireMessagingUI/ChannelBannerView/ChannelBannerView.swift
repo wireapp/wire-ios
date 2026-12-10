@@ -45,7 +45,7 @@ public struct ChannelBannerView: View {
         .background(alignment: .top) {
             Image("wire_banner_background", bundle: .resources)
                 .resizable()
-                .aspectRatio(contentMode: .fill)
+                .scaledToFill()
         }
         .cornerRadius(10)
         .frame(maxWidth: maxWidth)
