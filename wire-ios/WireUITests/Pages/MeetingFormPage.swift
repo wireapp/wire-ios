@@ -38,6 +38,10 @@ class MeetingFormPage: PageModel {
         app.buttons[Locators.WireMeetings.MeetingForm.save.rawValue]
     }
 
+    private var creationConfirmationCloseButton: XCUIElement {
+        app.buttons[Locators.WireMeetings.MeetingLink.creationConfirmationClose.rawValue]
+    }
+
     var memberSearchField: XCUIElement {
         // SwiftUI creates the native search field. Use the visible field in the presented sheet.
         app.searchFields.allElementsBoundByIndex.first(where: \.isHittable) ?? app.searchFields.firstMatch
@@ -335,6 +339,14 @@ class MeetingFormPage: PageModel {
             }
             throw RuntimeError("Meeting form did not close after save")
         }
-        return try MeetingsPage()
+        let meetingsPage = try MeetingsPage()
+        let closeButton = creationConfirmationCloseButton
+        if closeButton.waitForExistence(timeout: 3), !closeButton.waitAndTap() {
+            throw RuntimeError("Meeting link confirmation could not be closed")
+        }
+        guard closeButton.waitToDisappear(andThenWaitFor: meetingsPage.createMeetingButton) else {
+            throw RuntimeError("Meetings toolbar was not available after saving")
+        }
+        return meetingsPage
     }
 }

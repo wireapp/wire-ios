@@ -273,7 +273,11 @@ final class WireDriveTests: WireUITestCase {
 
         var sharedDrivePage = try uploadSketchAndOpenSharedDrive(message: message, for: teamOwner)
 
-        let sharedFileName = try XCTUnwrap(sharedDrivePage.fileNameText.components(separatedBy: ",").first)
+        let uploadedSketch = sharedDrivePage.fileRow(named: "IMG_")
+        guard uploadedSketch.waitForExistence(timeout: 15) else {
+            throw RuntimeError("The uploaded sketch did not appear in Shared Drive before restore")
+        }
+        let sharedFileName = try XCTUnwrap(uploadedSketch.label.components(separatedBy: ",").first)
 
         sharedDrivePage = try sharedDrivePage
             .openMoreOptionsOnFileAndDelete()

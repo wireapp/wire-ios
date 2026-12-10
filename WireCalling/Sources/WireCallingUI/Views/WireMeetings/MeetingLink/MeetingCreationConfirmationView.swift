@@ -124,7 +124,7 @@ package struct MeetingCreationConfirmationView: View {
     private var closeButton: some View {
         Button(Strings.Confirmation.close, action: onClose)
             .font(for: .body1)
-            .accessibilityIdentifier("meetingCreationConfirmationClose")
+            .accessibilityIdentifier(Locators.WireMeetings.MeetingLink.creationConfirmationClose)
     }
 }
 
