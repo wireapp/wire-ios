@@ -1290,7 +1290,7 @@ class Build
 
     def iconset_name
         if debug_build
-            "Development" # yellow
+            "Debug"
         elsif development_build
             "Alpha"
         elsif playground_build
