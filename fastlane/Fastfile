@@ -1292,9 +1292,9 @@ class Build
         if debug_build
             "Development" # yellow
         elsif development_build
-            "Edge"
+            "Alpha"
         elsif playground_build
-            "Development" # yellow
+            "Playground"
         elsif rc_build
             "Release"
         else
