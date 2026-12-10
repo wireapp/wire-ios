@@ -39,6 +39,15 @@ enum ZMUserSessionError: Error {
     case selfClientNotReady
 }
 
+@objc
+public final class ZMOperationLoopTeardownLogging: NSObject {
+
+    @objc
+    public static func warnAboutPendingWork() {
+        WireLogger.sync.warn("Operation loop teardown is still waiting for pending blocks", attributes: .safePublic)
+    }
+}
+
 @objcMembers
 public final class ZMUserSession: NSObject {
 
@@ -48,7 +57,15 @@ public final class ZMUserSession: NSObject {
     private let currentBuildNumber: String
     public private(set) var isBuildBlacklisted = false
     private var tokens: [Any] = []
-    public private(set) var isTornDown = false
+    /// True as soon as teardown starts, so callers stop submitting work while shutdown drains.
+    public var isTornDown: Bool {
+        tearDownLock.withLock { hasStartedTearDown }
+    }
+
+    private var hasStartedTearDown = false
+    private var hasCompletedTearDown = false
+    private let tearDownLock = NSLock()
+    private var tearDownCompletions: [() -> Void] = []
 
     private(set) var isNetworkOnline = true
     private var syncStateCancellable: AnyCancellable?
@@ -810,18 +827,43 @@ public final class ZMUserSession: NSObject {
         userSessionComponent = nil
         syncStateCancellable?.cancel()
         syncStateCancellable = nil
-        require(isTornDown, "tearDown must be called before the ZMUserSession is deallocated")
+        require(hasCompletedTearDown, "tearDown must complete before the ZMUserSession is deallocated")
     }
 
     public func tearDown() {
-        guard !isTornDown else { return }
-        isTornDown = true
+        tearDown(completion: {})
+    }
+
+    /// Tears down the session. `completion` is called once the session is completely torn down, i.e. after
+    /// pending work has been drained and the core data stack is closed, so it's safe to delete the account data.
+    public func tearDown(completion: @escaping () -> Void) {
+        var isAlreadyTornDown = false
+        let shouldStart = tearDownLock.withLock { () -> Bool in
+            if hasCompletedTearDown {
+                isAlreadyTornDown = true
+                return false
+            }
+            tearDownCompletions.append(completion)
+            guard !hasStartedTearDown else { return false }
+            hasStartedTearDown = true
+            return true
+        }
+        guard shouldStart else {
+            if isAlreadyTornDown { completion() }
+            return
+        }
+
+        DispatchQueue.global(qos: .background).asyncAfter(deadline: .now() + 5) { [weak self] in
+            guard let self, !tearDownLock.withLock({ self.hasCompletedTearDown }) else { return }
+            WireLogger.sync.warn("Session teardown is still waiting for pending work", attributes: .safePublic)
+        }
+
         syncStateCancellable?.cancel()
         syncStateCancellable = nil
-
-        Task {
+        notificationContext.cancelPendingEntityActions()
+        let workAgentStopTask = Task { [clientSessionComponent] in
+            await clientSessionComponent?.workAgent.stopAndWait()
             await clientSessionComponent?.workAgent.clearSchedulerQueue()
-            await clientSessionComponent?.workAgent.stop()
         }
         tearDownMLSGroupVerification()
 
@@ -836,20 +878,42 @@ public final class ZMUserSession: NSObject {
 
         // Pending messages waiting for the network must stop before the contexts are closed below.
         strategyDirectory?.cancelPendingSends()
-        syncAgent?.tearDown()
+        let syncAgentStopTask = syncAgent?.tearDown()
         syncAgent = nil
         syncStrategy?.tearDown()
         syncStrategy = nil
-        // The transport session must be torn down before the operation loop: `ZMOperationLoop.tearDown()`
-        // spins until the sync context's dispatch group is empty, but it runs on the sync context's own queue
-        // (see `close(deleteCookie:completion:)`), so it can block forever behind pending grouped blocks
-        // (e.g. request completion handlers). Tearing the transport session down afterwards would then never
-        // happen, leaving the account's background `NSURLSession` alive. After logging in again, a new
-        // session with the same identifier is created, and iOS delivers the completion of its background
-        // downloads to the leaked one, which doesn't know the request, so the response is silently dropped.
+        // The transport session must be torn down before the operation loop: pending request completion
+        // handlers are grouped blocks on the sync context, and the operation loop waits for the sync context's
+        // dispatch group to be empty. Tearing the transport session down also makes sure the account's background
+        // `NSURLSession` doesn't stay alive. After logging in again, a new session with the same identifier is
+        // created, and iOS delivers the completion of its background downloads to the leaked one, which doesn't
+        // know the request, so the response is silently dropped.
         transportSession.tearDown()
-        operationLoop?.tearDown()
+
+        let loop = operationLoop
         operationLoop = nil
+        // Resolved here, on the caller's queue as before, since it accesses a managed object context's user info.
+        let callCenterToTearDown = callCenter
+
+        let finishTearDown: @Sendable () -> Void = { [self] in
+            // Don't close the stores before the work that was in flight has finished using them.
+            Task {
+                await workAgentStopTask.value
+                await syncAgentStopTask?.value
+                syncManagedObjectContext.performGroupedBlock { [self] in
+                    completeTearDown(callCenter: callCenterToTearDown)
+                }
+            }
+        }
+
+        if let loop {
+            loop.tearDown(completion: finishTearDown)
+        } else {
+            finishTearDown()
+        }
+    }
+
+    private func completeTearDown(callCenter: WireCallCenterV3?) {
         notificationDispatcher.tearDown()
         callCenter?.tearDown()
         coreDataStack.close()
@@ -864,6 +928,13 @@ public final class ZMUserSession: NSObject {
         NotificationCenter.default.removeObserver(self)
         WireLogger.authentication.clearClientID()
 
+        let completions = tearDownLock.withLock { () -> [() -> Void] in
+            hasCompletedTearDown = true
+            let completions = tearDownCompletions
+            tearDownCompletions.removeAll()
+            return completions
+        }
+        completions.forEach { $0() }
     }
 
     // MARK: - Methods

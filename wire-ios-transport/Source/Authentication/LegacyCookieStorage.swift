@@ -34,6 +34,8 @@ public class LegacyCookieStorage: NSObject {
     @objc public let userIdentifier: UUID
 
     private let cookieStorage: any CookieStorageProtocol
+    private let writeLock = NSLock()
+    private var isInvalidated = false
 
     public init(
         userIdentifier: UUID,
@@ -49,12 +51,23 @@ public class LegacyCookieStorage: NSObject {
     /// Stores the given cookies.
     @objc
     public func storeCookies(_ cookies: [HTTPCookie]) throws {
+        writeLock.lock()
+        defer { writeLock.unlock() }
+        guard !isInvalidated else { return }
         try cookieStorage.storeCookies(cookies, userID: userIdentifier)
     }
 
     /// Removes all stored cookies for the user.
     @objc
     public func removeCookies() throws {
+        try cookieStorage.removeCookies(userID: userIdentifier)
+    }
+
+    /// Permanently prevents this session's late responses from restoring its cookie.
+    public func invalidate() throws {
+        writeLock.lock()
+        defer { writeLock.unlock() }
+        isInvalidated = true
         try cookieStorage.removeCookies(userID: userIdentifier)
     }
 
@@ -102,6 +115,9 @@ public class LegacyCookieStorage: NSObject {
     // MARK: - Helpers
 
     private func fetchCookies() -> [HTTPCookie] {
+        writeLock.lock()
+        defer { writeLock.unlock() }
+        guard !isInvalidated else { return [] }
         do {
             return try cookieStorage.fetchCookies(userID: userIdentifier)
         } catch {

@@ -59,7 +59,8 @@ struct AccountStore: Sendable {
     /// - returns: All accounts stored in this `AccountStore`.
 
     func fetchAllAccounts() -> Set<Account> {
-        Set(listAccountIDs().compactMap(fetchAccount))
+        guard let pendingDeletions = try? fetchPendingDeletionTokens() else { return [] }
+        return Set(listAccountIDs().subtracting(pendingDeletions.keys).compactMap(fetchAccount))
     }
 
     /// Fetch a single account.
@@ -94,6 +95,8 @@ struct AccountStore: Sendable {
 
     @discardableResult
     func storeAccount(_ account: Account) -> Bool {
+        guard !isPendingDeletion(account.userIdentifier) else { return false }
+
         do {
             let storedAccount = StoredAccount(account)
             let url = url(for: account.userIdentifier)
@@ -131,6 +134,81 @@ struct AccountStore: Sendable {
         }
     }
 
+    func beginDeletion(of accountID: UUID) throws -> UUID {
+        if let existingToken = try fetchPendingDeletionTokens()[accountID] {
+            return existingToken
+        }
+
+        let directory = pendingDeletionDirectory
+        try fileManager().createAndProtectDirectory(at: directory)
+        let token = UUID()
+        try Data(token.uuidString.utf8).write(to: pendingDeletionURL(for: accountID), options: .atomic)
+        return token
+    }
+
+    func completeDeletion(of account: Account, token: UUID) throws {
+        let accountURL = url(for: account.userIdentifier)
+        let pendingDeletions = try fetchPendingDeletionTokens()
+
+        guard let currentToken = pendingDeletions[account.userIdentifier] else {
+            guard !fileManager().fileExists(atPath: accountURL.path) else {
+                throw Failure.deletionWasNotStarted
+            }
+            return
+        }
+
+        guard currentToken == token else {
+            throw Failure.staleDeletionToken
+        }
+
+        do {
+            try fileManager().removeItem(at: accountURL)
+        } catch CocoaError.fileNoSuchFile {
+            // The account registry entry was already removed by a previous attempt.
+        }
+
+        do {
+            try fileManager().removeItem(at: pendingDeletionURL(for: account.userIdentifier))
+        } catch CocoaError.fileNoSuchFile {
+            // The deletion intent was already cleared by a previous attempt.
+        }
+    }
+
+    func isPendingDeletion(_ accountID: UUID) -> Bool {
+        (try? fetchPendingDeletionTokens()[accountID] != nil) ?? true
+    }
+
+    func pendingDeletionTokens() throws -> [UUID: UUID] {
+        try fetchPendingDeletionTokens()
+    }
+
+    private func fetchPendingDeletionTokens() throws -> [UUID: UUID] {
+        let names: [String]
+        do {
+            names = try fileManager().contentsOfDirectory(atPath: pendingDeletionDirectory.path)
+        } catch CocoaError.fileReadNoSuchFile {
+            return [:]
+        } catch {
+            log.error("failed to list pending account deletions, error: \(error.safeForLoggingDescription)")
+            throw error
+        }
+
+        return try names.reduce(into: [UUID: UUID]()) { result, name in
+            guard let accountID = UUID(uuidString: name) else { return }
+            do {
+                let data = try Data(contentsOf: pendingDeletionURL(for: accountID))
+                guard let tokenString = String(data: data, encoding: .utf8),
+                      let token = UUID(uuidString: tokenString) else {
+                    throw Failure.invalidDeletionToken(accountID)
+                }
+                result[accountID] = token
+            } catch {
+                log.error("failed to read pending deletion for \(accountID), error: \(error.safeForLoggingDescription)")
+                throw error
+            }
+        }
+    }
+
     // MARK: - Delete
 
     /// Delete the persistence layer of an `AccountStore` from the file system.
@@ -165,6 +243,20 @@ struct AccountStore: Sendable {
 
     private func url(for id: UUID) -> URL {
         directory.appendingPathComponent(id.uuidString)
+    }
+
+    private var pendingDeletionDirectory: URL {
+        directory.appendingPathComponent(".pending-deletions", isDirectory: true)
+    }
+
+    private func pendingDeletionURL(for id: UUID) -> URL {
+        pendingDeletionDirectory.appendingPathComponent(id.uuidString)
+    }
+
+    enum Failure: Error, Equatable {
+        case deletionWasNotStarted
+        case invalidDeletionToken(UUID)
+        case staleDeletionToken
     }
 
 }

@@ -223,8 +223,12 @@ private final class _CookieStorage: Sendable {
     }
 
     func removeCookies() throws {
-        try keychain.deleteItem(query: baseQuery())
-        cache.remove(for: userID)
+        defer { cache.remove(for: userID) }
+        do {
+            try keychain.deleteItem(query: baseQuery())
+        } catch KeychainError.errorStatus(errSecItemNotFound) {
+            // An interrupted deletion may already have removed the cookie.
+        }
     }
 
     // MARK: - Fetching

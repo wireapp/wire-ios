@@ -46,6 +46,12 @@ final class AccountTests: XCTestCase {
         XCTAssertEqual(account, sameAccount)
     }
 
+    func testDeletingKeychainItemsIsIdempotent() throws {
+        let account = Account(userName: "Alice", userIdentifier: UUID())
+        try account.deleteKeychainItems()
+        try account.deleteKeychainItems()
+    }
+
     func testThatKeychainItemsAreDeleted() throws {
         // Given
         let id = UUID()
@@ -57,7 +63,7 @@ final class AccountTests: XCTestCase {
         XCTAssertNoThrow(try Keychain.fetchItem(item))
 
         // When
-        sut.deleteKeychainItems()
+        try sut.deleteKeychainItems()
 
         // Then
         XCTAssertThrowsError(try Keychain.fetchItem(item))
@@ -82,7 +88,7 @@ final class AccountTests: XCTestCase {
         try keyRepository.storeDatabaseKey(description: databaseKeyDesc, key: .randomEncryptionKey())
 
         // When
-        account.deleteKeychainItems()
+        try account.deleteKeychainItems()
 
         // Then — all EAR keys are gone
         XCTAssertThrowsError(try keyRepository.fetchPublicKey(description: primaryPublicDesc)) { error in

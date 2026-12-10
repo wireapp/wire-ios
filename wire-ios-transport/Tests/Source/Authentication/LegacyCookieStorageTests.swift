@@ -30,6 +30,20 @@ struct LegacyCookieStorageTests {
     }
 
     @Test
+    func invalidationPreventsLateResponsesFromRestoringCookies() throws {
+        try sut.storeCookies(HTTPCookie.validCookies())
+        try sut.invalidate()
+        try sut.storeCookies(HTTPCookie.validCookies())
+        #expect(cookiesStorage.cookies.isEmpty)
+
+        // A newly authenticated session can still store its own cookie.
+        let replacement = LegacyCookieStorage(userIdentifier: sut.userIdentifier, cookieStorage: cookiesStorage)
+        try replacement.storeCookies(HTTPCookie.validCookies())
+        #expect(!cookiesStorage.cookies.isEmpty)
+        #expect(!sut.hasAuthenticationCookie)
+    }
+
+    @Test
     func `storeCookies updates the underlying cookie storage`() throws {
         // given
         let cookies = HTTPCookie.validCookies()

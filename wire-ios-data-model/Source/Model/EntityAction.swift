@@ -163,9 +163,79 @@ public extension EntityAction {
     ///   The action's error.
 
     mutating func perform(in context: NotificationContext) async throws -> Result {
-        try await withCheckedThrowingContinuation { continuation in
-            perform(in: context, resultHandler: continuation.resume(with:))
+        try Task.checkCancellation()
+        let scope = context.entityActionScope
+        let id = UUID()
+        let (stream, continuation) = AsyncThrowingStream<Result, Error>.makeStream()
+        defer {
+            resultHandler = nil
+            scope.remove(id)
+        }
+
+        guard scope.register(id, cancel: { continuation.finish(throwing: CancellationError()) }) else {
+            throw CancellationError()
+        }
+        perform(in: context) { result in
+            switch result {
+            case let .success(value):
+                continuation.yield(value)
+                continuation.finish()
+            case let .failure(error):
+                continuation.finish(throwing: error)
+            }
+        }
+        var iterator = stream.makeAsyncIterator()
+        guard let result = try await iterator.next() else { throw CancellationError() }
+        return result
+    }
+
+}
+
+private var entityActionScopeKey: UInt8 = 0
+
+extension NotificationContext {
+
+    /// Ends async action waits before the session stops servicing their requests.
+    public func cancelPendingEntityActions() {
+        entityActionScope.cancelAll()
+    }
+
+    fileprivate var entityActionScope: EntityActionScope {
+        objc_sync_enter(self)
+        defer { objc_sync_exit(self) }
+        if let scope = objc_getAssociatedObject(self, &entityActionScopeKey) as? EntityActionScope {
+            return scope
+        }
+        let scope = EntityActionScope()
+        objc_setAssociatedObject(self, &entityActionScopeKey, scope, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+        return scope
+    }
+}
+
+private final class EntityActionScope {
+    private let lock = NSLock()
+    private var isCancelled = false
+    private var cancellations: [UUID: () -> Void] = [:]
+
+    func register(_ id: UUID, cancel: @escaping () -> Void) -> Bool {
+        lock.withLock {
+            guard !isCancelled else { return false }
+            cancellations[id] = cancel
+            return true
         }
     }
 
+    func remove(_ id: UUID) {
+        _ = lock.withLock { cancellations.removeValue(forKey: id) }
+    }
+
+    func cancelAll() {
+        let pending = lock.withLock {
+            isCancelled = true
+            let pending = Array(cancellations.values)
+            cancellations.removeAll()
+            return pending
+        }
+        pending.forEach { $0() }
+    }
 }

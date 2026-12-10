@@ -171,6 +171,174 @@ final class AccountManagerTests {
         #expect(sut.hasAccounts == false)
     }
 
+    @Test(arguments: [false, true])
+    func deletingTwoAccountsNeverOffersThePendingAccount(reverseOrder: Bool) throws {
+        let sut = try makeSUT()
+        let alice = Account(userName: "Alice", userIdentifier: UUID())
+        let bob = Account(userName: "Bob", userIdentifier: UUID())
+        sut.addOrUpdate(alice)
+        sut.addOrUpdate(bob)
+        let first = reverseOrder ? bob : alice
+        let second = reverseOrder ? alice : bob
+        sut.select(first)
+
+        try sut.beginDeletion(first)
+        #expect(sut.accounts == [second])
+        #expect(sut.inactiveAccounts == [second])
+        sut.select(second)
+        #expect(sut.inactiveAccounts.isEmpty)
+
+        try sut.beginDeletion(second)
+        #expect(sut.accounts.isEmpty)
+        #expect(sut.inactiveAccounts.isEmpty)
+        #expect(sut.selectedAccount == nil)
+    }
+
+    @Test("Pending account deletion hides the account and rejects late registration")
+    func pendingAccountDeletionHidesAccountAndRejectsLateRegistration() throws {
+        let sut = try makeSUT()
+        let account = Account(userName: "Alice", userIdentifier: UUID())
+        sut.addAndSelect(account)
+
+        let token = try sut.beginDeletion(account)
+
+        #expect(sut.isPendingDeletion(account.userIdentifier))
+        let pendingDeletions = try sut.pendingDeletions()
+        #expect(pendingDeletions.map(\.account.userIdentifier) == [account.userIdentifier])
+        #expect(pendingDeletions.map(\.token) == [token])
+        #expect(sut.selectedAccount == nil)
+        #expect(sut.accounts.isEmpty)
+        #expect(sut.inactiveAccounts.isEmpty)
+        #expect(sut.sortedAccounts().isEmpty)
+        #expect(sut.account(with: account.userIdentifier) == nil)
+        #expect(sut.totalUnreadCount == 0)
+        #expect(sut.numberOfAccounts == 0)
+        #expect(!sut.hasAccounts)
+
+        sut.addAndSelect(account)
+
+        #expect(sut.account(with: account.userIdentifier) == nil)
+        #expect(sut.selectedAccount == nil)
+        #expect(sut.isPendingDeletion(account.userIdentifier))
+    }
+
+    @Test("Pending account deletions survive manager recreation and missing registry entries")
+    func pendingAccountDeletionSurvivesManagerRecreation() throws {
+        let account = Account(userName: "Alice", userIdentifier: UUID())
+        do {
+            let sut = try makeSUT()
+            sut.addOrUpdate(account)
+            _ = try sut.beginDeletion(account)
+        }
+
+        let registryURL = url.appendingPathComponent(account.userIdentifier.uuidString)
+        try FileManager.default.removeItem(at: registryURL)
+
+        let restoredManager = try makeSUT()
+
+        let pendingDeletions = try restoredManager.pendingDeletions()
+        #expect(pendingDeletions.map(\.account.userIdentifier) == [account.userIdentifier])
+        #expect(restoredManager.account(with: account.userIdentifier) == nil)
+    }
+
+    @Test("Completing account deletion removes the registry before clearing the marker")
+    func completingAccountDeletionClearsPendingMarker() throws {
+        let sut = try makeSUT()
+        let account = Account(userName: "Alice", userIdentifier: UUID())
+        sut.addAndSelect(account)
+        let token = try sut.beginDeletion(account)
+
+        try sut.completeDeletion(account, token: token)
+        try sut.completeDeletion(account, token: token)
+
+        #expect(!sut.isPendingDeletion(account.userIdentifier))
+        #expect(try sut.pendingDeletions().isEmpty)
+        #expect(sut.account(with: account.userIdentifier) == nil)
+        #expect(sut.selectedAccount == nil)
+        #expect(!FileManager.default.fileExists(
+            atPath: url.appendingPathComponent(account.userIdentifier.uuidString).path
+        ))
+    }
+
+    @Test
+    func completedDeletionRejectsStaleSelection() throws {
+        let sut = try makeSUT()
+        let account = Account(userName: "Alice", userIdentifier: UUID())
+        sut.addAndSelect(account)
+        let token = try sut.beginDeletion(account)
+        try sut.completeDeletion(account, token: token)
+
+        sut.select(account)
+
+        #expect(sut.selectedAccount == nil)
+        #expect(sut.accounts.isEmpty)
+    }
+
+    @Test("A stale deletion completion cannot clear a newer deletion")
+    func staleDeletionCompletionCannotClearNewDeletion() throws {
+        let sut = try makeSUT()
+        let firstAccount = Account(userName: "Alice", userIdentifier: UUID())
+        sut.addAndSelect(firstAccount)
+        let firstToken = try sut.beginDeletion(firstAccount)
+        try sut.completeDeletion(firstAccount, token: firstToken)
+
+        let secondAccount = Account(userName: "Alice", userIdentifier: firstAccount.userIdentifier)
+        sut.addAndSelect(secondAccount)
+        let secondToken = try sut.beginDeletion(secondAccount)
+
+        let error = #expect(throws: AccountStore.Failure.self) {
+            try sut.completeDeletion(firstAccount, token: firstToken)
+        }
+        #expect(error == .staleDeletionToken)
+        #expect(sut.isPendingDeletion(secondAccount.userIdentifier))
+        let pendingDeletions = try sut.pendingDeletions()
+        #expect(pendingDeletions.map(\.token) == [secondToken])
+    }
+
+    @Test("Unreadable deletion marker storage hides accounts and reports recovery failure")
+    func unreadableDeletionMarkerStorageFailsClosed() throws {
+        let sut = try makeSUT()
+        let account = Account(userName: "Alice", userIdentifier: UUID())
+        sut.addAndSelect(account)
+
+        try Data("not a directory".utf8).write(to: url.appendingPathComponent(".pending-deletions"))
+
+        #expect(throws: Error.self) {
+            try sut.beginDeletion(account)
+        }
+        #expect(sut.accounts.isEmpty)
+        #expect(sut.selectedAccount == nil)
+        #expect(sut.account(with: account.userIdentifier) == nil)
+        #expect(throws: Error.self) {
+            try sut.pendingDeletions()
+        }
+    }
+
+    @Test("Failed deletion completion leaves its marker and account registry for retry")
+    func failedDeletionCompletionLeavesMarkerForRetry() throws {
+        let sut = try makeSUT()
+        let account = Account(userName: "Alice", userIdentifier: UUID())
+        sut.addOrUpdate(account)
+        let token = try sut.beginDeletion(account)
+        let markerURL = url
+            .appendingPathComponent(".pending-deletions", isDirectory: true)
+            .appendingPathComponent(account.userIdentifier.uuidString)
+        try Data("invalid token".utf8).write(to: markerURL, options: .atomic)
+
+        let error = #expect(throws: AccountStore.Failure.self) {
+            try sut.completeDeletion(account, token: token)
+        }
+
+        #expect(error == .invalidDeletionToken(account.userIdentifier))
+        #expect(sut.isPendingDeletion(account.userIdentifier))
+        #expect(sut.accounts.isEmpty)
+        #expect(sut.account(with: account.userIdentifier) == nil)
+        #expect(FileManager.default.fileExists(atPath: markerURL.path))
+        #expect(FileManager.default.fileExists(
+            atPath: url.appendingPathComponent(account.userIdentifier.uuidString).path
+        ))
+    }
+
     @Test("It updates exisiting account properties from store")
     func itUpdatesExisitingAccountPropertiesFromStore() throws {
         // Given

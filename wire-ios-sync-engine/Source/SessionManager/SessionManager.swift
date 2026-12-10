@@ -288,6 +288,11 @@ public final class SessionManager: NSObject, SessionManagerType {
         var activeUserSession: ZMUserSession?
         var backgroundUserSessions: [UUID: ZMUserSession] = [:]
         var unauthenticatedSession: UnauthenticatedSession?
+        var deletingAccounts: Set<UUID> = []
+        var deletionTokens: [UUID: UUID] = [:]
+        var closingUserSessions: [UUID: ZMUserSession] = [:]
+        var deletionActivities: [UUID: BackgroundActivity] = [:]
+        var expiredDeletions: Set<UUID> = []
     }
 
     private let state = OSAllocatedUnfairLock<State>(uncheckedState: State())
@@ -659,6 +664,30 @@ public final class SessionManager: NSObject, SessionManagerType {
 
     @MainActor
     public func start(connectionOptions: UIScene.ConnectionOptions) async {
+        // Pending accounts are excluded by AccountManager before any session can load.
+        do {
+            for (account, token) in try accountManager.pendingDeletions() {
+                // Retry-start can reuse this manager while another account is still closing.
+                // Its existing deletion owns teardown; recovery must not remove open stores.
+                let hasOngoingSession = state.withLockUnchecked {
+                    $0.deletingAccounts.contains(account.userIdentifier) ||
+                        $0.activeUserSession?.account.userIdentifier == account.userIdentifier ||
+                        $0.backgroundUserSessions[account.userIdentifier] != nil ||
+                        $0.closingUserSessions[account.userIdentifier] != nil
+                }
+                guard !hasOngoingSession else { continue }
+                do {
+                    try removeAccountCredentials(for: account)
+                    try removeAccountData(for: account)
+                    try accountManager.completeDeletion(account, token: token)
+                } catch {
+                    WireLogger.sessionManager.error("Pending account deletion will be retried: \(error)")
+                }
+            }
+        } catch {
+            WireLogger.sessionManager.error("Could not read pending account deletions: \(error)")
+        }
+
         // A logout may have been interrupted before its asynchronous reminder cancellation finished.
         // Sweep stale reminders before loading any account session.
         let cancellationJournal = MeetingReminderCancellationJournal(defaults: sharedUserDefaults)
@@ -752,46 +781,49 @@ public final class SessionManager: NSObject, SessionManagerType {
             completion?(nil)
             return
         }
-
-        confirmSwitchingAccount { [weak self] isConfirmed in
-
-            guard isConfirmed else {
+        confirmSwitchingAccount { [weak self] confirmed in
+            guard let self, confirmed else {
                 completion?(nil)
                 return
             }
-
-            self?.isSelectingAccount = true
-            let selectedAccount = self?.accountManager.selectedAccount
-
-            guard let delegate = self?.delegate else {
-                completion?(nil)
-                return
-            }
-            delegate.sessionManagerWillOpenAccount(
+            openAccount(
                 account,
-                from: selectedAccount,
-                userSessionCanBeTornDown: { [weak self] in
-                    self?.setActiveUserSession(nil)
-                    tearDownCompletion?()
-
-                    Task { @MainActor [weak self] in
-                        guard let self else {
-                            completion?(nil)
-                            return
-                        }
-
-                        accountManager.select(account)
-                        let session = await loadSession(for: account)
-                        isSelectingAccount = false
-
-                        if let session {
-                            completion?(session)
-                        } else {
-                            completion?(nil)
-                        }
-                    }
-                }
+                from: accountManager.selectedAccount,
+                completion: completion,
+                tearDownCompletion: tearDownCompletion
             )
+        }
+    }
+
+    private func openAccount(
+        _ account: Account,
+        from previousAccount: Account?,
+        completion: ((ZMUserSession?) -> Void)? = nil,
+        tearDownCompletion: (() -> Void)? = nil
+    ) {
+        guard let delegate else {
+            completion?(nil)
+            return
+        }
+        isSelectingAccount = true
+        delegate.sessionManagerWillOpenAccount(account, from: previousAccount) { [weak self] in
+            guard let self else { return }
+            setActiveUserSession(nil)
+            tearDownCompletion?()
+            Task { @MainActor in
+                defer { self.isSelectingAccount = false }
+                guard self.accountManager.account(with: account.userIdentifier) != nil else {
+                    completion?(nil)
+                    return
+                }
+                self.accountManager.select(account)
+                guard self.accountManager.selectedAccount == account else {
+                    completion?(nil)
+                    return
+                }
+                let session = await self.loadSession(for: account)
+                completion?(session)
+            }
         }
     }
 
@@ -829,31 +861,65 @@ public final class SessionManager: NSObject, SessionManagerType {
     }
 
     func delete(account: Account, reason: ZMAccountDeletedReason, eraseData: Bool = true) {
-        WireLogger.sessionManager.debug("Deleting account \(account.userIdentifier)...")
+        if accountManager.selectedAccount == account {
+            confirmSwitchingAccount { [weak self] confirmed in
+                guard confirmed else { return }
+                self?.deleteConfirmedAccount(account, reason: reason, eraseData: eraseData)
+            }
+        } else {
+            deleteConfirmedAccount(account, reason: reason, eraseData: eraseData)
+        }
+    }
+
+    private func deleteConfirmedAccount(_ account: Account, reason: ZMAccountDeletedReason, eraseData: Bool) {
+        let wasSelected = accountManager.selectedAccount == account
+        if eraseData {
+            guard state.withLockUnchecked({ $0.deletingAccounts.insert(account.userIdentifier).inserted })
+            else { return }
+            do {
+                let token = try accountManager.beginDeletion(account)
+                state.withLockUnchecked { $0.deletionTokens[account.userIdentifier] = token }
+            } catch {
+                state.withLockUnchecked { _ = $0.deletingAccounts.remove(account.userIdentifier) }
+                WireLogger.sessionManager.error("Could not persist account deletion: \(error)")
+                return
+            }
+            // Attempt all credentials immediately; any failure is retried after teardown and on launch.
+            do { try removeAccountCredentials(for: account) } catch {
+                WireLogger.sessionManager.error("Credential deletion will be retried: \(error)")
+            }
+            let activity = BackgroundActivityFactory.shared
+                .startBackgroundActivity(name: "delete account") { [weak self] in
+                    self?.state.withLockUnchecked { _ = $0.expiredDeletions.insert(account.userIdentifier) }
+                }
+            state.withLockUnchecked {
+                $0.deletionActivities[account.userIdentifier] = activity
+                if activity == nil { $0.expiredDeletions.insert(account.userIdentifier) }
+            }
+        }
         onAccountDeletion?(account.userIdentifier)
-        if let secondAccount = accountManager.inactiveAccounts.first {
-            // Deleted an account but we can switch to another account
-            select(secondAccount, tearDownCompletion: { [weak self] in
+        if !wasSelected {
+            tearDownSessionAndDelete(account: account, eraseData: eraseData)
+        } else if let secondAccount = accountManager.accounts.first(where: { $0 != account }) {
+            openAccount(secondAccount, from: account, tearDownCompletion: { [weak self] in
                 self?.tearDownSessionAndDelete(account: account, eraseData: eraseData)
             })
-        } else if accountManager.selectedAccount != account {
-            // Deleted an inactive account, there's no need notify the UI
-            tearDownSessionAndDelete(account: account, eraseData: eraseData)
         } else {
-            // Deleted the last account so we need to return to the logged out area
             logoutCurrentSession(
                 deleteCookie: eraseData,
                 deleteAccount: eraseData,
-                error: NSError(userSessionErrorCode: .accountDeleted, userInfo: [ZMAccountDeletedReasonKey: reason])
+                error: NSError(userSessionErrorCode: .accountDeleted, userInfo: [ZMAccountDeletedReasonKey: reason]),
+                account: account
             )
         }
     }
 
     fileprivate func tearDownSessionAndDelete(account: Account, eraseData: Bool) {
+        let token = state.withLockUnchecked { $0.deletionTokens[account.userIdentifier] }
         cancelMeetingReminders(for: account.userIdentifier)
         tearDownBackgroundSession(for: account.userIdentifier) {
             if eraseData {
-                self.deleteAccountData(for: account)
+                self.deleteAccountData(for: account, token: token)
             }
         }
     }
@@ -911,20 +977,31 @@ public final class SessionManager: NSObject, SessionManagerType {
     ///
     /// - Note: `deleteCookie == false` is only used for testing. It is not a valid production value and should be
     /// removed. See [WPB-10404].
-    fileprivate func logoutCurrentSession(deleteCookie: Bool, deleteAccount: Bool, error: Error?) {
-        guard let account = accountManager.selectedAccount else {
+    fileprivate func logoutCurrentSession(
+        deleteCookie: Bool,
+        deleteAccount: Bool,
+        error: Error?,
+        account deletingAccount: Account? = nil
+    ) {
+        guard let account = deletingAccount ?? accountManager.selectedAccount else {
             WireLogger.sessionManager.critical("No selected account")
             return
         }
 
+        let token = state.withLockUnchecked { $0.deletionTokens[account.userIdentifier] }
         cancelMeetingReminders(for: account.userIdentifier)
-        state.withLockUnchecked { $0.backgroundUserSessions[account.userIdentifier] = nil }
+        state.withLockUnchecked {
+            let backgroundSession = $0.backgroundUserSessions.removeValue(forKey: account.userIdentifier)
+            $0.closingUserSessions[account.userIdentifier] = $0
+                .closingUserSessions[account.userIdentifier] ?? backgroundSession
+        }
         tearDownObservers(account: account.userIdentifier)
         notifyUserSessionDestroyed(account.userIdentifier)
 
         createUnauthenticatedSession(accountId: deleteAccount ? nil : account.userIdentifier)
 
-        guard let activeUserSession else {
+        guard let activeUserSession = activeUserSession ??
+            state.withLockUnchecked({ $0.closingUserSessions[account.userIdentifier] }) else {
             WireLogger.sessionManager.critical("No active user session")
             delegate?.sessionManagerWillLogout(
                 accountID: nil,
@@ -934,7 +1011,7 @@ public final class SessionManager: NSObject, SessionManagerType {
             )
 
             if deleteAccount {
-                deleteAccountData(for: account)
+                deleteAccountData(for: account, token: token)
             }
             return
         }
@@ -950,8 +1027,13 @@ public final class SessionManager: NSObject, SessionManagerType {
             error: error
         ) { [weak self] in
             activeUserSession.close(deleteCookie: deleteCookie) {
+                self?.state.withLockUnchecked {
+                    if $0.closingUserSessions[account.userIdentifier] === activeUserSession {
+                        $0.closingUserSessions[account.userIdentifier] = nil
+                    }
+                }
                 if deleteAccount {
-                    self?.deleteAccountData(for: account)
+                    self?.deleteAccountData(for: account, token: token)
                 }
             }
 
@@ -966,6 +1048,7 @@ public final class SessionManager: NSObject, SessionManagerType {
     /// - completion: called when session is loaded or when session fails to load
 
     func loadSession(for account: Account) async -> ZMUserSession? {
+        guard accountManager.account(with: account.userIdentifier) != nil else { return nil }
         if environment.isAuthenticated(account) {
             do {
                 return try await activateSession(for: account)
@@ -1003,6 +1086,9 @@ public final class SessionManager: NSObject, SessionManagerType {
         newEnvironment: NewEnvironment? = nil
     ) async throws -> ZMUserSession {
         let session = try await withSession(for: account, newEnvironment: newEnvironment)
+        guard accountManager.account(with: account.userIdentifier) != nil, !session.isTornDown else {
+            throw CancellationError()
+        }
         setActiveUserSession(session)
 
         WireLogger.sessionManager.debug(
@@ -1016,6 +1102,11 @@ public final class SessionManager: NSObject, SessionManagerType {
         // to complete the login flow, which will be handle elsewhere.
         if session.isLoggedIn {
             await session.triggerSync()
+            // Logout or another account switch may have completed while sync was starting.
+            guard activeUserSession === session, !session.isTornDown,
+                  accountManager.account(with: account.userIdentifier) != nil else {
+                throw CancellationError()
+            }
             delegate?.sessionManagerDidReportLockChange(forSession: session)
             callKitManager.applyPendingVideoUpgrade()
             performPostUnlockActionsIfPossible(for: session)
@@ -1055,6 +1146,7 @@ public final class SessionManager: NSObject, SessionManagerType {
         for account: Account,
         newEnvironment: NewEnvironment? = nil
     ) async throws -> ZMUserSession {
+        guard accountManager.account(with: account.userIdentifier) != nil else { throw CancellationError() }
         WireLogger.sessionManager.debug("Request to load session for \(account)")
 
         if let session = backgroundUserSessions[account.userIdentifier] {
@@ -1063,6 +1155,7 @@ public final class SessionManager: NSObject, SessionManagerType {
         }
 
         return try await withSessionTaskManager.performIfNeeded { @MainActor [self] in
+            guard accountManager.account(with: account.userIdentifier) != nil else { throw CancellationError() }
             do {
                 let loader = try UserSessionLoader(
                     account: account,
@@ -1086,6 +1179,11 @@ public final class SessionManager: NSObject, SessionManagerType {
                 )
 
                 let userSession = try await loader.load(newEnvironment: newEnvironment)
+                guard accountManager.account(with: account.userIdentifier) != nil else {
+                    try? userSession.transportSession.cookieStorage.invalidate()
+                    await userSession.close(deleteCookie: true)
+                    throw CancellationError()
+                }
                 finishSettingUpUserSession(
                     account: account,
                     newSession: userSession,
@@ -1093,11 +1191,17 @@ public final class SessionManager: NSObject, SessionManagerType {
                 )
 
                 await userSession.start()
+                guard accountManager.account(with: account.userIdentifier) != nil else {
+                    await userSession.close(deleteCookie: true)
+                    throw CancellationError()
+                }
 
                 return userSession
 
             } catch {
                 switch error {
+                case is CancellationError:
+                    break
                 case UserSessionLoader.Failure.buildIsBlacklisted:
                     WireLogger.sessionManager.warn(
                         "build is blacklisted: \(currentBuildNumber)",
@@ -1203,18 +1307,49 @@ public final class SessionManager: NSObject, SessionManagerType {
         try? manager.removeItem(at: cachesDirectoryPath)
     }
 
-    fileprivate func deleteAccountData(for account: Account) {
-        WireLogger.sessionManager.debug("Deleting the data for \(account.userName) -- \(account.userIdentifier)")
-        WireLogger.session.debug("Deleting the data for account \(account)")
-
+    private func removeAccountCredentials(for account: Account) throws {
+        var firstError: Error?
         do {
-            try deleteAccountData(for: account, keepAccountOnFailure: false)
-        } catch {
-            WireLogger.sessionManager.critical("Failed to delete account data for \(account): \(error)")
+            if let session = backgroundUserSessions[account.userIdentifier] ??
+                state.withLockUnchecked({ $0.closingUserSessions[account.userIdentifier] }) ??
+                activeUserSession.flatMap({ $0.account == account ? $0 : nil }) {
+                try session.transportSession.cookieStorage.invalidate()
+            }
+            try environment.cookieStorage(for: account).removeCookies()
+        } catch { firstError = error }
+        do { try account.deleteKeychainItems() } catch { firstError = firstError ?? error }
+        if let firstError { throw firstError }
+    }
+
+    private func deleteAccountData(for account: Account, token: UUID?) {
+        guard let token else { return }
+        Task { @MainActor in
+            // A loader already in flight must close its session before its files can be removed.
+            await withSessionTaskManager.waitForCurrentTask()
+            let id = account.userIdentifier
+            guard state.withLockUnchecked({ $0.deletionTokens[id] == token }) else { return }
+            defer {
+                let activity = state.withLockUnchecked { state in
+                    state.deletionTokens[id] = nil
+                    state.deletingAccounts.remove(id)
+                    state.expiredDeletions.remove(id)
+                    return state.deletionActivities.removeValue(forKey: id)
+                }
+                if let activity { BackgroundActivityFactory.shared.endBackgroundActivity(activity) }
+            }
+            guard !state.withLockUnchecked({ $0.expiredDeletions.contains(id) }) else { return }
+            do {
+                try removeAccountCredentials(for: account)
+                try removeAccountData(for: account)
+                try accountManager.completeDeletion(account, token: token)
+            } catch {
+                WireLogger.sessionManager.error("Account deletion remains pending: \(error)")
+            }
         }
     }
 
     public func purgeRetainedAccountData(for userID: UUID) throws {
+        guard !accountManager.isPendingDeletion(userID) else { throw CancellationError() }
         guard let account = accountManager.account(with: userID) else { return }
 
         // A "retained" account keeps its data and cookie on disk after
@@ -1222,11 +1357,19 @@ public final class SessionManager: NSObject, SessionManagerType {
         // cookie and would be considered `isAccountActive` even though no
         // live session exists. Only a live in-memory session should block
         // purging its data.
-        guard backgroundUserSessions[account.userIdentifier] == nil else {
+        guard backgroundUserSessions[account.userIdentifier] == nil,
+              state.withLockUnchecked({ $0.closingUserSessions[account.userIdentifier] == nil }) else {
             throw RetainedAccountDataError.accountIsActive
         }
 
-        try deleteAccountData(for: account, keepAccountOnFailure: true)
+        guard state.withLockUnchecked({ $0.deletingAccounts.insert(userID).inserted }) else {
+            throw CancellationError()
+        }
+        defer { state.withLockUnchecked { _ = $0.deletingAccounts.remove(userID) } }
+        let token = try accountManager.beginDeletion(account)
+        try removeAccountCredentials(for: account)
+        try removeAccountData(for: account)
+        try accountManager.completeDeletion(account, token: token)
         cancelMeetingReminders(for: account.userIdentifier)
     }
 
@@ -1253,25 +1396,39 @@ public final class SessionManager: NSObject, SessionManagerType {
     /// method does not perform.
 
     public func logoutBackgroundSessionAndPurgeRetainedAccountData(for userID: UUID) async throws {
-        if let isActiveSession = backgroundSessionStatus(for: userID) {
-            guard !isActiveSession else {
-                throw RetainedAccountDataError.accountIsActive
-            }
-
-            await withCheckedContinuation { continuation in
-                tearDownBackgroundSession(for: userID) {
-                    continuation.resume()
-                }
-            }
+        guard !accountManager.isPendingDeletion(userID) else { throw CancellationError() }
+        guard let account = accountManager.account(with: userID) else { return }
+        guard activeUserSession?.account.userIdentifier != userID else {
+            throw RetainedAccountDataError.accountIsActive
         }
+        guard state.withLockUnchecked({ $0.deletingAccounts.insert(userID).inserted }) else {
+            throw CancellationError()
+        }
+        defer { state.withLockUnchecked { _ = $0.deletingAccounts.remove(userID) } }
 
-        try purgeRetainedAccountData(for: userID)
+        let token = try accountManager.beginDeletion(account)
+        do { try removeAccountCredentials(for: account) } catch {
+            WireLogger.sessionManager.error("Credential deletion will be retried: \(error)")
+        }
+        cancelMeetingReminders(for: userID)
+        let expired = OSAllocatedUnfairLock(initialState: false)
+        let activity = BackgroundActivityFactory.shared.startBackgroundActivity(name: "purge retained account") {
+            expired.withLock { $0 = true }
+        }
+        defer {
+            if let activity { BackgroundActivityFactory.shared.endBackgroundActivity(activity) }
+        }
+        await withCheckedContinuation { continuation in
+            tearDownBackgroundSession(for: userID) { continuation.resume() }
+        }
+        await withSessionTaskManager.waitForCurrentTask()
+        guard activity != nil, !expired.withLock({ $0 }) else { throw CancellationError() }
+        try removeAccountCredentials(for: account)
+        try removeAccountData(for: account)
+        try accountManager.completeDeletion(account, token: token)
     }
 
-    private func deleteAccountData(
-        for account: Account,
-        keepAccountOnFailure: Bool
-    ) throws {
+    private func removeAccountData(for account: Account) throws {
         let accountID = account.userIdentifier
         let accountDataFolder = CoreDataStack.accountDataFolder(
             accountIdentifier: accountID,
@@ -1282,37 +1439,23 @@ public final class SessionManager: NSObject, SessionManagerType {
             try FileManager.default.removeItem(at: accountDataFolder)
         } catch let error as NSError where error.domain == NSCocoaErrorDomain && error.code == NSFileNoSuchFileError {
             // The desired state has already been reached.
-        } catch {
-            if keepAccountOnFailure {
-                throw error
-            }
-            WireLogger.sessionManager.critical("Impossible to delete the account \(account): \(error)")
         }
 
-        do {
-            try environment.cookieStorage(for: account).removeCookies()
-        } catch {
-            if keepAccountOnFailure {
-                throw error
-            }
-            WireLogger.sessionManager.error("Failed to remove cookies: \(error)")
+        // Shared files may still be in use by another account, including one that is closing.
+        let hasLiveSessions = state.withLockUnchecked {
+            $0.activeUserSession != nil || !$0.backgroundUserSessions.isEmpty || !$0.closingUserSessions.isEmpty
         }
-
-        account.deleteKeychainItems()
-
-        deleteUserLogs?()
-
-        // also deletes ZMSLogs from cache
-        clearCacheDirectory()
-
-        // Clear tmp directory when the user logout from the session.
-        deleteTemporaryData()
+        if !accountManager.hasAccounts, !hasLiveSessions {
+            deleteUserLogs?()
+            clearCacheDirectory()
+            deleteTemporaryData()
+        }
 
         Journal(userID: account.userIdentifier, storage: sharedUserDefaults).erase()
         PrivateUserDefaults.removeAll(forUserID: account.userIdentifier, in: sharedUserDefaults)
         PrivateUserDefaults.removeAll(forUserID: account.userIdentifier, in: .standard)
 
-        accountManager.remove(account)
+        // The account record and deletion marker are removed only by completeDeletion.
     }
 
     fileprivate func registerObservers(account: Account, session: ZMUserSession) {
@@ -1412,22 +1555,30 @@ public final class SessionManager: NSObject, SessionManagerType {
     }
 
     func tearDownBackgroundSession(for accountId: UUID, completion: (() -> Void)? = nil) {
-        guard let userSession = backgroundUserSessions[accountId] else {
-            WireLogger.sessionManager
-                .error("No session to tear down for \(accountId), known sessions: \(backgroundUserSessions)")
+        let (userSession, isAlreadyClosing): (ZMUserSession?, Bool) = state.withLockUnchecked { state in
+            if let closing = state.closingUserSessions[accountId] { return (closing, true) }
+            let session = state.backgroundUserSessions.removeValue(forKey: accountId)
+            state.closingUserSessions[accountId] = session
+            return (session, false)
+        }
+        guard let userSession else {
             completion?()
             return
         }
-        tearDownObservers(account: accountId)
-        state.withLockUnchecked { $0.backgroundUserSessions[accountId] = nil }
-
+        if !isAlreadyClosing { tearDownObservers(account: accountId) }
         dispatchGroup.enter()
         userSession.close(deleteCookie: false) { [weak self] in
-            self?.notifyUserSessionDestroyed(accountId)
+            if !isAlreadyClosing {
+                self?.state.withLockUnchecked {
+                    if $0.closingUserSessions[accountId] === userSession {
+                        $0.closingUserSessions[accountId] = nil
+                    }
+                }
+                self?.notifyUserSessionDestroyed(accountId)
+            }
             completion?()
             self?.dispatchGroup.leave()
         }
-
     }
 
     // Tears down and releases all background user sessions.
