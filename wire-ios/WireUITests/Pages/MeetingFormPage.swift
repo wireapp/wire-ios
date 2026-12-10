@@ -335,6 +335,17 @@ class MeetingFormPage: PageModel {
             }
             throw RuntimeError("Meeting form did not close after save")
         }
-        return try MeetingsPage()
+
+        // The confirmation sheet can appear after the form disappears.
+        let confirmationClose = app.buttons["meetingCreationConfirmationClose"]
+        if confirmationClose.waitForExistence(timeout: 5), !confirmationClose.waitAndTap() {
+            throw RuntimeError("Meeting link confirmation close button was not tappable")
+        }
+
+        let meetingsPage = try MeetingsPage()
+        guard confirmationClose.waitToDisappear(andThenWaitFor: meetingsPage.createMeetingButton) else {
+            throw RuntimeError("Meetings list was not interactive after save")
+        }
+        return meetingsPage
     }
 }
