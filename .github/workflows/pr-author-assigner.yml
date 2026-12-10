@@ -3,10 +3,18 @@ on:
   pull_request_target:
     types: [ opened ]
 
+permissions:
+    pull-requests: write
+
 jobs:
     assign-author:
         runs-on: ubuntu-24.04
+        if: ${{ github.event.pull_request.user.type != 'Bot' }}
         steps:
-            -   uses: samspills/assign-pr-to-author@b313feb250ff414d3aff26525b986f080ee7bd7a # v1.0.2
-                with:
-                    repo-token: '${{ secrets.GITHUB_TOKEN }}'
+            -   name: Assign author
+                env:
+                    GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+                    REPO: ${{ github.repository }}
+                    PR_NUMBER: ${{ github.event.pull_request.number }}
+                    AUTHOR: ${{ github.event.pull_request.user.login }}
+                run: gh api "repos/$REPO/issues/$PR_NUMBER/assignees" -f "assignees[]=$AUTHOR" --silent
