@@ -19,6 +19,7 @@
 import AVFoundation
 import ImageIO
 import MobileCoreServices
+import QuickLookThumbnailing
 import UIKit
 import UniformTypeIdentifiers
 import WireDesign
@@ -69,7 +70,7 @@ enum AttachmentPreviewLoader {
 
             switch attachmentType {
 
-            case .walletPass, .image:
+            case .walletPass, .image, .rawFile, .fileUrl:
                 loadSystemPreviewForAttachment(attachment, type: attachmentType) { image, preferredDisplayMode in
                     completeTask(image, .combined(defaultDisplayMode, preferredDisplayMode))
                 }
@@ -78,11 +79,6 @@ enum AttachmentPreviewLoader {
                 loadSystemPreviewForAttachment(attachment, type: attachmentType) { image, preferredDisplayMode in
                     completeTask(image, .combined(defaultDisplayMode, preferredDisplayMode) ?? .video)
                 }
-
-            case .rawFile,
-                 .fileUrl:
-                let fallbackIcon = Self.fallbackIcon(forAttachment: attachment, ofType: .rawFile)
-                completeTask(.placeholder(fallbackIcon), .combined(defaultDisplayMode, .placeholder))
 
             case .url:
                 let displayMode = PreviewDisplayMode.combined(defaultDisplayMode, .placeholder)
@@ -162,9 +158,10 @@ enum AttachmentPreviewLoader {
 
     // MARK: - Thumbnails
 
-    /// Creates a small thumbnail from the image or video of the attachment.
+    /// Creates a small thumbnail from the attachment.
     ///
     /// Images are not fully decoded, to stay within the memory limit of the extension.
+    /// Other files use the QuickLook thumbnail, e.g. the first page of a PDF.
     private static func loadThumbnail(
         for item: NSItemProvider,
         type: AttachmentType,
@@ -176,7 +173,12 @@ enum AttachmentPreviewLoader {
             contentType = .image
         case .video:
             contentType = .movie
-        default:
+        case .rawFile, .walletPass:
+            contentType = .content
+        case .fileUrl:
+            loadFileURLThumbnail(for: item, completion: completion)
+            return
+        case .url:
             completion(nil)
             return
         }
@@ -191,7 +193,11 @@ enum AttachmentPreviewLoader {
         // The file is deleted once the handler returns, so the thumbnail is created inside it.
         item.loadFileRepresentation(forTypeIdentifier: typeIdentifier) { url, _ in
             if let url {
-                completion(type == .video ? videoThumbnail(url: url) : imageThumbnail(url: url))
+                switch type {
+                case .image: completion(imageThumbnail(url: url))
+                case .video: completion(videoThumbnail(url: url))
+                default: completion(fileThumbnail(url: url))
+                }
                 return
             }
 
@@ -241,6 +247,59 @@ enum AttachmentPreviewLoader {
         return thumbnail
     }
 
+    /// Creates the thumbnail for an attachment that only provides the URL of a file, e.g. from the Files app.
+    private static func loadFileURLThumbnail(for item: NSItemProvider, completion: @escaping (UIImage?) -> Void) {
+        item.loadItem(forTypeIdentifier: UTType.fileURL.identifier) { url, _ in
+            guard let url = url as? URL, url.isFileURL else {
+                completion(nil)
+                return
+            }
+
+            let isAccessing = url.startAccessingSecurityScopedResource()
+            defer { if isAccessing { url.stopAccessingSecurityScopedResource() } }
+            completion(fileThumbnail(url: url))
+        }
+    }
+
+    /// Returns the QuickLook thumbnail of the file, or `nil` if there is none.
+    ///
+    /// Generic file icons are not used, so that the placeholder is shown instead.
+    private static func fileThumbnail(url: URL) -> UIImage? {
+        let request = QLThumbnailGenerator.Request(
+            fileAt: url,
+            size: PreviewDisplayMode.size,
+            scale: PreviewDisplayMode.pixelSize.width / PreviewDisplayMode.size.width,
+            representationTypes: .thumbnail
+        )
+
+        // Waits for the result, because the file is only available until the caller returns.
+        let semaphore = DispatchSemaphore(value: 0)
+        var thumbnail: UIImage?
+        QLThumbnailGenerator.shared.generateBestRepresentation(for: request) { representation, _ in
+            thumbnail = representation?.uiImage
+            semaphore.signal()
+        }
+        semaphore.wait()
+
+        return thumbnail.map(withBorder)
+    }
+
+    /// Adds a thin border, because many thumbnails show a white page, which isn't visible on the white background.
+    private static func withBorder(_ image: UIImage) -> UIImage {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = image.scale
+        return UIGraphicsImageRenderer(size: image.size, format: format).image { context in
+            image.draw(at: .zero)
+            let lineWidth = 1 / image.scale
+            UIColor.gray.setStroke()
+            context.cgContext.setLineWidth(lineWidth)
+            context.cgContext.stroke(CGRect(origin: .zero, size: image.size).insetBy(
+                dx: lineWidth / 2,
+                dy: lineWidth / 2
+            ))
+        }
+    }
+
     /// Returns the placeholder icon for the attachment of the specified type.
     private static func fallbackIcon(forAttachment item: NSItemProvider, ofType type: AttachmentType) -> StyleKitIcon {
         switch type {
@@ -248,10 +307,9 @@ enum AttachmentPreviewLoader {
             .movie
         case .image:
             .photo
-        case .walletPass,
-             .fileUrl:
+        case .walletPass:
             .document
-        case .rawFile:
+        case .rawFile, .fileUrl:
             if item.hasItemConformingToTypeIdentifier(UTType.audio.identifier) {
                 .microphone
             } else {
