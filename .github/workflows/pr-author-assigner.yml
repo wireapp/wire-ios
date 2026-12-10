@@ -1,20 +1,24 @@
 name: Auto assign author to PR
 on:
-  pull_request_target:
+  pull_request:
     types: [ opened ]
 
 permissions:
-    pull-requests: write
+  pull-requests: write
 
 jobs:
     assign-author:
+        # Fork and Dependabot pull requests receive read-only tokens.
+        if: >-
+            github.event.pull_request.head.repo.full_name == github.repository &&
+            github.event.pull_request.user.type != 'Bot' &&
+            toJSON(github.event.pull_request.assignees) == '[]'
         runs-on: ubuntu-24.04
-        if: ${{ github.event.pull_request.user.type != 'Bot' }}
         steps:
-            -   name: Assign author
+            -   name: Assign PR author
                 env:
-                    GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-                    REPO: ${{ github.repository }}
+                    GH_TOKEN: ${{ github.token }}
+                    GH_REPO: ${{ github.repository }}
                     PR_NUMBER: ${{ github.event.pull_request.number }}
-                    AUTHOR: ${{ github.event.pull_request.user.login }}
-                run: gh api "repos/$REPO/issues/$PR_NUMBER/assignees" -f "assignees[]=$AUTHOR" --silent
+                    PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+                run: gh api --method POST "repos/$GH_REPO/issues/$PR_NUMBER/assignees" -f "assignees[]=$PR_AUTHOR"

@@ -232,6 +232,7 @@ jobs:
       - name: Decode S3 paths
         id: base64-decoded-S3_PATHS
         run: |
+          [ -n "${S3_PATHS:-}" ] || { echo "::error::S3_PATHS is missing or empty"; exit 1; }
           delimiter="EOF_$(uuidgen)"
           {
             echo "decoded<<$delimiter"
