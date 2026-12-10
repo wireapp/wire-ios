@@ -33,32 +33,41 @@ public final class AccountManager: NSObject, Sendable {
     /// The currently selected account.
 
     public var selectedAccount: Account? {
-        guard let id = defaults.selectedAccountIdentifier else { return nil }
-        return cache.withLock { $0[id] }
+        mutationLock.withLockUnchecked {
+            guard let id = defaults.selectedAccountIdentifier else { return nil }
+            return cache.withLock { $0[id] }
+        }
     }
 
     /// All known accounts.
 
     public var accounts: Set<Account> {
-        cache.withLock { Set($0.values) }
+        mutationLock.withLockUnchecked { cache.withLock { Set($0.values) } }
     }
 
     /// All accounts excluding the selected account.
 
     public var inactiveAccounts: Set<Account> {
-        if let selectedAccount {
-            accounts.subtracting([selectedAccount])
-        } else {
-            accounts
+        mutationLock.withLockUnchecked {
+            let accounts = cache.withLock { Set($0.values) }
+            guard
+                let id = defaults.selectedAccountIdentifier,
+                let selectedAccount = cache.withLock({ $0[id] })
+            else {
+                return accounts
+            }
+            return accounts.subtracting([selectedAccount])
         }
     }
 
     /// The sum of unread conversations in all accounts.
 
     public var totalUnreadCount: Int {
-        cache.withLock { dict in
-            dict.values.reduce(0) {
-                $0 + $1.unreadConversationCount
+        mutationLock.withLockUnchecked {
+            cache.withLock { dict in
+                dict.values.reduce(0) {
+                    $0 + $1.unreadConversationCount
+                }
             }
         }
     }
@@ -66,16 +75,17 @@ public final class AccountManager: NSObject, Sendable {
     /// The number of known accounts.
 
     public var numberOfAccounts: Int {
-        cache.withLock { $0.count }
+        mutationLock.withLockUnchecked { cache.withLock { $0.count } }
     }
 
     /// Whether there are any known accounts.
 
     public var hasAccounts: Bool {
-        cache.withLock { !$0.isEmpty }
+        mutationLock.withLockUnchecked { cache.withLock { !$0.isEmpty } }
     }
 
     private let currentAppVersion: String
+    private let mutationLock = OSAllocatedUnfairLock<Void>(uncheckedState: ())
     private let cache = OSAllocatedUnfairLock<[UUID: Account]>(initialState: [:])
     private let store: AccountStore
     private nonisolated(unsafe) let defaults: UserDefaults // UserDefaults is thread safe but not marked as `Sendable`.
@@ -116,14 +126,19 @@ public final class AccountManager: NSObject, Sendable {
     /// - parameter account: The account to add.
 
     public func addOrUpdate(_ account: Account) {
-        if store.storeAccount(account) {
-            var journal = Journal(
-                userID: account.userIdentifier,
-                storage: defaults
-            )
-            journal.markInitialAppVersionForNewAccount(currentVersion: currentAppVersion)
+        let didUpdate = mutationLock.withLockUnchecked { () -> Bool in
+            guard !store.isPendingDeletion(account.userIdentifier) else { return false }
+            if store.storeAccount(account) {
+                var journal = Journal(
+                    userID: account.userIdentifier,
+                    storage: defaults
+                )
+                journal.markInitialAppVersionForNewAccount(currentVersion: currentAppVersion)
+            }
+            refreshCacheLocked()
+            return true
         }
-        refreshCache()
+        if didUpdate { notifyAccountsDidUpdate() }
     }
 
     /// Add an account to the mananger and immediately and select it.
@@ -141,18 +156,17 @@ public final class AccountManager: NSObject, Sendable {
 
     public func select(_ account: Account) {
         let id = account.userIdentifier
+        let didSelect = mutationLock.withLockUnchecked { () -> Bool in
+            // An asynchronous account switch may finish after deletion has already completed.
+            guard !store.isPendingDeletion(id), cache.withLock({ $0[id] != nil }) else { return false }
 
-        precondition(
-            cache.withLock { $0[id] != nil },
-            "Selecting an account without first adding it is not allowed"
-        )
-
-        guard id != defaults.selectedAccountIdentifier else {
-            return
+            guard id != defaults.selectedAccountIdentifier else { return false }
+            defaults.selectedAccountIdentifier = id
+            refreshCacheLocked()
+            return true
         }
-
-        defaults.selectedAccountIdentifier = id
-        refreshCache()
+        guard didSelect else { return }
+        notifyAccountsDidUpdate()
 
         WireLogger.system.setActiveAccount(
             accoundID: id.safeForLoggingDescription
@@ -166,12 +180,72 @@ public final class AccountManager: NSObject, Sendable {
     /// - parameter account: The account to remove.
 
     public func remove(_ account: Account) {
-        store.deleteAccount(account)
-        if selectedAccount == account {
-            defaults.selectedAccountIdentifier = nil
-            WireLogger.system.clearActiveAccount()
+        let didClearSelection = mutationLock.withLockUnchecked { () -> Bool in
+            store.deleteAccount(account)
+            let isSelected = defaults.selectedAccountIdentifier == account.userIdentifier
+            if isSelected {
+                defaults.selectedAccountIdentifier = nil
+            }
+            refreshCacheLocked()
+            return isSelected
         }
-        refreshCache()
+        if didClearSelection { WireLogger.system.clearActiveAccount() }
+        notifyAccountsDidUpdate()
+    }
+
+    /// Marks account deletion before cleanup starts, hiding the account until deletion is completed.
+    @discardableResult
+    public func beginDeletion(_ account: Account) throws -> UUID {
+        let result = mutationLock.withLockUnchecked { () -> Result<UUID, Error> in
+            do {
+                let token = try store.beginDeletion(of: account.userIdentifier)
+                refreshCacheLocked()
+                return .success(token)
+            } catch {
+                refreshCacheLocked()
+                return .failure(error)
+            }
+        }
+        notifyAccountsDidUpdate()
+        return try result.get()
+    }
+
+    /// Accounts whose deletion was interrupted and still needs cleanup.
+    public func pendingDeletions() throws -> [(account: Account, token: UUID)] {
+        try mutationLock.withLockUnchecked {
+            try store.pendingDeletionTokens().map { accountID, token in
+                let account = store.fetchAccount(with: accountID)
+                    ?? Account(userName: "", userIdentifier: accountID)
+                return (account: account, token: token)
+            }
+        }
+    }
+
+    public func isPendingDeletion(_ accountID: UUID) -> Bool {
+        mutationLock.withLockUnchecked { store.isPendingDeletion(accountID) }
+    }
+
+    /// Removes the registry entry first and clears the durable deletion marker last.
+    public func completeDeletion(_ account: Account, token: UUID) throws {
+        let result = mutationLock.withLockUnchecked { () -> Result<Bool, Error> in
+            do {
+                try store.completeDeletion(of: account, token: token)
+                let wasSelected = defaults.selectedAccountIdentifier == account.userIdentifier
+                if wasSelected {
+                    defaults.selectedAccountIdentifier = nil
+                }
+                refreshCacheLocked()
+                return .success(wasSelected)
+            } catch {
+                // Keep a pending account hidden even when cleanup must be retried.
+                refreshCacheLocked()
+                return .failure(error)
+            }
+        }
+
+        let wasSelected = try result.get()
+        notifyAccountsDidUpdate()
+        if wasSelected { WireLogger.system.clearActiveAccount() }
     }
 
     /// Delete all content stored by an `AccountManager` on disk at the
@@ -190,7 +264,10 @@ public final class AccountManager: NSObject, Sendable {
     /// - Returns: The account, if it exists.
 
     public func account(with id: UUID) -> Account? {
-        cache.withLock { $0[id] }
+        mutationLock.withLockUnchecked {
+            guard !store.isPendingDeletion(id) else { return nil }
+            return cache.withLock { $0[id] }
+        }
     }
 
     /// Load and sort the stored accounts.
@@ -200,18 +277,20 @@ public final class AccountManager: NSObject, Sendable {
     /// sorted by their team name.
 
     public func sortedAccounts() -> [Account] {
-        cache.withLock { dict in
-            dict.values.sorted { lhs, rhs in
-                switch (lhs.teamName, rhs.teamName) {
-                case (.some, .none):
-                    return false
-                case (.none, .some):
-                    return true
-                case let (.some(leftName), .some(rightName)):
-                    guard leftName != rightName else { fallthrough }
-                    return leftName < rightName
-                default:
-                    return lhs.userName < rhs.userName
+        mutationLock.withLockUnchecked {
+            cache.withLock { dict in
+                dict.values.sorted { lhs, rhs in
+                    switch (lhs.teamName, rhs.teamName) {
+                    case (.some, .none):
+                        return false
+                    case (.none, .some):
+                        return true
+                    case let (.some(leftName), .some(rightName)):
+                        guard leftName != rightName else { fallthrough }
+                        return leftName < rightName
+                    default:
+                        return lhs.userName < rhs.userName
+                    }
                 }
             }
         }
@@ -220,6 +299,11 @@ public final class AccountManager: NSObject, Sendable {
     // MARK: - Private Helper
 
     private func refreshCache() {
+        mutationLock.withLockUnchecked { refreshCacheLocked() }
+        notifyAccountsDidUpdate()
+    }
+
+    private func refreshCacheLocked() {
         let accounts = store.fetchAllAccounts()
 
         cache.withLock { dict in
@@ -243,6 +327,9 @@ public final class AccountManager: NSObject, Sendable {
             }
         }
 
+    }
+
+    private func notifyAccountsDidUpdate() {
         NotificationCenter.default.post(
             name: AccountManagerDidUpdateAccountsNotificationName,
             object: self

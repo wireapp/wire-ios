@@ -42,14 +42,21 @@ public struct RemoveEARKeysUseCase: RemoveEARKeysUseCaseProtocol {
     // MARK: - Public interface
 
     public func invoke(accountID: UUID) {
-        EARKeyDescription.allCases.forEach { key in
-            deleteKey(key, accountID: accountID)
+        try? removeKeys(accountID: accountID)
+    }
+
+    /// Attempts every key and reports failure so account deletion can be retried.
+    public func removeKeys(accountID: UUID) throws {
+        var firstError: Error?
+        for key in EARKeyDescription.allCases {
+            do { try deleteKey(key, accountID: accountID) } catch { firstError = firstError ?? error }
         }
+        if let firstError { throw firstError }
     }
 
     // MARK: - Helpers
 
-    private func deleteKey(_ key: EARKeyDescription, accountID: UUID) {
+    private func deleteKey(_ key: EARKeyDescription, accountID: UUID) throws {
         do {
             switch key {
             case .primaryPublic:
@@ -70,6 +77,7 @@ public struct RemoveEARKeysUseCase: RemoveEARKeysUseCaseProtocol {
             WireLogger.ear.error(
                 "failed to remove \(key.rawValue) key for accountID: \(accountID) - error: \(String(describing: error))"
             )
+            throw error
         }
     }
 

@@ -47,6 +47,13 @@ public actor NonReentrantTaskManager<Success, Failure> where Success: Sendable, 
 
 public extension NonReentrantTaskManager where Failure == any Error {
 
+    /// Waits for an existing operation without starting or permanently disabling work.
+    func waitForCurrentTask() async {
+        if case let .inFlight(task) = state {
+            _ = try? await task.value
+        }
+    }
+
     /// Rejects future work and waits for the current task to finish cancelling.
     func shutDown() async {
         isShutDown = true

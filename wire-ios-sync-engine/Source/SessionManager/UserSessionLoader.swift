@@ -193,7 +193,7 @@ final class UserSessionLoader {
         let networkServices = try await networkStack.networkServices
 
         // Store any new cookies.
-        if let cookies = newEnvironment?.cookies {
+        if let cookies = newEnvironment?.cookies, accountManager.account(with: accountID) != nil {
             try cookieStorage.storeCookies(cookies, userID: accountID)
         }
 
