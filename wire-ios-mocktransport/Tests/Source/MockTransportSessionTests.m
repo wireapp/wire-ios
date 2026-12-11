@@ -243,12 +243,10 @@ static char* const ZMLogTag ZM_UNUSED = "MockTransportTests";
                                         create:YES
                                          error:&error];
         XCTAssertNil(error);
-        NSString *md5Digest = [[MD5DigestHelper md5DigestFor:fileData] base64EncodedStringWithOptions:0];
-        NSDictionary *headers = @{@"Content-MD5": md5Digest};
         NSArray <ZMMultipartBodyItem *> *items =
         @[
           [[ZMMultipartBodyItem alloc] initWithData:metadata contentType:@"application/x-protobuf" headers:nil],
-          [[ZMMultipartBodyItem alloc] initWithData:fileData contentType:@"application/octet-stream" headers:headers]
+          [[ZMMultipartBodyItem alloc] initWithData:fileData contentType:@"application/octet-stream" headers:nil]
           ];
         
         NSURL *fileURL = [directory URLByAppendingPathComponent:NSUUID.createUUID.transportString].filePathURL;

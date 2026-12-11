@@ -17,7 +17,6 @@
 //
 
 import CommonCrypto
-import CryptoKit
 import Foundation
 
 /// Advanced Encryption Standard errors
@@ -39,18 +38,6 @@ public extension Data {
             return nil
         }
         self = decodedData
-    }
-
-    func zmMD5Digest() -> Data {
-        var md5Hash = Insecure.MD5()
-
-        // We may have a lot of data to hash, so compute in chunks of 512 bytes.
-        for range in (startIndex ..< endIndex).chunked(by: 512) {
-            md5Hash.update(data: self[range])
-        }
-
-        let digest = md5Hash.finalize()
-        return Data(digest)
     }
 
     func zmHMACSHA256Digest(key: Data) -> Data {
