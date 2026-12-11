@@ -30,7 +30,12 @@ enum MessageToolboxContent: Equatable {
     case callList(String)
 
     /// Display the message details (timestamp and/or status and/or countdown).
-    case details(timestamp: String, status: MessageToolboxState?, countdown: String)
+    case details(
+        timestamp: String,
+        accessibleTimestamp: String?,
+        status: MessageToolboxState?,
+        countdown: String
+    )
 }
 
 extension MessageToolboxContent: Comparable {
@@ -90,7 +95,7 @@ final class MessageToolboxDataSource {
     /// Creates a toolbox data source for the given message.
     init(message: ConversationMessage) {
         self.message = message
-        self.content = .details(timestamp: "", status: nil, countdown: "")
+        self.content = .details(timestamp: "", accessibleTimestamp: nil, status: nil, countdown: "")
     }
 
     // MARK: - Content
@@ -120,7 +125,13 @@ final class MessageToolboxDataSource {
         // 3) Timestamp
         else {
             let (timestamp, status, countdown) = makeDetailsString()
-            content = .details(timestamp: timestamp, status: status, countdown: countdown)
+            let accessibleTimestamp = timestamp.isEmpty ? nil : makeAccessibleTimestamp()
+            content = .details(
+                timestamp: timestamp,
+                accessibleTimestamp: accessibleTimestamp,
+                status: status,
+                countdown: countdown
+            )
         }
 
         // Only perform the changes if the content did change.
@@ -142,8 +153,27 @@ final class MessageToolboxDataSource {
         let countdownStatus = makeEphemeralCountdown()
         let deliveryState = message.shouldShowDeliveryState ? selfMessageState(for: message) : nil
         let isTimestampVisible = message.isSent && message.deliveryState != .failedToSend
-        let timestampString = isTimestampVisible ? message.formattedReceivedTime() ?? "" : ""
+        let timestampString = isTimestampVisible ? makeTimestampString() : ""
         return (timestampString, deliveryState, countdownStatus)
+    }
+
+    /// The time the message was sent, plus when it was written if that was noticeably earlier.
+    private func makeTimestampString() -> String {
+        guard let sentTime = message.formattedReceivedTime() else { return "" }
+        guard let writtenTime = message.formattedWrittenEarlierDate() else { return sentTime }
+
+        return L10n.Localizable.Content.Message.timestampWrittenEarlier(sentTime, writtenTime)
+    }
+
+    private func makeAccessibleTimestamp() -> String? {
+        guard let serverTimestamp = message.serverTimestamp else { return nil }
+
+        let sentDateTime = Message.spellOutDateTimeFormatter.string(from: serverTimestamp)
+        let sentString = L10n.Localizable.MessageDetails.subtitleSendDate(sentDateTime)
+        guard let writtenDate = message.writtenEarlierDate else { return sentString }
+
+        let writtenDateTime = Message.spellOutDateTimeFormatter.string(from: writtenDate)
+        return sentString + "\n" + L10n.Localizable.MessageDetails.subtitleWrittenDate(writtenDateTime)
     }
 
     private func makeEphemeralCountdown() -> String {

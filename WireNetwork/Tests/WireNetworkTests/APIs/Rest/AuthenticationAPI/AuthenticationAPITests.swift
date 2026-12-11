@@ -330,6 +330,51 @@ final class AuthenticationAPITests: XCTestCase {
         )
     }
 
+    func testLoginViaEmail_Response_Handling_InvalidCredentials() async throws {
+        let failures: [(HTTPStatusCode, String, String)] = [
+            (.forbidden, "invalid-credentials", "incorrect password"),
+            (.badRequest, "bad-request", "a")
+        ]
+
+        for apiVersion in APIVersion.v0.andNextVersions {
+            for (statusCode, label, password) in failures {
+                let networkService = MockNetworkServiceProtocol.withError(statusCode: statusCode, label: label)
+                let sut = AuthenticationAPIBuilder(networkService: networkService).makeAPI(for: apiVersion)
+
+                await XCTAssertThrowsErrorAsync(AuthenticationAPIError.invalidCredentials) {
+                    try await sut.login(
+                        email: "email@example.com",
+                        password: password,
+                        verificationCode: nil,
+                        label: nil
+                    )
+                }
+            }
+        }
+    }
+
+    func testLoginViaEmail_Response_Handling_UnrelatedBadRequest() async throws {
+        for apiVersion in APIVersion.v0.andNextVersions {
+            let networkService = MockNetworkServiceProtocol.withError(statusCode: .badRequest, label: "other-error")
+            let sut = AuthenticationAPIBuilder(networkService: networkService).makeAPI(for: apiVersion)
+
+            do {
+                _ = try await sut.login(
+                    email: "email@example.com",
+                    password: "password",
+                    verificationCode: nil,
+                    label: nil
+                )
+                XCTFail("Unexpected success")
+            } catch let error as FailureResponse {
+                XCTAssertEqual(error.code, HTTPStatusCode.badRequest.rawValue)
+                XCTAssertEqual(error.label, "other-error")
+            } catch {
+                XCTFail("Unexpected error: \(error)")
+            }
+        }
+    }
+
     func testLoginViaEmail_Response_Handling_Custom_Backend_Not_Found() async throws {
         // Given
         let networkService = MockNetworkServiceProtocol.withError(

@@ -54,7 +54,7 @@ final class FilesBrowserViewTests: XCTestCase {
     private var makeAssetAvailableOfflineUseCase: WireDriveMakeAssetAvailableOfflineUseCase!
     private var removeAssetAvailableOfflineUseCase: WireDriveRemoveAssetAvailableOfflineUseCase!
     private var observeAssetUseCase: WireDriveObserveAssetUseCase!
-    private var moveNodeUseCase: WireDriveMoveNodeUseCase!
+    private var moveNodesUseCase: WireDriveMoveNodesUseCase!
 
     private let record: Bool? = nil
 
@@ -65,6 +65,7 @@ final class FilesBrowserViewTests: XCTestCase {
         nodesRepository = MockWireDriveNodesRepositoryProtocol()
         nodesRepository.getNodes_MockMethod = { _ in ([], nil) }
         localAssetsRepository = MockWireDriveLocalAssetRepositoryProtocol()
+        localAssetsRepository.offlineAssetsConversationNameAssetsPath_MockValue = []
 
         let nodesApi = MockNodesAPIProtocol()
         nodesApi.updateTagsNodeIDTags_MockMethod = { _, _ in }
@@ -134,7 +135,7 @@ final class FilesBrowserViewTests: XCTestCase {
             localAssetRepository: localAssetsRepository
         )
         observeAssetUseCase = WireDriveObserveAssetUseCase(localAssetRepository: localAssetsRepository)
-        moveNodeUseCase = WireDriveMoveNodeUseCase(
+        moveNodesUseCase = WireDriveMoveNodesUseCase(
             nodesRepository: nodesRepository,
             localAssetRepository: localAssetsRepository
         )
@@ -156,7 +157,7 @@ final class FilesBrowserViewTests: XCTestCase {
         restoreNodeVersionUseCase = nil
         getDriveConversationsUseCase = nil
         observeAssetUseCase = nil
-        moveNodeUseCase = nil
+        moveNodesUseCase = nil
     }
 
     @MainActor
@@ -237,6 +238,11 @@ final class FilesBrowserViewTests: XCTestCase {
                 fetchNodesPage: fetchNodesPageUseCase,
                 fetchNodes: fetchNodesUseCase,
                 deleteNodes: deleteNodeUseCase,
+                emptyRecycleBin: WireDriveEmptyRecycleBinUseCase(
+                    repository: nodesRepository,
+                    fileCache: MockFileCache(),
+                    localAssetStore: MockWireDriveLocalAssetStoreProtocol()
+                ),
                 restoreNodes: restoreNodeUseCase,
                 renameNode: renameNodeUseCase,
                 updateTags: updateTagsUseCase,
@@ -256,16 +262,17 @@ final class FilesBrowserViewTests: XCTestCase {
                     repository: nodesRepository
                 ),
                 makeAssetAvailableOffline: WireDriveMakeAssetAvailableOfflineUseCase(
-                    localAssetRepository: MockWireDriveLocalAssetRepositoryProtocol()
+                    localAssetRepository: localAssetsRepository
                 ),
                 removeAssetAvailableOffline: WireDriveRemoveAssetAvailableOfflineUseCase(
-                    localAssetRepository: MockWireDriveLocalAssetRepositoryProtocol()
+                    localAssetRepository: localAssetsRepository
                 ),
                 getOfflineAvailableAssets: WireDriveFetchOfflineAvailableAssetsUseCase(
-                    localAssetRepository: MockWireDriveLocalAssetRepositoryProtocol()
+                    localAssetRepository: localAssetsRepository
                 ),
                 observeAsset: observeAssetUseCase,
-                moveNode: moveNodeUseCase
+                moveNodes: moveNodesUseCase,
+                enqueueUploads: MockWireDriveEnqueueDirectUploadsUseCaseProtocol()
             ),
             isCellsStatePending: false,
             isBrowsing: true

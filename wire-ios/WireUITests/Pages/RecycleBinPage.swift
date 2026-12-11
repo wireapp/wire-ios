@@ -30,8 +30,9 @@ class RecycleBinPage: PageModel {
     }
 
     var moreButton: XCUIElement {
-        app.buttons
+        app.descendants(matching: .any)
             .matching(identifier: Locators.WireDrive.FilesContentPage.fileItem(0))
+            .matching(NSPredicate(format: "label == %@", Locators.WireDrive.FilesPage.moreOptions.rawValue))
             .firstMatch
     }
 
@@ -59,7 +60,7 @@ class RecycleBinPage: PageModel {
     }
 
     func verifyFileMovedToRecycleBin(fileName: String) -> Bool {
-        self.fileName.label == fileName
+        self.fileName.waitForExistence(timeout: 15) && self.fileName.label == fileName
     }
 
     func openMoreOptionsOnFileAndRestoreFile() throws -> RecycleBinPage {
@@ -82,16 +83,61 @@ class RecycleBinPage: PageModel {
         app.buttons[Locators.WireDrive.FilesItemPage.confirmDeleteButton.rawValue].firstMatch
     }
 
-    func deleteFilePermanently() -> Self {
-        moreButton.tap()
-        deletePermanentlyOnMenuContext.tap()
-        deletePermanentlyOptionOnBottomSheet.tap()
+    func deleteFilePermanently() throws -> Self {
+        guard fileName.waitForExistence(timeout: 15) else {
+            throw RuntimeError("The deleted file did not appear in the recycle bin")
+        }
+        let fileLabel = fileName.label
+        let deletedFileName = fileLabel.components(separatedBy: ",").first ?? fileLabel
+        guard moreButton.waitAndTap(timeout: 15) else {
+            throw RuntimeError("The recycle bin file menu did not become tappable")
+        }
+        guard deletePermanentlyOnMenuContext.waitAndTap(), deletePermanentlyOptionOnBottomSheet.waitAndTap() else {
+            throw RuntimeError("Could not confirm permanent deletion from the recycle bin")
+        }
+        guard fileRow(named: deletedFileName).waitForNonExistence(timeout: 15) else {
+            throw RuntimeError("File '\(deletedFileName)' remained in the recycle bin after deletion")
+        }
         return self
     }
 
     func verifyRecycleBinIsEmpty() -> Bool {
         let file = app.staticTexts[Locators.WireDrive.FilesContentPage.fileItem(0)]
         return !file.waitForExistence(timeout: 3)
+    }
+
+    // MARK: - Multiple selection
+
+    func fileRow(named name: String) -> XCUIElement {
+        app.staticTexts
+            .matching(NSPredicate(format: "label BEGINSWITH %@", name))
+            .firstMatch
+    }
+
+    func selectItems(named names: [String], isRecycleBin: Bool = false) {
+        let moreButton = app
+            .buttons[isRecycleBin ? Locators.WireDrive.FilesPage.moreOptionRecycleBin.rawValue : Locators.WireDrive
+                .FilesPage.moreOptions.rawValue]
+        XCTAssertTrue(moreButton.waitAndTap(timeout: 3))
+        XCTAssertTrue(app.buttons[Locators.WireDrive.FilesPage.selectItems.rawValue].waitAndTap(timeout: 3))
+
+        for name in names {
+            XCTAssertTrue(fileRow(named: name).waitAndTap(timeout: 5), "Item '\(name)' couldn't be selected")
+        }
+    }
+
+    func deleteSelectedItemsPermanently() {
+        let deleteButton = app.buttons[Locators.WireDrive.FilesPage.deleteFloatingButton.rawValue]
+        XCTAssertTrue(deleteButton.waitAndTap(timeout: 3), "Delete permanently button wasn't tappable")
+        XCTAssertTrue(deletePermanentlyOptionOnBottomSheet.waitAndTap(timeout: 3))
+        XCTAssertTrue(deletePermanentlyOptionOnBottomSheet.waitForNonExistence(timeout: 10))
+    }
+
+    func restoreSelectedItems() {
+        let restoreButton = app.buttons[Locators.WireDrive.FilesPage.restoreFloatingButton.rawValue]
+        XCTAssertTrue(restoreButton.waitAndTap(timeout: 3), "Restore button wasn't tappable")
+        XCTAssertTrue(restoreOptionOnBottomSheet.waitAndTap(timeout: 3), "Restore confirmation wasn't tappable")
+        XCTAssertTrue(restoreOptionOnBottomSheet.waitForNonExistence(timeout: 10), "Restore sheet wasn't dismissed")
     }
 
 }

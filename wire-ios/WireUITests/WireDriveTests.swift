@@ -24,7 +24,9 @@ import XCTest
 final class WireDriveTests: WireUITestCase {
 
     override func additionalDeveloperFlags() -> [DeveloperFlag: Bool] {
-        [.simulateDriveOffline: false]
+        [
+            .simulateDriveOffline: false
+        ]
     }
 
     private func createDriveEnabledConversation(
@@ -106,7 +108,7 @@ final class WireDriveTests: WireUITestCase {
         let activeConversationPage = try loginAndOpenConversation(for: user)
             .typeMessageAndAttachSketch(message)
 
-        activeConversationPage.waitToUploadToFinishAndSend()
+        try activeConversationPage.waitToUploadToFinishAndSend()
         return activeConversationPage
     }
 
@@ -115,6 +117,39 @@ final class WireDriveTests: WireUITestCase {
         for user: UserInfo
     ) throws -> SharedDriveFilesPage {
         try uploadSketchAttachment(message: message, for: user)
+            .openSharedDrive()
+    }
+
+    @MainActor
+    private func uploadTwoSketchesAndOpenSharedDrive(for user: UserInfo) throws -> SharedDriveFilesPage {
+        let conversationPage = try loginAndOpenConversation(for: user)
+        for index in 1 ... 2 {
+            try conversationPage.typeMessageAndAttachSketch("Offline attachment \(index)")
+            try conversationPage.waitToUploadToFinishAndSend()
+        }
+
+        let sharedDrivePage = try conversationPage.openSharedDrive()
+        let expectation = XCTNSPredicateExpectation(
+            predicate: NSPredicate { _, _ in sharedDrivePage.numberOfListedItems == 2 },
+            object: nil
+        )
+        XCTAssertEqual(XCTWaiter().wait(for: [expectation], timeout: 15), .completed)
+        XCTAssertEqual(Set(sharedDrivePage.listedFileNames).count, 2, "Expected two distinct uploaded files")
+        return sharedDrivePage
+    }
+
+    @MainActor
+    private func relaunchAndOpenSharedDrive(isOffline: Bool) throws -> SharedDriveFilesPage {
+        app.terminate()
+        app.launchArguments = ["--useEnvStaging"]
+        app.setDeveloperFlags([
+            .useWireAuthentication: true,
+            .simulateDriveOffline: isOffline
+        ])
+        app.launch()
+
+        return try ConversationsPage()
+            .openConversation()
             .openSharedDrive()
     }
 
@@ -212,7 +247,11 @@ final class WireDriveTests: WireUITestCase {
         // WHEN
         let sharedDrivePage = try uploadSketchAndOpenSharedDrive(message: message, for: teamOwner)
 
-        let sharedFileName = sharedDrivePage.fileNameText
+        let uploadedSketch = sharedDrivePage.fileRow(named: "IMG_")
+        guard uploadedSketch.waitForExistence(timeout: 15) else {
+            throw RuntimeError("The uploaded sketch did not appear in Shared Drive before deletion")
+        }
+        let sharedFileName = uploadedSketch.label
 
         let recycleBinPage = try sharedDrivePage
             .openMoreOptionsOnFileAndDelete()
@@ -234,7 +273,7 @@ final class WireDriveTests: WireUITestCase {
 
         var sharedDrivePage = try uploadSketchAndOpenSharedDrive(message: message, for: teamOwner)
 
-        let sharedFileName = sharedDrivePage.fileNameText
+        let sharedFileName = try XCTUnwrap(sharedDrivePage.fileNameText.components(separatedBy: ",").first)
 
         sharedDrivePage = try sharedDrivePage
             .openMoreOptionsOnFileAndDelete()
@@ -260,7 +299,7 @@ final class WireDriveTests: WireUITestCase {
         let activeConversationPage = try loginAndOpenConversation(for: teamOwner)
             .typeMessageAndAttachSketch(message)
 
-        activeConversationPage.waitToUploadToFinishAndSend()
+        try activeConversationPage.waitToUploadToFinishAndSend()
 
         let sharedDrivePage = try activeConversationPage
             .openSharedDrive()
@@ -322,6 +361,193 @@ final class WireDriveTests: WireUITestCase {
     }
 
     @MainActor
+    func testMoveMultipleItemsToFolder_TC_12305() async throws {
+
+        // GIVEN
+        let folderName = "Destination"
+        let teamOwner = try await createDriveEnabledConversation(
+            .group(UserGenerator.generateRandomConversationName())
+        )
+
+        var sharedDrivePage = try loginAndOpenConversation(for: teamOwner)
+            .openSharedDrive()
+            .createFolder()
+            .enterFolderNameAndValidate(name: folderName)
+        XCTAssertTrue(sharedDrivePage.verifyFolderIsCreated(folderName: folderName))
+
+        let files: [(name: String, template: CreateFilePage.Template)] = [
+            ("First", .document),
+            ("Second", .spreadsheet)
+        ]
+        for file in files {
+            sharedDrivePage = try sharedDrivePage
+                .createFile(template: file.template)
+                .enterFileNameAndCreate(name: file.name)
+            XCTAssertTrue(sharedDrivePage.verifyFileIsCreated(
+                fileName: file.name,
+                fileExtension: file.template.fileExtension
+            ))
+        }
+        let fileNames = files.map { "\($0.name).\($0.template.fileExtension)" }
+
+        // WHEN
+        sharedDrivePage.selectItems(named: fileNames)
+        sharedDrivePage.moveSelectedItems(toFolder: folderName)
+
+        // THEN
+        for fileName in fileNames {
+            XCTAssertTrue(
+                sharedDrivePage.fileRow(named: fileName).waitForNonExistence(timeout: 10),
+                "Moved file '\(fileName)' should leave the source folder"
+            )
+        }
+
+        let destinationPage = try sharedDrivePage.openFolder(named: folderName)
+        for fileName in fileNames {
+            XCTAssertTrue(
+                destinationPage.fileRow(named: fileName).waitForExistence(timeout: 10),
+                "Moved file '\(fileName)' should appear in the destination folder"
+            )
+        }
+    }
+
+    @MainActor
+    func testDeleteMultipleItems_TC_12309() async throws {
+
+        // GIVEN
+        let teamOwner = try await createDriveEnabledConversation(
+            .group(UserGenerator.generateRandomConversationName())
+        )
+
+        var sharedDrivePage = try loginAndOpenConversation(for: teamOwner)
+            .openSharedDrive()
+
+        let files: [(name: String, template: CreateFilePage.Template)] = [
+            ("First", .document),
+            ("Second", .spreadsheet)
+        ]
+        for file in files {
+            sharedDrivePage = try sharedDrivePage
+                .createFile(template: file.template)
+                .enterFileNameAndCreate(name: file.name)
+            XCTAssertTrue(sharedDrivePage.verifyFileIsCreated(
+                fileName: file.name,
+                fileExtension: file.template.fileExtension
+            ))
+        }
+        let fileNames = files.map { "\($0.name).\($0.template.fileExtension)" }
+
+        // WHEN
+        sharedDrivePage.selectItems(named: fileNames)
+        sharedDrivePage.tapDeleteFloatingButton()
+        sharedDrivePage.confirmDeleteOnBottomSheet()
+
+        // THEN
+        for fileName in fileNames {
+            XCTAssertTrue(
+                sharedDrivePage.fileRow(named: fileName).waitForNonExistence(timeout: 10),
+                "Deleted file '\(fileName)' should leave the shared drive"
+            )
+        }
+
+        let recycleBinPage = try sharedDrivePage.openRecycleBin()
+        for fileName in fileNames {
+            XCTAssertTrue(
+                recycleBinPage.fileRow(named: fileName).waitForExistence(timeout: 10),
+                "Deleted file '\(fileName)' should appear in the recycle bin"
+            )
+        }
+
+        // WHEN
+        recycleBinPage.selectItems(named: fileNames, isRecycleBin: true)
+        recycleBinPage.deleteSelectedItemsPermanently()
+
+        // THEN
+        for fileName in fileNames {
+            XCTAssertTrue(
+                recycleBinPage.fileRow(named: fileName).waitForNonExistence(timeout: 10),
+                "Permanently deleted file '\(fileName)' should leave the recycle bin"
+            )
+        }
+        XCTAssertTrue(recycleBinPage.verifyRecycleBinIsEmpty())
+
+        sharedDrivePage = try recycleBinPage.closeRecycleBin()
+        for fileName in fileNames {
+            XCTAssertTrue(
+                sharedDrivePage.fileRow(named: fileName).waitForNonExistence(timeout: 10),
+                "Permanently deleted file '\(fileName)' should remain absent from the shared drive"
+            )
+        }
+    }
+
+    @MainActor
+    func testRestoreMultipleItems_TC_12310() async throws {
+        throw XCTSkip("WPB-29933: Bulk restore is disabled pending a backend fix.")
+
+        // GIVEN
+        let teamOwner = try await createDriveEnabledConversation(
+            .group(UserGenerator.generateRandomConversationName())
+        )
+
+        var sharedDrivePage = try loginAndOpenConversation(for: teamOwner)
+            .openSharedDrive()
+
+        let files: [(name: String, template: CreateFilePage.Template)] = [
+            ("First", .document),
+            ("Second", .spreadsheet)
+        ]
+        for file in files {
+            sharedDrivePage = try sharedDrivePage
+                .createFile(template: file.template)
+                .enterFileNameAndCreate(name: file.name)
+            XCTAssertTrue(sharedDrivePage.verifyFileIsCreated(
+                fileName: file.name,
+                fileExtension: file.template.fileExtension
+            ))
+        }
+        let fileNames = files.map { "\($0.name).\($0.template.fileExtension)" }
+
+        sharedDrivePage.selectItems(named: fileNames)
+        sharedDrivePage.tapDeleteFloatingButton()
+        sharedDrivePage.confirmDeleteOnBottomSheet()
+        for fileName in fileNames {
+            XCTAssertTrue(
+                sharedDrivePage.fileRow(named: fileName).waitForNonExistence(timeout: 10),
+                "Deleted file '\(fileName)' should leave the shared drive"
+            )
+        }
+
+        let recycleBinPage = try sharedDrivePage.openRecycleBin()
+        for fileName in fileNames {
+            XCTAssertTrue(
+                recycleBinPage.fileRow(named: fileName).waitForExistence(timeout: 10),
+                "Deleted file '\(fileName)' should appear in the recycle bin"
+            )
+        }
+
+        // WHEN
+        recycleBinPage.selectItems(named: fileNames, isRecycleBin: true)
+        recycleBinPage.restoreSelectedItems()
+
+        // THEN
+        for fileName in fileNames {
+            XCTAssertTrue(
+                recycleBinPage.fileRow(named: fileName).waitForNonExistence(timeout: 10),
+                "Restored file '\(fileName)' should leave the recycle bin"
+            )
+        }
+        XCTAssertTrue(recycleBinPage.verifyRecycleBinIsEmpty())
+
+        sharedDrivePage = try recycleBinPage.closeRecycleBin()
+        for fileName in fileNames {
+            XCTAssertTrue(
+                sharedDrivePage.fileRow(named: fileName).waitForExistence(timeout: 10),
+                "Restored file '\(fileName)' should reappear in the shared drive"
+            )
+        }
+    }
+
+    @MainActor
     func testMakeFileAvailableOffline_TC_12153() async throws {
 
         // GIVEN
@@ -362,6 +588,76 @@ final class WireDriveTests: WireUITestCase {
     }
 
     @MainActor
+    func testMakeMultipleItemsAvailableOffline_TC_12333() async throws {
+
+        // GIVEN
+        let teamOwner = try await createDriveEnabledConversation(
+            .group(UserGenerator.generateRandomConversationName())
+        )
+        let sharedDrivePage = try uploadTwoSketchesAndOpenSharedDrive(for: teamOwner)
+        let fileNames = sharedDrivePage.listedFileNames
+
+        // WHEN
+        sharedDrivePage.selectItems(named: fileNames)
+        sharedDrivePage.makeSelectedItemsAvailableOffline()
+
+        // THEN
+        for fileName in fileNames {
+            XCTAssertTrue(
+                sharedDrivePage.waitForOfflineAvailability(ofFileNamed: fileName),
+                "File '\(fileName)' should become available offline"
+            )
+        }
+
+        let offlinePage = try relaunchAndOpenSharedDrive(isOffline: true)
+        XCTAssertTrue(offlinePage.offlineBar.waitForExistence(timeout: 10))
+        for fileName in fileNames {
+            XCTAssertTrue(offlinePage.fileRow(named: fileName).waitForExistence(timeout: 5))
+        }
+    }
+
+    @MainActor
+    func testRemoveOfflineAccessOnMultipleItems_TC_12334() async throws {
+
+        // GIVEN
+        let teamOwner = try await createDriveEnabledConversation(
+            .group(UserGenerator.generateRandomConversationName())
+        )
+        let sharedDrivePage = try uploadTwoSketchesAndOpenSharedDrive(for: teamOwner)
+        let fileNames = sharedDrivePage.listedFileNames
+        sharedDrivePage.selectItems(named: fileNames)
+        sharedDrivePage.makeSelectedItemsAvailableOffline()
+        for fileName in fileNames {
+            XCTAssertTrue(sharedDrivePage.waitForOfflineAvailability(ofFileNamed: fileName))
+        }
+
+        let offlinePage = try relaunchAndOpenSharedDrive(isOffline: true)
+        XCTAssertTrue(offlinePage.offlineBar.waitForExistence(timeout: 10))
+        for fileName in fileNames {
+            XCTAssertTrue(offlinePage.waitForOfflineAvailability(ofFileNamed: fileName))
+        }
+
+        // WHEN
+        offlinePage.selectItems(named: fileNames)
+        offlinePage.removeOfflineAccessOnSelectedItems()
+
+        // THEN
+        for fileName in fileNames {
+            XCTAssertTrue(
+                offlinePage.fileRow(named: fileName).waitForNonExistence(timeout: 10),
+                "File '\(fileName)' should leave the offline list"
+            )
+        }
+
+        let onlinePage = try relaunchAndOpenSharedDrive(isOffline: false)
+        for fileName in fileNames {
+            let row = onlinePage.fileRow(named: fileName)
+            XCTAssertTrue(row.waitForExistence(timeout: 10), "File '\(fileName)' should still exist online")
+            XCTAssertFalse(row.label.contains("Available offline"), "File '\(fileName)' should have no offline copy")
+        }
+    }
+
+    @MainActor
     func testSortAndFilterFiles_TC_12154() async throws {
 
         // GIVEN - an image and a document in the shared drive
@@ -385,15 +681,21 @@ final class WireDriveTests: WireUITestCase {
         XCTAssertTrue(sharedDrivePage.waitForFirstFile(startingWith: "IMG_"), "A-Z: image should come first")
 
         sharedDrivePage.sort(order: "descending")
-        XCTAssertTrue(
-            sharedDrivePage.waitForFirstFile(startingWith: documentFullName),
-            "Z-A: document should come first"
-        )
+        guard sharedDrivePage.waitForFirstFile(startingWith: documentFullName, timeout: 15) else {
+            let listedFiles = sharedDrivePage.listedFileNames
+            throw RuntimeError("Z-A: expected \(documentFullName) first. Listed files: \(listedFiles)")
+        }
 
         // WHEN / THEN - filtering by type
         sharedDrivePage.filter(byType: "image")
-        XCTAssertTrue(sharedDrivePage.fileRow(named: "IMG_").waitForExistence(timeout: 5))
-        XCTAssertTrue(sharedDrivePage.fileRow(named: documentFullName).waitForNonExistence(timeout: 5))
+        guard sharedDrivePage.fileRow(named: "IMG_").waitForExistence(timeout: 15) else {
+            let listedFiles = sharedDrivePage.listedFileNames
+            throw RuntimeError("Expected the sketch after applying the image filter. Listed files: \(listedFiles)")
+        }
+        XCTAssertTrue(
+            sharedDrivePage.fileRow(named: documentFullName).waitForNonExistence(timeout: 5),
+            "The image filter should exclude \(documentFullName)"
+        )
     }
 
     /// [critical]
@@ -409,7 +711,7 @@ final class WireDriveTests: WireUITestCase {
             .acceptPopup()
             .openConversationWithGuest(groupName: groupName)
             .typeMessageAndAttachSketch("Attachment with Text")
-        activeConversationPage.waitToUploadToFinishAndSend()
+        try activeConversationPage.waitToUploadToFinishAndSend()
 
         // The app is relaunched with a fresh state (-resetData) to log in as the guest
         app.terminate()
@@ -480,29 +782,64 @@ final class WireDriveTests: WireUITestCase {
         // WHEN
         let sharedDrivePage = try uploadSketchAndOpenSharedDrive(message: message, for: teamOwner)
 
-        let sharedFileName = sharedDrivePage.fileNameText
+        let sharedFileName = try XCTUnwrap(sharedDrivePage.fileNameText.components(separatedBy: ",").first)
 
         let positiveSearchTerm = sharedFileName.prefix(3).lowercased()
         let negativeSearchTerm = "my precious"
 
-        let searchTextField = sharedDrivePage.searchTextField
-        searchTextField.tap()
-
-        searchTextField.typeText(positiveSearchTerm)
+        let matchingFile = sharedDrivePage.fileRow(named: sharedFileName)
+        sharedDrivePage.searchFiles(named: positiveSearchTerm)
+        if !matchingFile.waitForExistence(timeout: 10), sharedDrivePage.noSearchResults.exists {
+            // A newly uploaded file may be missing from the first search result.
+            sharedDrivePage.searchFiles(named: positiveSearchTerm)
+        }
         XCTAssertTrue(
-            sharedDrivePage.fileIcon.waitForExistence(timeout: 5)
+            matchingFile.waitForExistence(timeout: 15),
+            "File '\(sharedFileName)' did not appear in search results for '\(positiveSearchTerm)'"
         )
         let positiveSearchResults = sharedDrivePage.numberOfFilesInList
 
-        searchTextField.typeText(negativeSearchTerm)
+        sharedDrivePage.searchFiles(named: negativeSearchTerm)
         XCTAssertTrue(
-            sharedDrivePage.fileIcon.waitForNonExistence(timeout: 2)
+            sharedDrivePage.noSearchResults.waitForExistence(timeout: 10),
+            "Empty search results did not appear for a non-matching name"
         )
         let negativeSearchResults = sharedDrivePage.numberOfFilesInList
 
         // THEN
         XCTAssertEqual(positiveSearchResults, 1)
         XCTAssertEqual(negativeSearchResults, 0)
+    }
+
+    @MainActor
+    func testDirectUploadsInRootAndSubfolder_TC_12156() async throws {
+
+        // GIVEN
+        let folderName = "Direct Uploads"
+        let teamOwner = try await createDriveEnabledConversation(
+            .group(UserGenerator.generateRandomConversationName())
+        )
+
+        let rootPage = try loginAndOpenConversation(for: teamOwner)
+            .openSharedDrive()
+            .createFolder()
+            .enterFolderNameAndValidate(name: folderName)
+        XCTAssertTrue(rootPage.verifyFolderIsCreated(folderName: folderName))
+
+        // WHEN - upload a random image in the root folder
+        var itemCount = rootPage.numberOfListedItems
+        try rootPage.uploadRandomMedia()
+
+        // THEN
+        XCTAssertTrue(rootPage.verifyMediaIsUploaded(previousItemCount: itemCount))
+
+        // WHEN - upload a random image in a subfolder
+        let folderPage = try rootPage.openFolder(named: folderName)
+        itemCount = folderPage.numberOfListedItems
+        try folderPage.uploadRandomMedia(folderName: folderName)
+
+        // THEN
+        XCTAssertTrue(folderPage.verifyMediaIsUploaded(previousItemCount: itemCount))
     }
 
     @MainActor

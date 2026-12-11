@@ -39,7 +39,8 @@ public class ZMAssetClientMessage: ZMOTRMessage {
         self.transferState = .uploading
         self.version = 3
 
-        let genericMessage = GenericMessage(content: asset, nonce: nonce, expiresAfterTimeInterval: timeout)
+        var genericMessage = GenericMessage(content: asset, nonce: nonce, expiresAfterTimeInterval: timeout)
+        genericMessage.setClientCreatedAt(.now)
         try mergeWithExistingData(message: genericMessage)
     }
 
@@ -222,6 +223,9 @@ public class ZMAssetClientMessage: ZMOTRMessage {
         progress = 0
         setLocallyModifiedKeys([#keyPath(ZMAssetClientMessage.transferState)])
 
+        // Also for self-deleting messages, since uploads that passed their deadline are failed at launch for them
+        // too - WPB-30213.
+        restartPendingPeriodIfPassed()
         super.resend()
     }
 

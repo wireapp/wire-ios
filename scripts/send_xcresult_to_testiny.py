@@ -4,7 +4,11 @@
 Upload XCUITest results to Testiny via REST API.
 
 How it works
-- Reads an .xcresult
+- Reads .xcresult bundles sequentially and uploads each to the same run
+- Bundles represent independent test executions, not ordered retry attempts
+- Across bundles, FAILED takes precedence over PASSED, SKIPPED, and NOTRUN
+- Retry attempts inside a bundle or JUnit report use the final attempt
+- Retries split across separate bundles are not supported
 - Extracts Testiny case IDs from test names using the pattern: _TC_<id>[_<id>...]
   Examples:
     test_Login_TC_1234()            -> TC-1234
@@ -124,9 +128,13 @@ def map_status(raw: str) -> str:
         return "NOTRUN"
     return status
 
-def execute_xcresulttool(*args: str) -> dict:
-    cmd = ["xcrun", "xcresulttool"] + list(args)
-    r = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+def execute_xcresulttool(*args: str, path: str) -> dict:
+    r = subprocess.run(
+        ["/usr/bin/xcrun", "xcresulttool", *args, "--path", os.path.abspath(path)],
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
     if r.returncode != 0:
         raise RuntimeError(f"xcresulttool error:\n{r.stderr.strip()}")
     return json.loads(r.stdout)
@@ -156,7 +164,7 @@ def collect_test_nodes_new_api(root: dict, tests: list):
 
 def parse_xcresult_new_api(path: str) -> List[FlatTest]:
     print("[INFO] Using Xcode 16+ xcresulttool API")
-    data = execute_xcresulttool("get", "test-results", "tests", "--path", path)
+    data = execute_xcresulttool("get", "test-results", "tests", path=path)
     raw = []
     for node in data.get("testNodes", []):
         collect_test_nodes_new_api(node, raw)
@@ -185,7 +193,7 @@ def collect_test_nodes_legacy(root, tests):
 
 def parse_xcresult_legacy(path: str) -> List[FlatTest]:
     print("[INFO] Using legacy xcresulttool API")
-    top = execute_xcresulttool("get", "--legacy", "--format", "json", "--path", path)
+    top = execute_xcresulttool("get", "--legacy", "--format", "json", path=path)
 
     raw = []
     collect_test_nodes_legacy(top, raw)
@@ -202,10 +210,8 @@ def parse_xcresult(path: str) -> List[FlatTest]:
     )
 
     if probe.returncode == 0:
-        try:
-            return parse_xcresult_new_api(path)
-        except Exception as e:
-            print(f"[WARN] New API failed ({e}), falling back to legacy")
+        # Legacy parsing cannot preserve retry order. Do not upload potentially incorrect results.
+        return parse_xcresult_new_api(path)
 
     return parse_xcresult_legacy(path)
 
@@ -215,7 +221,7 @@ def parse_junit_xml(path: str) -> List[FlatTest]:
     tree = ET.parse(path)
     root = tree.getroot()
 
-    raw = []
+    raw = {}
     for tc in root.iter("testcase"):
         name = tc.get("name", "").rstrip("()")
         if tc.find("failure") is not None or tc.find("error") is not None:
@@ -224,9 +230,9 @@ def parse_junit_xml(path: str) -> List[FlatTest]:
             status = "Skipped"
         else:
             status = "Success"
-        raw.append({"name": name, "status": status})
+        raw[(tc.get("classname", ""), name)] = {"name": name, "status": status}
 
-    return build_flat_test_models(raw)
+    return build_flat_test_models(list(raw.values()))
 
 
 def build_flat_test_models(raw: list) -> List[FlatTest]:
@@ -279,7 +285,7 @@ def append_ci_summary(run_id: int, run_name: str) -> None:
         except Exception:
             doc = {"t": "slate", "v": 1, "c": []}
 
-        link_label = f"{run_name}"
+        link_label = "Rerun failed tests" if os.environ.get("TESTINY_RERUN") == "true" else run_name
         if github_run_number:
             link_label += f" #{github_run_number}"
         link_label += ": "
@@ -321,6 +327,123 @@ def resolve_run(title: str, require_existing: bool) -> int:
     return run["id"]
 
 
+def find_all(endpoint: str, **params):
+    offset = 0
+    while True:
+        page = call_testiny_api("POST", f"/{endpoint}/find", {
+            "filter": PROJECT_FIELD,
+            "order": [{"column": "id", "order": "asc"}],
+            "pagination": {"offset": offset, "limit": 200},
+            **params,
+        })["data"]
+        if not page:
+            return
+        yield from page
+        offset += len(page)
+
+
+def case_ids_from_plan_folders(folders: list[dict]) -> set[int]:
+    folder_ids = {folder["id"] for folder in folders if folder["id"] is not None}
+    pending = [
+        folder["id"] for folder in folders
+        if folder["id"] is not None and folder.get("includeDescendants")
+    ]
+    if pending:
+        children_by_parent = {}
+        for folder in find_all("testcase-folder"):
+            children_by_parent.setdefault(folder["testcase_folder_parent_id"], []).append(folder["id"])
+        expanded = set()
+        while pending:
+            folder_id = pending.pop()
+            if folder_id in expanded:
+                continue
+            expanded.add(folder_id)
+            pending.extend(children_by_parent.get(folder_id, []))
+        folder_ids.update(expanded)
+
+    case_ids = set()
+    ordered_folders = sorted(folder_ids)
+    for start in range(0, len(ordered_folders), 200):
+        batch = ordered_folders[start:start + 200]
+        cases = find_all("testcase", idOnly=True, map={
+            "entities": ["testcase", "testcase_folder"],
+            "ids": [{"testcase_folder_id": folder_id} for folder_id in batch],
+        })
+        case_ids.update(case["id"] for case in cases)
+
+    if any(folder["id"] is None for folder in folders):
+        # Testiny uses a null folder ID for unfiled cases.
+        cases = find_all("testcase", map={
+            "entities": ["testcase", "testcase_folder"],
+            "result": "testcase_folder",
+            "optional": True,
+            "idOnly": True,
+        }, filter={"and": [PROJECT_FIELD, {"testcase_folder.id": None}]})
+        case_ids.update(case["id"] for case in cases)
+
+    return case_ids
+
+
+def plan_case_ids(plan_id: int) -> set[int]:
+    # Testiny stores plan queries separately and evaluates them against current cases.
+    queries = find_all("testcase-query", map={
+        "entities": ["testplan", "testcase_query"],
+        "ids": {"testplan_id": plan_id},
+    })
+    case_ids = set()
+    folders = []
+    for query in queries:
+        spec = query.get("query") or {}
+        query_type = query["type"]
+        params = {"idOnly": True}
+        if query_type == "TESTCASE":
+            params["ids"] = spec.get("ids", [])
+            if not params["ids"]:
+                continue
+        elif query_type == "FILTER":
+            params["filter"] = {**spec, **PROJECT_FIELD}
+            # Saved filters may reference testcase_folder fields, so the alias must be joined.
+            params["map"] = {
+                "entities": ["testcase", "testcase_folder"],
+                "result": "testcase_folder",
+                "optional": True,
+                "idOnly": True,
+            }
+        elif query_type == "TESTCASEFOLDER":
+            folders.extend(spec.get("folders", []))
+            continue
+        else:
+            raise RuntimeError(f"Unsupported Testiny plan query type: {query_type}")
+        case_ids.update(case["id"] for case in find_all("testcase", **params))
+
+    if folders:
+        case_ids.update(case_ids_from_plan_folders(folders))
+
+    if not case_ids:
+        raise RuntimeError(f"Testiny plan {plan_id} has no cases")
+    return case_ids
+
+
+def create_testiny_run(title: str, test_plan_id: int | None, case_ids: set[int]) -> int:
+    ordered_ids = sorted(case_ids)
+    batches = [ordered_ids[i:i + 200] for i in range(0, len(ordered_ids), 200)]
+    found = {case["id"] for batch in batches for case in find_all("testcase", ids=batch, idOnly=True)}
+    if missing := case_ids - found:
+        raise RuntimeError(f"Cases not found in the iOS Testiny project: {format_case_ids(missing)}")
+
+    payload = {"title": title, **PROJECT_FIELD}
+    if test_plan_id:
+        payload["testplan_id"] = test_plan_id
+    run_id = call_testiny_api("POST", "/testrun", payload)["id"]
+    for batch in batches:
+        bulk_send([PendingResult(run_id, case_id, "NOTRUN") for case_id in batch], operation="add")
+    return run_id
+
+
+def format_case_ids(case_ids: set[int]) -> str:
+    return ",".join(map(str, sorted(case_ids)))
+
+
 def find_testiny_id(tc_key: str) -> int | None:
     """
     Resolve a TC key to a Testiny test case id.
@@ -340,7 +463,7 @@ def find_testiny_id(tc_key: str) -> int | None:
     return tc.get("id")
 
 
-def bulk_send(results: List[PendingResult]) -> None:
+def bulk_send(results: List[PendingResult], operation: str = "add_or_update") -> None:
     payload = [
         {
             "ids": {"testcase_id": r.test_case_id, "testrun_id": r.run_id},
@@ -348,10 +471,10 @@ def bulk_send(results: List[PendingResult]) -> None:
         }
         for r in results
     ]
-    call_testiny_api("POST", "/testrun/mapping/bulk/testcase:testrun?op=add_or_update", payload)
+    call_testiny_api("POST", f"/testrun/mapping/bulk/testcase:testrun?op={operation}", payload)
 
 
-def resolve_test_cases(tests: List[FlatTest], run_id: int):
+def resolve_test_cases(tests: List[FlatTest], run_id: int, case_ids: set[int]):
     results_to_upload = []
     untagged: List[str] = []
     missing: List[str] = []
@@ -365,6 +488,12 @@ def resolve_test_cases(tests: List[FlatTest], run_id: int):
         status = map_status(t.status)
 
         for key in t.tc_keys:
+            if case_ids:
+                case_id = int(key.removeprefix("TC-"))
+                if case_id in case_ids:
+                    results_to_upload.append(PendingResult(run_id, case_id, status))
+                continue
+
             try:
                 tc_id = find_testiny_id(key)
             except TestinyAPIError as e:
@@ -384,33 +513,38 @@ def resolve_test_cases(tests: List[FlatTest], run_id: int):
 
 def parse_args():
     p = argparse.ArgumentParser(description="Send XCUITest results to Testiny.")
-    src = p.add_mutually_exclusive_group(required=True)
-    src.add_argument("--xcresult")
+    src = p.add_mutually_exclusive_group()
+    src.add_argument("--xcresult", nargs="+", help="Result bundles to upload sequentially")
     src.add_argument("--junit")
-    p.add_argument("--run-name", required=True)
+    p.add_argument("--run-name")
+    p.add_argument("--run-id", type=int)
+    p.add_argument("--test-plan-id", type=int)
+    modes = p.add_mutually_exclusive_group()
+    modes.add_argument("--create-run-only", action="store_true")
+    modes.add_argument("--list-plan-cases", action="store_true")
+    p.add_argument("--case-ids")
     p.add_argument("--require-existing-run", action="store_true")
-    return p.parse_args()
+    args = p.parse_args()
 
-def main():
-    args = parse_args()
+    if args.case_ids and not re.fullmatch(r"[1-9]\d*(?:,[1-9]\d*)*", args.case_ids):
+        p.error("--case-ids requires a comma-separated list of positive case IDs")
+    args.case_ids = set(map(int, args.case_ids.split(","))) if args.case_ids else set()
 
-    if not TESTINY_API_KEY:
-        sys.exit("TESTINY_API_KEY not set")
+    if args.list_plan_cases:
+        if not args.test_plan_id:
+            p.error("--list-plan-cases requires --test-plan-id")
+    elif args.create_run_only:
+        if not args.run_name or not args.case_ids or args.xcresult or args.junit or args.run_id:
+            p.error("--create-run-only requires --run-name and --case-ids, and no result file")
+    elif not (args.xcresult or args.junit) or not (args.run_name or args.run_id):
+        p.error("upload requires a result file and either --run-name or --run-id")
 
-    if args.xcresult:
-        if not os.path.exists(args.xcresult):
-            sys.exit("XCResult not found")
-        tests = parse_xcresult(args.xcresult)
-    else:
-        if not os.path.exists(args.junit):
-            sys.exit("JUnit not found")
-        tests = parse_junit_xml(args.junit)
+    return args
 
+def results_for_upload(tests: List[FlatTest], run_id: int, case_ids: set[int]):
     print(f"[INFO] {len(tests)} test(s) loaded")
 
-    run_id = resolve_run(args.run_name, args.require_existing_run)
-
-    pending, untagged, missing, lookup_errors = resolve_test_cases(tests, run_id)
+    pending, untagged, missing, lookup_errors = resolve_test_cases(tests, run_id, case_ids)
 
     if untagged:
         print(f"[WARN] {len(untagged)} test(s) without a usable TC id, not reported to Testiny:")
@@ -420,24 +554,6 @@ def main():
     if missing:
         print(f"[WARN] {len(missing)} TC id(s) not found in Testiny: {', '.join(missing)}")
 
-    dedup = {}
-    for r in pending:
-        dedup[f"{r.test_case_id}:{r.run_id}"] = r
-
-    final = list(dedup.values())
-
-    exit_code = 0
-    if final:
-        print(f"[INFO] Sending {len(final)} result(s)")
-        try:
-            bulk_send(final)
-            print("[OK] Upload successful")
-        except Exception as e:
-            print(f"[ERROR] Upload failed: {e}", file=sys.stderr)
-            exit_code = 1
-    else:
-        print("[INFO] No results to send")
-
     # Missing cases only warn, but a lookup that failed for another reason means
     # results were dropped without anybody knowing, so fail the run.
     if lookup_errors:
@@ -446,6 +562,66 @@ def main():
             "those results were not uploaded",
             file=sys.stderr,
         )
+    return pending, lookup_errors
+
+
+def main():
+    args = parse_args()
+
+    if not TESTINY_API_KEY:
+        sys.exit("TESTINY_API_KEY not set")
+
+    if args.list_plan_cases:
+        print(format_case_ids(plan_case_ids(args.test_plan_id)))
+        return
+
+    if args.create_run_only:
+        print(create_testiny_run(args.run_name, args.test_plan_id, args.case_ids))
+        return
+
+    paths = sorted(set(args.xcresult)) if args.xcresult else [args.junit]
+    for path in paths:
+        if args.xcresult:
+            if not os.path.isdir(path):
+                sys.exit(f"XCResult bundle not found or not a directory: {path}")
+        elif not os.path.isfile(path):
+            sys.exit(f"JUnit report not found or not a file: {path}")
+
+    run_id = args.run_id or resolve_run(args.run_name, args.require_existing_run)
+    combined = {}
+    uploaded = {}
+    priority = {"NOTRUN": 0, "SKIPPED": 1, "PASSED": 2, "FAILED": 3}
+    exit_code = 0
+
+    for path in paths:
+        try:
+            tests = parse_xcresult(path) if args.xcresult else parse_junit_xml(path)
+            pending, lookup_errors = results_for_upload(tests, run_id, args.case_ids)
+            if lookup_errors:
+                exit_code = 1
+
+            for result in pending:
+                key = result.test_case_id
+                previous = combined.get(key)
+                # Separate bundles have no reliable retry order. Never erase a failure.
+                # A JUnit report keeps its attempts in order, so the last one wins.
+                if previous is None or not args.xcresult or priority[result.status] > priority[previous.status]:
+                    combined[key] = result
+
+            changed = [result for key, result in combined.items() if uploaded.get(key) != result.status]
+            if changed:
+                print(f"[INFO] Sending {len(changed)} result(s) from {path}")
+                bulk_send(changed, operation="update" if args.case_ids else "add_or_update")
+                uploaded.update((result.test_case_id, result.status) for result in changed)
+                print("[OK] Upload successful")
+            else:
+                print(f"[INFO] No new results to send from {path}")
+        except Exception as error:
+            print(f"[ERROR] Could not upload {path}: {error}", file=sys.stderr)
+            exit_code = 1
+
+    if missing := args.case_ids - uploaded.keys():
+        print(f"[ERROR] No uploaded result for Testiny cases: {format_case_ids(missing)}", file=sys.stderr)
         exit_code = 1
 
     append_ci_summary(run_id, args.run_name)

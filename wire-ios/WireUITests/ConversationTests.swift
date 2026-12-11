@@ -122,6 +122,10 @@ final class ConversationTests: WireUITestCase {
     func testBlockAndUnblockUser_TC_8868() async throws {
         let userA = try await UserHelper.default.createPersonalUser()
         let userB = try await UserHelper.default.createPersonalUser()
+        // Connect stays disabled until the recipient has a registered client.
+        _ = try await testServicesClient.getInstanceId(
+            email: userB.email, password: userB.password, name: userB.name, verificationCode: nil
+        )
         let messageFromUserB = "Hello from \(userB.name)"
 
         // userA sends a connection request to userB

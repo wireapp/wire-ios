@@ -46,6 +46,9 @@
 "wireMeetings.list.header.yesterday" = "Вчера";
 "wireMeetings.list.header.ongoing" = "В настоящее время";
 "wireMeetings.list.attending" = "Участвует";
+"wireMeetings.list.emailInvitees.count" = "%d получателей приглашения по email";
+"wireMeetings.list.emailInvitees.expanded" = "Развернуто";
+"wireMeetings.list.emailInvitees.collapsed" = "Свернуто";
 "wireMeetings.list.actions.edit" = "Изменить встречу";
 "wireMeetings.list.actions.delete" = "Удалить встречу для всех";
 "wireMeetings.list.actions.deleteForMe" = "Удалить встречу для меня";
@@ -61,6 +64,27 @@
 "wireMeetings.list.join.error.alert.ok" = "OK";
 "wireMeetings.list.delete.error.alert.title" = "Что-то пошло не так";
 "wireMeetings.list.delete.error.alert.ok" = "OK";
+
+// MARK: - Meeting link
+
+"wireMeetings.link.title" = "Ссылка на встречу";
+"wireMeetings.link.description" = "Любой пользователь со ссылкой может получить доступ к встрече.";
+"wireMeetings.link.passwordProtected" = "Ссылка защищена паролем. Чтобы установить новый пароль, сгенерируйте новую ссылку.";
+"wireMeetings.link.notPasswordProtected" = "Эта ссылка не защищена паролем. Убедитесь, что делитесь ею только с нужными людьми. Чтобы установить пароль, сгенерируйте новую ссылку.";
+"wireMeetings.link.copy" = "Скопировать ссылку";
+"wireMeetings.link.confirmation.description" = "Мы отправили эту ссылку по email вашим участникам. Поделитесь ею, если хотите пригласить больше участников.";
+"wireMeetings.link.confirmation.sharingDescription" = "Поделитесь этой ссылкой, чтобы пригласить участников.";
+"wireMeetings.link.confirmation.instantTitle" = "Пригласить гостей по ссылке";
+"wireMeetings.link.confirmation.close" = "Закрыть";
+"wireMeetings.link.copied" = "Ссылка скопирована в буфер обмена";
+"wireMeetings.link.generate" = "Create new link";
+"wireMeetings.link.consequence" = "Все предыдущие ссылки на эту встречу будут аннулированы и будет создана новая ссылка.";
+"wireMeetings.link.creating" = "Создание...";
+"wireMeetings.link.created" = "Создана новая ссылка. Прежние ссылки больше не работают.";
+"wireMeetings.link.close" = "Закрыть";
+"wireMeetings.link.createError" = "Не удалось создать ссылку на встречу. Попробуйте еще раз.";
+"wireMeetings.link.unavailable" = "Ссылка на встречу недоступна.";
+"wireMeetings.link.loadError" = "Не удалось загрузить ссылку на встречу. Попробуйте еще раз.";
 
 // MARK: - Schedule a meeting
 
@@ -98,6 +122,19 @@
 "wireMeetings.schedule.setupTitle.header" = "Название";
 "wireMeetings.schedule.setupTitle.placeholder" = "Введите название встречи";
 "wireMeetings.schedule.setupTitle.error.tooLong" = "Слишком много символов";
+"wireMeetings.schedule.password.title" = "Установить пароль для ссылки на встречу (необязательно)";
+"wireMeetings.schedule.password.reminder" = "Скопируйте этот пароль перед созданием ссылки. Он отображается единственный раз.";
+"wireMeetings.schedule.password.placeholder" = "Введите пароль";
+"wireMeetings.schedule.password.requirements" = "Используйте как минимум %d символов, включая одну строчную букву, одну заглавную букву, цифру и специальный символ.";
+"wireMeetings.schedule.password.copy" = "Скопировать пароль";
+"wireMeetings.schedule.password.copied" = "Скопировано";
+"wireMeetings.schedule.password.clear" = "Очистить пароль";
+"wireMeetings.schedule.password.clear_confirmation" = "Подтверждение очистки пароля";
+"wireMeetings.schedule.password.generate" = "Сгенерировать пароль";
+"wireMeetings.schedule.password.confirm" = "Подтвердить пароль";
+"wireMeetings.schedule.password.mismatch" = "Пароли не совпадают";
+"wireMeetings.schedule.password.show" = "Показать пароль";
+"wireMeetings.schedule.password.hide" = "Скрыть пароль";
 "wireMeetings.schedule.setupParticipants.header" = "Участники";
 "wireMeetings.schedule.setupParticipants.placeholder" = "Добавить участников";
 "wireMeetings.schedule.error.alert.title" = "Что-то пошло не так";
@@ -132,16 +169,25 @@
 "wireMeetings.schedule.members.retry.button" = "Повторить";
 "wireMeetings.schedule.members.selected.title" = "Выбрано";
 "wireMeetings.schedule.members.contacts.title" = "Контакты";
-"wireMeetings.schedule.members.groups.importButton" = "Импортировать из группы";
+"wireMeetings.schedule.members.groups.importButton" = "Добавить участников группы";
 "wireMeetings.schedule.members.groups.title" = "Группы и каналы";
 "wireMeetings.schedule.members.groups.searchPlaceholder" = "Поиск групп и каналов";
 "wireMeetings.schedule.members.groups.group" = "Группа";
 "wireMeetings.schedule.members.groups.channel" = "Канал";
 "wireMeetings.schedule.members.groups.emptyTitle" = "Группы или каналы не найдены";
-"wireMeetings.schedule.members.groups.emptyDescription" = "Показаны только группы и каналы, к которым вы присоединились.";
+"wireMeetings.schedule.members.groups.emptyDescription" = "В списке отображаются только те группы и каналы, к которым вы присоединились.";
 "wireMeetings.schedule.members.groups.loading" = "Загрузка групп и каналов";
-"wireMeetings.schedule.members.groups.importing" = "Импорт участников";
-"wireMeetings.schedule.members.groups.importError" = "Не удалось импортировать участников";
+"wireMeetings.schedule.members.groups.importing" = "Добавление участников";
+"wireMeetings.schedule.members.groups.importError" = "Не удалось добавить участников";
 
 "wireMeetings.schedule.error.expiredStartDate.title" = "Выберите более позднее время начала";
 "wireMeetings.schedule.error.expiredStartDate.message" = "Вы можете редактировать только те встречи, которые начались менее 24 часов назад. Пожалуйста, выберите более позднее время начала и попробуйте еще раз.";
+
+"wireMeetings.schedule.members.email.title" = "Приглашение по email";
+"wireMeetings.schedule.members.email.placeholder" = "Введите адрес email";
+"wireMeetings.schedule.members.email.add" = "Добавить";
+"wireMeetings.schedule.members.email.invalidAddress" = "Введите действительный адрес email.";
+"wireMeetings.schedule.members.email.duplicateAddress" = "Этот адрес email уже добавлен.";
+"wireMeetings.schedule.members.email.remove" = "Удалить %@";
+"wireMeetings.schedule.email.loadFailed" = "Не удалось загрузить список адресов email для рассылки приглашений.";
+"wireMeetings.schedule.email.saveFailed" = "Встреча сохранена, но некоторые изменения в приглашениях внести не удалось.  Нажмите Изменить, чтобы подтвердить список участников.";

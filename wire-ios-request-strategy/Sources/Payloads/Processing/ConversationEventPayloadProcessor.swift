@@ -284,7 +284,7 @@ struct ConversationEventPayloadProcessor {
                 _ = ZMSystemMessage.createOrUpdate(from: originalEvent, in: context)
             }
 
-            conversation.addParticipantsAndUpdateConversationState(usersAndRoles: usersAndRoles)
+            conversation.applyMemberJoin(usersAndRoles: usersAndRoles)
         } else if let users = payload.data.userIDs?.map({ ZMUser.fetchOrCreate(with: $0, domain: nil, in: context) }) {
             // NOTE: legacy code path for backwards compatibility with servers without role support
 
@@ -297,7 +297,7 @@ struct ConversationEventPayloadProcessor {
                 // TODO: jacob refactor to append method on conversation
                 _ = ZMSystemMessage.createOrUpdate(from: originalEvent, in: context)
             }
-            conversation.addParticipantsAndUpdateConversationState(users: users, role: nil)
+            conversation.applyMemberJoin(usersAndRoles: users.map { ($0, nil) })
         }
     }
 
@@ -435,7 +435,7 @@ struct ConversationEventPayloadProcessor {
             ),
             let timestamp = payload.timestamp,
             conversation.lastServerTimeStamp == nil || conversation
-            .lastServerTimeStamp! < timestamp // Discard event if it has already been applied
+                .lastServerTimeStamp! < timestamp // Discard event if it has already been applied
         else {
             WireLogger.eventProcessing.error("Conversation receipt mode has already been updated, aborting...")
             return

@@ -69,6 +69,69 @@ class ZMClientMessageTests_Editing: BaseZMClientMessageTests {
         // THEN
         XCTAssertEqual(editedMessage?.messageText, "editedText")
     }
+
+    func testThatAReceivedEditKeepsTheClientCreationTimeOfTheOriginalMessage() throws {
+        // GIVEN
+        var original = GenericMessage(content: Text(content: "text"), nonce: UUID.create())
+        original.setClientCreatedAt(Date(timeIntervalSince1970: 1000))
+
+        // WHEN
+        let editedMessage = try applyReceivedEdit(to: original)
+
+        // THEN
+        XCTAssertEqual(editedMessage.messageText, "editedText")
+        XCTAssertEqual(editedMessage.underlyingMessage?.clientCreatedAtMillis, 1_000_000)
+    }
+
+    func testThatAReceivedEditDoesNotAddAClientCreationTime() throws {
+        // GIVEN
+        let original = GenericMessage(content: Text(content: "text"), nonce: UUID.create())
+
+        // WHEN
+        let editedMessage = try applyReceivedEdit(to: original)
+
+        // THEN
+        XCTAssertEqual(editedMessage.messageText, "editedText")
+        XCTAssertEqual(editedMessage.underlyingMessage?.hasClientCreatedAtMillis, false)
+    }
+
+    private func applyReceivedEdit(to original: GenericMessage) throws -> ZMClientMessage {
+        let conversationID = UUID.create()
+        let conversation = ZMConversation.insertNewObject(in: uiMOC)
+        conversation.remoteIdentifier = conversationID
+
+        let user = ZMUser.insertNewObject(in: uiMOC)
+        user.remoteIdentifier = UUID.create()
+
+        let nonce = try XCTUnwrap(UUID(uuidString: original.messageID))
+        let message = ZMClientMessage(nonce: nonce, managedObjectContext: uiMOC)
+        message.sender = user
+        try message.setUnderlyingMessage(original)
+        conversation.append(message)
+
+        let edited = MessageEdit.with {
+            $0.replacingMessageID = nonce.transportString()
+            $0.text = Text(content: "editedText")
+        }
+        let updateEvent = createUpdateEvent(
+            nonce,
+            conversationID: conversationID,
+            genericMessage: GenericMessage(content: edited),
+            senderID: user.remoteIdentifier
+        )
+
+        var editedMessage: ZMClientMessage?
+        performPretendingUiMocIsSyncMoc {
+            editedMessage = ZMClientMessage.editMessage(
+                withEdit: edited,
+                forConversation: conversation,
+                updateEvent: updateEvent,
+                inContext: self.uiMOC,
+                prefetchResult: ZMFetchRequestBatchResult()
+            )
+        }
+        return try XCTUnwrap(editedMessage)
+    }
 }
 
 class ZMClientMessageTests_TextMessageData: BaseZMClientMessageTests {
@@ -351,6 +414,88 @@ extension ZMClientMessageTests_Editing {
         XCTAssertFalse(message.isExpired)
         XCTAssertNotEqual(editNonce2, editNonce1)
         XCTAssertEqual(message.underlyingMessage?.edited.replacingMessageID, originalNonce?.transportString())
+    }
+
+    func testThatWhenResendingAFailedEditItKeepsTheClientCreationTimeOfTheEdit() throws {
+        // given
+        let conversation = ZMConversation.insertNewObject(in: uiMOC)
+        conversation.remoteIdentifier = UUID.create()
+        let message = try XCTUnwrap(conversation.appendText(content: "Hallo") as? ZMClientMessage)
+        message.markAsSent()
+
+        message.editText(
+            "Hello",
+            mentions: [],
+            fetchLinkPreview: false,
+            keepingClientCreatedAtOf: makeMessage(clientCreatedAt: Date(timeIntervalSince1970: 1000))
+        )
+        message.expire(withReason: .other)
+
+        // when
+        message.resend()
+
+        // then
+        XCTAssertEqual(message.underlyingMessage?.clientCreatedAtMillis, 1_000_000)
+    }
+
+    func testThatWhenResendingAFailedEditWithoutClientCreationTimeItDoesNotGetOne() throws {
+        // given
+        let conversation = ZMConversation.insertNewObject(in: uiMOC)
+        conversation.remoteIdentifier = UUID.create()
+        let message = try XCTUnwrap(conversation.appendText(content: "Hallo") as? ZMClientMessage)
+        message.markAsSent()
+
+        let editWithoutTime = GenericMessage(content: Text(content: "Hello"), nonce: UUID.create())
+        message.editText("Hello", mentions: [], fetchLinkPreview: false, keepingClientCreatedAtOf: editWithoutTime)
+        message.expire(withReason: .other)
+
+        // when
+        message.resend()
+
+        // then
+        XCTAssertEqual(message.underlyingMessage?.hasClientCreatedAtMillis, false)
+    }
+
+    func testThatRebuildingAMessageWithTheSameNonceKeepsItsClientCreationTime() throws {
+        // given
+        let nonce = UUID.create()
+        let message = ZMClientMessage(nonce: nonce, managedObjectContext: uiMOC)
+        var original = GenericMessage(content: Text(content: "Hello"), nonce: nonce)
+        original.setClientCreatedAt(Date(timeIntervalSince1970: 2000))
+        try message.setUnderlyingMessage(original)
+
+        // when
+        var rebuilt = GenericMessage(content: Text(content: "Hello, with link preview"), nonce: nonce)
+        rebuilt.setClientCreatedAt(Date(timeIntervalSince1970: 1000))
+        try message.setUnderlyingMessage(rebuilt)
+
+        // then
+        XCTAssertEqual(message.underlyingMessage?.clientCreatedAtMillis, 2_000_000)
+        XCTAssertEqual(message.textMessageData?.messageText, "Hello, with link preview")
+    }
+
+    func testThatANewEditGetsItsOwnClientCreationTime() throws {
+        // given
+        let conversation = ZMConversation.insertNewObject(in: uiMOC)
+        conversation.remoteIdentifier = UUID.create()
+        let message = try XCTUnwrap(conversation.appendText(content: "Hallo") as? ZMClientMessage)
+        message.markAsSent()
+        let originalMessageID = message.underlyingMessage?.messageID
+        let before = Date.now.addingTimeInterval(-1)
+
+        // when
+        message.textMessageData?.editText("Hello", mentions: [], fetchLinkPreview: false)
+
+        // then
+        XCTAssertNotEqual(message.underlyingMessage?.messageID, originalMessageID)
+        let createdAt = try XCTUnwrap(message.underlyingMessage?.clientCreatedAt)
+        XCTAssertGreaterThanOrEqual(createdAt, before)
+    }
+
+    private func makeMessage(clientCreatedAt: Date) -> GenericMessage {
+        var message = GenericMessage(content: Text(content: "Hello"), nonce: UUID.create())
+        message.setClientCreatedAt(clientCreatedAt)
+        return message
     }
 
     private func createMessageEditUpdateEvent(
@@ -693,5 +838,284 @@ extension ZMClientMessageTests_Editing {
         XCTAssertTrue(editedMessage.reactions.isEmpty)
         XCTAssertEqual(editedMessage.textMessageData?.messageText, editedText)
         XCTAssertEqual(editedMessage, newMessage)
+    }
+}
+
+// MARK: - Pending text
+
+class ZMClientMessageTests_PendingText: BaseZMClientMessageTests {
+
+    private func makePendingMessage(_ text: String = "hello") -> ZMClientMessage {
+        let conversation = ZMConversation.insertNewObject(in: uiMOC)
+        conversation.remoteIdentifier = UUID.create()
+        return try! conversation.appendText(content: text) as! ZMClientMessage
+    }
+
+    func testThatPendingMessageIsEditableInPlace() {
+        XCTAssertTrue(makePendingMessage().isEditableInPlace)
+    }
+
+    func testThatMessageWithUnknownSendHistoryCannotBeEditedInPlace() throws {
+        let message = ZMClientMessage(nonce: UUID(), managedObjectContext: uiMOC)
+        message.sender = selfUser
+        try message.setUnderlyingMessage(GenericMessage(content: Text(content: "hello"), nonce: message.nonce!))
+
+        XCTAssertTrue(message.sendAttemptStarted)
+        XCTAssertFalse(message.isEditableInPlace)
+        XCTAssertFalse(message.replacePendingText(
+            with: message.makePendingText("changed", mentions: []),
+            fetchLinkPreview: false
+        ))
+        XCTAssertEqual(message.textMessageData?.messageText, "hello")
+    }
+
+    func testThatPendingMessageIsNotEditableInPlace_AfterSendAttemptStarted() {
+        let message = makePendingMessage()
+        message.sendAttemptStarted = true
+        XCTAssertFalse(message.isEditableInPlace)
+    }
+
+    func testThatSentMessageIsNotEditableInPlace() {
+        let message = makePendingMessage()
+        message.markAsSent()
+        XCTAssertFalse(message.isEditableInPlace)
+    }
+
+    func testThatEphemeralMessageIsNotEditableInPlace() {
+        let conversation = ZMConversation.insertNewObject(in: uiMOC)
+        conversation.remoteIdentifier = UUID.create()
+        conversation.setMessageDestructionTimeoutValue(.tenSeconds, for: .selfUser)
+        let message = try! conversation.appendText(content: "hello") as! ZMClientMessage
+        XCTAssertTrue(message.isEphemeral)
+
+        XCTAssertFalse(message.isEditableInPlace)
+    }
+
+    func testThatPendingMessageIsNotEditableInPlace_AfterMaxPendingDuration() {
+        let message = makePendingMessage()
+        message.serverTimestamp = Date(timeIntervalSinceNow: -ZMClientMessage.maxPendingDuration - 1)
+
+        XCTAssertFalse(message.staysPendingWhileOffline)
+        XCTAssertTrue(message.canStayPendingWhileOffline)
+        XCTAssertFalse(message.isEditableInPlace)
+    }
+
+    func testThatResendStartsANewPendingPeriod() {
+        // GIVEN
+        let message = makePendingMessage()
+        message.serverTimestamp = Date(timeIntervalSinceNow: -ZMClientMessage.maxPendingDuration - 1)
+        message.expire(withReason: .timeout)
+        let timeBeforeResend = Date()
+
+        // WHEN
+        message.resend()
+
+        // THEN
+        XCTAssertGreaterThanOrEqual(message.serverTimestamp!, timeBeforeResend)
+        XCTAssertTrue(message.staysPendingWhileOffline)
+    }
+
+    func testThatResendKeepsServerTimestamp_WhenPendingPeriodHasNotPassed() {
+        // GIVEN
+        let message = makePendingMessage()
+        let serverTimestamp = Date(timeIntervalSinceNow: -60)
+        message.serverTimestamp = serverTimestamp
+        message.expire(withReason: .other)
+
+        // WHEN
+        message.resend()
+
+        // THEN
+        XCTAssertEqual(message.serverTimestamp, serverTimestamp)
+        XCTAssertTrue(message.staysPendingWhileOffline)
+    }
+
+    func testThatPendingEditOfOldMessageStaysPendingWhileOffline() {
+        // GIVEN
+        let message = makePendingMessage()
+        message.serverTimestamp = Date(timeIntervalSinceNow: -ZMClientMessage.maxPendingDuration - 1)
+        message.markAsSent()
+
+        // WHEN
+        message.textMessageData?.editText("hi", mentions: [], fetchLinkPreview: false)
+
+        // THEN
+        XCTAssertTrue(message.staysPendingWhileOffline)
+        XCTAssertTrue(message.isEditableInPlace)
+    }
+
+    func testThatPendingEditIsNotEditableInPlace_AfterMaxPendingDuration() {
+        // GIVEN
+        let message = makePendingMessage()
+        message.markAsSent()
+        message.textMessageData?.editText("hi", mentions: [], fetchLinkPreview: false)
+
+        // WHEN
+        message.updatedTimestamp = Date(timeIntervalSinceNow: -ZMClientMessage.maxPendingDuration - 1)
+
+        // THEN
+        XCTAssertFalse(message.staysPendingWhileOffline)
+        XCTAssertFalse(message.isEditableInPlace)
+    }
+
+    func testThatResendingFailedEditKeepsServerTimestampAndStartsANewPendingPeriod() {
+        // GIVEN
+        let message = makePendingMessage()
+        let serverTimestamp = Date(timeIntervalSinceNow: -ZMClientMessage.maxPendingDuration - 1)
+        message.serverTimestamp = serverTimestamp
+        message.markAsSent()
+        message.textMessageData?.editText("hi", mentions: [], fetchLinkPreview: false)
+        message.updatedTimestamp = Date(timeIntervalSinceNow: -ZMClientMessage.maxPendingDuration - 1)
+        message.expire(withReason: .timeout)
+        let timeBeforeResend = Date()
+
+        // WHEN
+        message.resend()
+
+        // THEN
+        XCTAssertEqual(message.serverTimestamp, serverTimestamp)
+        XCTAssertGreaterThanOrEqual(message.updatedTimestamp!, timeBeforeResend)
+        XCTAssertTrue(message.staysPendingWhileOffline)
+    }
+
+    func testThatItReplacesPendingTextKeepingNonceWithoutEditedMarker() {
+        // GIVEN
+        let message = makePendingMessage()
+        let nonce = message.nonce
+
+        // WHEN
+        let didReplace = message.replacePendingText(
+            with: message.makePendingText("good bye", mentions: []),
+            fetchLinkPreview: false
+        )
+
+        // THEN
+        XCTAssertTrue(didReplace)
+        XCTAssertEqual(message.textMessageData?.messageText, "good bye")
+        XCTAssertEqual(message.nonce, nonce)
+        XCTAssertEqual(message.underlyingMessage?.messageID, nonce?.transportString())
+        XCTAssertNil(message.updatedTimestamp)
+        guard case .text = message.underlyingMessage?.content else {
+            return XCTFail("expected text content")
+        }
+    }
+
+    func testThatItKeepsQuote_WhenReplacingPendingText() {
+        // GIVEN
+        let conversation = ZMConversation.insertNewObject(in: uiMOC)
+        conversation.remoteIdentifier = UUID.create()
+        let quotedMessage = try! conversation.appendText(content: "Let's grab some lunch") as! ZMClientMessage
+        let message = try! conversation.appendText(content: "Yes!", replyingTo: quotedMessage) as! ZMClientMessage
+
+        // WHEN
+        message.replacePendingText(with: message.makePendingText("Sure!", mentions: []), fetchLinkPreview: false)
+
+        // THEN
+        XCTAssertTrue(message.hasQuote)
+    }
+
+    func testThatItReplacesPendingEditKeepingEditNonceAndOriginalMessage() {
+        // GIVEN
+        let message = makePendingMessage()
+        let originalNonce = message.nonce
+        message.markAsSent()
+        message.textMessageData?.editText("hi", mentions: [], fetchLinkPreview: false)
+        let editNonce = message.nonce
+        XCTAssertNotEqual(editNonce, originalNonce)
+        XCTAssertTrue(message.isEditableInPlace)
+
+        // WHEN
+        let didReplace = message.replacePendingText(
+            with: message.makePendingText("good bye", mentions: []),
+            fetchLinkPreview: false
+        )
+
+        // THEN
+        XCTAssertTrue(didReplace)
+        XCTAssertEqual(message.textMessageData?.messageText, "good bye")
+        XCTAssertEqual(message.nonce, editNonce)
+        guard case let .edited(messageEdit) = message.underlyingMessage?.content else {
+            return XCTFail("expected edit content")
+        }
+        XCTAssertEqual(messageEdit.replacingMessageID, originalNonce?.transportString())
+    }
+
+    func testThatItDoesNotReplacePendingText_AfterSendAttemptStarted() {
+        // GIVEN
+        let message = makePendingMessage()
+        message.sendAttemptStarted = true
+
+        // WHEN
+        let didReplace = message.replacePendingText(
+            with: message.makePendingText("good bye", mentions: []),
+            fetchLinkPreview: false
+        )
+
+        // THEN
+        XCTAssertFalse(didReplace)
+        XCTAssertEqual(message.textMessageData?.messageText, "hello")
+    }
+
+    func testThatEditingResetsSendAttemptStarted() {
+        // GIVEN
+        let message = makePendingMessage()
+        message.sendAttemptStarted = true
+        message.markAsSent()
+
+        // WHEN
+        message.textMessageData?.editText("good bye", mentions: [], fetchLinkPreview: false)
+
+        // THEN
+        XCTAssertFalse(message.sendAttemptStarted)
+    }
+
+    // MARK: - Deleting
+
+    func testThatPendingMessageCanBeDeleted() {
+        let message = makePendingMessage()
+        XCTAssertEqual(message.deliveryState, .pending)
+        XCTAssertTrue(message.isDeletableWhilePending)
+        XCTAssertTrue(message.canBeDeleted)
+    }
+
+    func testThatPendingMessageCanNotBeDeleted_AfterSendAttemptStarted() {
+        // GIVEN
+        let message = makePendingMessage()
+        message.sendAttemptStarted = true
+
+        // THEN
+        XCTAssertFalse(message.canBeDeleted)
+        XCTAssertFalse(message.deletePendingMessage())
+        XCTAssertFalse(message.isDeleted)
+    }
+
+    func testThatPendingEditCanNotBeDeletedWithoutSendingADelete() {
+        // GIVEN
+        let message = makePendingMessage()
+        message.markAsSent()
+        message.textMessageData?.editText("hi", mentions: [], fetchLinkPreview: false)
+
+        // THEN
+        XCTAssertTrue(message.isEditableInPlace)
+        XCTAssertFalse(message.isDeletableWhilePending)
+        XCTAssertFalse(message.deletePendingMessage())
+    }
+
+    func testThatItDeletesPendingMessageWithoutSendingADelete() {
+        // GIVEN
+        let message = makePendingMessage()
+        let conversation = message.conversation!
+        uiMOC.saveOrRollback()
+        let messageCount = conversation.allMessages.count
+
+        // WHEN
+        let didDelete = message.deletePendingMessage()
+        uiMOC.saveOrRollback()
+
+        // THEN
+        XCTAssertTrue(didDelete)
+        XCTAssertTrue(message.isZombieObject)
+        XCTAssertEqual(conversation.allMessages.count, messageCount - 1)
+        XCTAssertEqual(conversation.hiddenMessages.count, 0)
     }
 }

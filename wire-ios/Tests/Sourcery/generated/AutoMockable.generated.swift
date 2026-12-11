@@ -1,4 +1,4 @@
-// Generated using Sourcery 2.3.0 — https://github.com/krzysztofzablocki/Sourcery
+// Generated using Sourcery 2.4.1 — https://github.com/krzysztofzablocki/Sourcery
 // DO NOT EDIT
 //
 // Wire
@@ -35,6 +35,7 @@ import WireCallingDomain
 import WireMessagingDomain
 import WireMessagingUI
 import WireFoundation
+import WireDomain
 
 @testable import Wire
 @testable import WireCommonComponents
@@ -859,6 +860,56 @@ class MockDidPresentNotificationPermissionHintUseCaseProtocol: DidPresentNotific
 
 }
 
+class MockFeatureChangeAlertPresenting: FeatureChangeAlertPresenting {
+
+    // MARK: - Life cycle
+
+
+
+    // MARK: - present
+
+    var present_Invocations: [UIAlertController] = []
+    var present_MockMethod: ((UIAlertController) -> Void)?
+
+    func present(_ alert: UIAlertController) {
+        present_Invocations.append(alert)
+
+        guard let mock = present_MockMethod else {
+            fatalError("no mock for `present`")
+        }
+
+        mock(alert)
+    }
+
+}
+
+class MockFeatureChangeHandler: FeatureChangeHandler {
+
+    // MARK: - Life cycle
+
+
+
+    // MARK: - alert
+
+    var alertForAcknowledger_Invocations: [(featureState: FeatureState, acknowledger: FeatureChangeAcknowledger)] = []
+    var alertForAcknowledger_MockMethod: ((FeatureState, FeatureChangeAcknowledger) async -> UIAlertController?)?
+    var alertForAcknowledger_MockValue: UIAlertController??
+
+    @MainActor
+    func alert(for featureState: FeatureState, acknowledger: FeatureChangeAcknowledger) async -> UIAlertController? {
+        alertForAcknowledger_Invocations.append((featureState: featureState, acknowledger: acknowledger))
+
+        if let mock = alertForAcknowledger_MockMethod {
+            return await mock(featureState, acknowledger)
+        } else if let mock = alertForAcknowledger_MockValue {
+            return mock
+        } else {
+            fatalError("no mock for `alertForAcknowledger`")
+        }
+    }
+
+}
+
 public class MockFileMetaDataGeneratorProtocol: FileMetaDataGeneratorProtocol {
 
     // MARK: - Life cycle
@@ -1113,6 +1164,21 @@ class MockProfileViewControllerViewModelDelegate: ProfileViewControllerViewModel
         mock(actions)
     }
 
+    // MARK: - updateContactStatus
+
+    var updateContactStatusIsNonContactable_Invocations: [Bool] = []
+    var updateContactStatusIsNonContactable_MockMethod: ((Bool) -> Void)?
+
+    func updateContactStatus(isNonContactable: Bool) {
+        updateContactStatusIsNonContactable_Invocations.append(isNonContactable)
+
+        guard let mock = updateContactStatusIsNonContactable_MockMethod else {
+            fatalError("no mock for `updateContactStatusIsNonContactable`")
+        }
+
+        mock(isNonContactable)
+    }
+
     // MARK: - updateIncomingRequestFooter
 
     var updateIncomingRequestFooter_Invocations: [Void] = []
@@ -1312,6 +1378,22 @@ class MockProfileViewControllerViewModeling: ProfileViewControllerViewModeling {
         }
 
         mock()
+    }
+
+    // MARK: - refreshContactStatus
+
+    var refreshContactStatus_Invocations: [Void] = []
+    var refreshContactStatus_MockMethod: (() async -> Void)?
+
+    @MainActor
+    func refreshContactStatus() async {
+        refreshContactStatus_Invocations.append(())
+
+        guard let mock = refreshContactStatus_MockMethod else {
+            fatalError("no mock for `refreshContactStatus`")
+        }
+
+        await mock()
     }
 
     // MARK: - sendConnectionRequest
@@ -1753,20 +1835,20 @@ class MockWireMeetingsFactoryProtocol: WireMeetingsFactoryProtocol {
 
     // MARK: - makeMeetingsView
 
-    var makeMeetingsViewMeetingRepositoryMemberRepositoryConversationRepositoryCallRepositoryAccentColorState_Invocations: [(meetingRepository: any MeetingRepositoryProtocol, memberRepository: any MeetingMemberRepositoryProtocol, conversationRepository: any MeetingConversationRepositoryProtocol, callRepository: any MeetingCallRepositoryProtocol, accentColorState: WireMeetingsAccentColorState)] = []
-    var makeMeetingsViewMeetingRepositoryMemberRepositoryConversationRepositoryCallRepositoryAccentColorState_MockMethod: ((any MeetingRepositoryProtocol, any MeetingMemberRepositoryProtocol, any MeetingConversationRepositoryProtocol, any MeetingCallRepositoryProtocol, WireMeetingsAccentColorState) -> UIViewController)?
-    var makeMeetingsViewMeetingRepositoryMemberRepositoryConversationRepositoryCallRepositoryAccentColorState_MockValue: UIViewController?
+    var makeMeetingsViewMeetingRepositoryMemberRepositoryConversationRepositoryCallRepositoryPresentationState_Invocations: [(meetingRepository: any MeetingRepositoryProtocol, memberRepository: any MeetingMemberRepositoryProtocol, conversationRepository: any MeetingConversationRepositoryProtocol, callRepository: any MeetingCallRepositoryProtocol, presentationState: WireMeetingsPresentationState)] = []
+    var makeMeetingsViewMeetingRepositoryMemberRepositoryConversationRepositoryCallRepositoryPresentationState_MockMethod: ((any MeetingRepositoryProtocol, any MeetingMemberRepositoryProtocol, any MeetingConversationRepositoryProtocol, any MeetingCallRepositoryProtocol, WireMeetingsPresentationState) -> UIViewController)?
+    var makeMeetingsViewMeetingRepositoryMemberRepositoryConversationRepositoryCallRepositoryPresentationState_MockValue: UIViewController?
 
     @MainActor
-    func makeMeetingsView(meetingRepository: any MeetingRepositoryProtocol, memberRepository: any MeetingMemberRepositoryProtocol, conversationRepository: any MeetingConversationRepositoryProtocol, callRepository: any MeetingCallRepositoryProtocol, accentColorState: WireMeetingsAccentColorState) -> UIViewController {
-        makeMeetingsViewMeetingRepositoryMemberRepositoryConversationRepositoryCallRepositoryAccentColorState_Invocations.append((meetingRepository: meetingRepository, memberRepository: memberRepository, conversationRepository: conversationRepository, callRepository: callRepository, accentColorState: accentColorState))
+    func makeMeetingsView(meetingRepository: any MeetingRepositoryProtocol, memberRepository: any MeetingMemberRepositoryProtocol, conversationRepository: any MeetingConversationRepositoryProtocol, callRepository: any MeetingCallRepositoryProtocol, presentationState: WireMeetingsPresentationState) -> UIViewController {
+        makeMeetingsViewMeetingRepositoryMemberRepositoryConversationRepositoryCallRepositoryPresentationState_Invocations.append((meetingRepository: meetingRepository, memberRepository: memberRepository, conversationRepository: conversationRepository, callRepository: callRepository, presentationState: presentationState))
 
-        if let mock = makeMeetingsViewMeetingRepositoryMemberRepositoryConversationRepositoryCallRepositoryAccentColorState_MockMethod {
-            return mock(meetingRepository, memberRepository, conversationRepository, callRepository, accentColorState)
-        } else if let mock = makeMeetingsViewMeetingRepositoryMemberRepositoryConversationRepositoryCallRepositoryAccentColorState_MockValue {
+        if let mock = makeMeetingsViewMeetingRepositoryMemberRepositoryConversationRepositoryCallRepositoryPresentationState_MockMethod {
+            return mock(meetingRepository, memberRepository, conversationRepository, callRepository, presentationState)
+        } else if let mock = makeMeetingsViewMeetingRepositoryMemberRepositoryConversationRepositoryCallRepositoryPresentationState_MockValue {
             return mock
         } else {
-            fatalError("no mock for `makeMeetingsViewMeetingRepositoryMemberRepositoryConversationRepositoryCallRepositoryAccentColorState`")
+            fatalError("no mock for `makeMeetingsViewMeetingRepositoryMemberRepositoryConversationRepositoryCallRepositoryPresentationState`")
         }
     }
 
@@ -1940,6 +2022,52 @@ class MockWireMessagingFactoryProtocol: WireMessagingFactoryProtocol {
         }
     }
 
+    // MARK: - startDirectUploads
+
+    var startDirectUploads_Invocations: [Void] = []
+    var startDirectUploads_MockMethod: (() async -> Void)?
+
+    func startDirectUploads() async {
+        startDirectUploads_Invocations.append(())
+
+        guard let mock = startDirectUploads_MockMethod else {
+            fatalError("no mock for `startDirectUploads`")
+        }
+
+        await mock()
+    }
+
+    // MARK: - startDirectUploadsLiveActivity
+
+    var startDirectUploadsLiveActivity_Invocations: [Void] = []
+    var startDirectUploadsLiveActivity_MockMethod: (() -> Void)?
+
+    @MainActor
+    func startDirectUploadsLiveActivity() {
+        startDirectUploadsLiveActivity_Invocations.append(())
+
+        guard let mock = startDirectUploadsLiveActivity_MockMethod else {
+            fatalError("no mock for `startDirectUploadsLiveActivity`")
+        }
+
+        mock()
+    }
+
+    // MARK: - tearDownDirectUploads
+
+    var tearDownDirectUploads_Invocations: [Void] = []
+    var tearDownDirectUploads_MockMethod: (() async -> Void)?
+
+    func tearDownDirectUploads() async {
+        tearDownDirectUploads_Invocations.append(())
+
+        guard let mock = tearDownDirectUploads_MockMethod else {
+            fatalError("no mock for `tearDownDirectUploads`")
+        }
+
+        await mock()
+    }
+
     // MARK: - makeFilesView
 
     var makeFilesViewCellNameIsCellsStatePendingAccentColorProvider_Invocations: [(cellName: String, isCellsStatePending: Bool, accentColorProvider: () -> WireAccentColor)] = []
@@ -1998,20 +2126,20 @@ class MockWireMessagingFactoryProtocol: WireMessagingFactoryProtocol {
 
     // MARK: - makeConversationSharedDrivedOptionsView
 
-    var makeConversationSharedDrivedOptionsViewParticipantsOnClose_Invocations: [(participants: [WireDriveParticipant], onClose: () -> Void)] = []
-    var makeConversationSharedDrivedOptionsViewParticipantsOnClose_MockMethod: (([WireDriveParticipant], @escaping () -> Void) -> UIViewController)?
-    var makeConversationSharedDrivedOptionsViewParticipantsOnClose_MockValue: UIViewController?
+    var makeConversationSharedDrivedOptionsViewParticipantsProviderOnClose_Invocations: [(participantsProvider: () -> [WireDriveParticipant], onClose: () -> Void)] = []
+    var makeConversationSharedDrivedOptionsViewParticipantsProviderOnClose_MockMethod: ((@escaping () -> [WireDriveParticipant], @escaping () -> Void) -> UIViewController)?
+    var makeConversationSharedDrivedOptionsViewParticipantsProviderOnClose_MockValue: UIViewController?
 
     @MainActor
-    func makeConversationSharedDrivedOptionsView(participants: [WireDriveParticipant], onClose: @escaping () -> Void) -> UIViewController {
-        makeConversationSharedDrivedOptionsViewParticipantsOnClose_Invocations.append((participants: participants, onClose: onClose))
+    func makeConversationSharedDrivedOptionsView(participantsProvider: @escaping () -> [WireDriveParticipant], onClose: @escaping () -> Void) -> UIViewController {
+        makeConversationSharedDrivedOptionsViewParticipantsProviderOnClose_Invocations.append((participantsProvider: participantsProvider, onClose: onClose))
 
-        if let mock = makeConversationSharedDrivedOptionsViewParticipantsOnClose_MockMethod {
-            return mock(participants, onClose)
-        } else if let mock = makeConversationSharedDrivedOptionsViewParticipantsOnClose_MockValue {
+        if let mock = makeConversationSharedDrivedOptionsViewParticipantsProviderOnClose_MockMethod {
+            return mock(participantsProvider, onClose)
+        } else if let mock = makeConversationSharedDrivedOptionsViewParticipantsProviderOnClose_MockValue {
             return mock
         } else {
-            fatalError("no mock for `makeConversationSharedDrivedOptionsViewParticipantsOnClose`")
+            fatalError("no mock for `makeConversationSharedDrivedOptionsViewParticipantsProviderOnClose`")
         }
     }
 

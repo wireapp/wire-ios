@@ -30,7 +30,7 @@ struct SidebarViewControllerBuilder {
     func build(
         isWireDriveEnabled: Bool = false,
         isChannelsEnabled: Bool = false,
-        isMeetingsEnabled: Bool = false
+        showMeetings: Bool = false
     ) -> SidebarViewController {
 
         let accountImageViewDesign = AccountImageViewDesign()
@@ -70,7 +70,7 @@ struct SidebarViewControllerBuilder {
         // Configure unread filters visibility based on feature flag
         sidebarViewController.showUnreadFilters = DeveloperFlag.showUnreadConversationsFilter.isOn
         sidebarViewController.showChannels = isChannelsEnabled
-        sidebarViewController.showMeetings = isMeetingsEnabled
+        sidebarViewController.showMeetings = showMeetings
         sidebarViewController.showFiles = isWireDriveEnabled
 
         return sidebarViewController

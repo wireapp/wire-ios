@@ -71,12 +71,14 @@ struct UserClientDeveloperItemsProvider: DeveloperToolsContextItemsProvider {
             guard let client = try await sync
                 .perform({ try sync.existingObject(with: userClientObjectID) as? UserClient }),
                 let selfClient = try await sync
-                .perform({ try sync.existingObject(with: selfClientObjectID) as? UserClient }) else {
+                    .perform({ try sync.existingObject(with: selfClientObjectID) as? UserClient }) else {
                 return
             }
             _ = await selfClient.establishSessionWithClient(
                 client,
-                usingPreKey: "pQABAQACoQBYIBi1nXQxPf9hpIp1K1tBOj/tlBuERZHfTMOYEW38Ny7PA6EAoQBYIAZbZQ9KtsLVc9VpHkPjYy2+Bmz95fyR0MGKNUqtUUi1BPY="
+                usingPreKey: "pQABAQACoQBYIBi1nXQxPf9hpIp1K1tBOj/tlBuERZHfTMOYEW38Ny7PA6EAoQBYIAZbZQ9KtsLVc9VpHkPjYy2+Bmz95fyR0MGKNUqtUUi1BPY=",
+                // Deliberately overwrite the working session to corrupt it.
+                replacingExistingSession: true
             )
             _ = await sync.perform { sync.saveOrRollback() }
         } catch {

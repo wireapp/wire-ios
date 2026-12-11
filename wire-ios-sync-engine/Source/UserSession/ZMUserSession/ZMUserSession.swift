@@ -16,13 +16,12 @@
 // along with this program. If not, see http://www.gnu.org/licenses/.
 //
 
-public import WireFoundation
-
 import Combine
 import Foundation
 import WireCoreCrypto
 import WireDataModel
 import WireDomain
+public import WireFoundation
 import WireLogging
 import WireNetwork
 import WireRequestStrategy
@@ -53,6 +52,14 @@ public final class ZMUserSession: NSObject {
     private(set) var isNetworkOnline = true
     private var syncStateCancellable: AnyCancellable?
     private var meetingReminderContentRefreshTask: Task<Void, Never>?
+
+    /// Set when pending MLS conversation recovery stopped because the app was not active.
+    ///
+    /// Foregrounding resumes the sync while the app is still `.inactive`, so a quick sync can
+    /// finish before `didBecomeActive`. Without this flag the skipped recovery would only be
+    /// retried after the next sync, e.g. a cold start, leaving newly joined channels unjoined
+    /// (WPB-28035). It is resumed in `resumeDeferredPendingConversationRecovery()`.
+    @MainActor private var isPendingConversationRecoveryDeferred = false
 
     public private(set) var coreDataStack: CoreDataStack!
 
@@ -176,6 +183,11 @@ public final class ZMUserSession: NSObject {
 
     public var isMeetingsEnabled: Bool {
         let feature = Feature.fetch(name: .meetings, context: coreDataStack.viewContext)
+        return feature?.status == .enabled
+    }
+
+    public var isMeetingsPremiumEnabled: Bool {
+        let feature = Feature.fetch(name: .meetingsPremium, context: coreDataStack.viewContext)
         return feature?.status == .enabled
     }
 
@@ -666,6 +678,8 @@ public final class ZMUserSession: NSObject {
             coreCryptoProvider.registerPkiEnvironmentHooks(hooks)
         }
 
+        observeE2EIActivationDate()
+
         coreCryptoProvider.registerMlsTransport(clientSessionComponent.mlsTransport)
 
         let syncAgent = SyncAgent(
@@ -783,7 +797,7 @@ public final class ZMUserSession: NSObject {
         do {
             try await migrator.migrate()
         } catch ConsumableNotificationsMigrator.Failure.apiVersionTooLow,
-            ConsumableNotificationsMigrator.Failure.featureConfigNotEnabled {
+              ConsumableNotificationsMigrator.Failure.featureConfigNotEnabled {
             // ignore error
             WireLogger.session.info("skipping migration to consumable-notifications")
         } catch {
@@ -805,6 +819,9 @@ public final class ZMUserSession: NSObject {
 
     public func tearDown() {
         guard !isTornDown else { return }
+        isTornDown = true
+        syncStateCancellable?.cancel()
+        syncStateCancellable = nil
 
         Task {
             await clientSessionComponent?.workAgent.clearSchedulerQueue()
@@ -821,6 +838,8 @@ public final class ZMUserSession: NSObject {
         appLockController.delegate = nil
         applicationStatusDirectory.clientRegistrationStatus.registrationStatusDelegate = nil
 
+        // Pending messages waiting for the network must stop before the contexts are closed below.
+        strategyDirectory?.cancelPendingSends()
         syncAgent?.tearDown()
         syncAgent = nil
         syncStrategy?.tearDown()
@@ -849,7 +868,6 @@ public final class ZMUserSession: NSObject {
         NotificationCenter.default.removeObserver(self)
         WireLogger.authentication.clearClientID()
 
-        isTornDown = true
     }
 
     // MARK: - Methods
@@ -896,7 +914,18 @@ public final class ZMUserSession: NSObject {
                 contextProvider: coreDataStack,
                 transportSession: transportSession,
                 eventProcessor: conversationEventProcessor,
-                metadata: resolvedBackendMetadata
+                metadata: resolvedBackendMetadata,
+                joinMeeting: { [weak self] domain, key, code, password in
+                    guard let self, let clientSessionComponent else {
+                        throw ConversationJoinError.unknown
+                    }
+                    return try await clientSessionComponent.joinMeeting(
+                        domain: domain,
+                        key: key,
+                        code: code,
+                        password: password
+                    )
+                }
             ),
             ConnectToBotURLActionProcessor(
                 contextProvider: coreDataStack,
@@ -1025,6 +1054,7 @@ public final class ZMUserSession: NSObject {
             self,
             selector: #selector(applicationWillEnterForeground(_:))
         )
+        application.registerObserverForDidBecomeActive(self, selector: #selector(applicationDidBecomeActive(_:)))
 
     }
 
@@ -1225,12 +1255,38 @@ extension ZMUserSession: ZMNetworkStateDelegate {
 
     private func observeSyncStateForAVS(syncStateSubject: CurrentValueSubject<SyncState, Never>) {
         syncStateCancellable = syncStateSubject
+            .handleEvents(receiveOutput: { [weak self] state in
+                if state == .suspended {
+                    self?.notifyAVSDidProcessEvents()
+                }
+            })
             .map { $0 == .liveSyncing(.ongoing) }
             .removeDuplicates()
             .sink { [weak self] isOngoing in
                 guard let self else { return }
                 notifyAVSOfLiveSyncState(isLiveSyncOngoing: isOngoing)
             }
+    }
+
+    /// Starts the e2ei grace-period clock when e2ei is enabled (unless it is already running)
+    /// and clears it when e2ei is disabled.
+    private func observeE2EIActivationDate() {
+        guard let featureConfigRepository = clientSessionComponent?.featureConfigRepository else { return }
+
+        featureConfigRepository.observeFeatureStates()
+            .filter { $0.name == .e2ei }
+            .sink { [weak self] featureState in
+                guard let self else { return }
+
+                if featureState.isEnabled {
+                    if e2eiActivationDateRepository.e2eiActivatedAt == nil {
+                        e2eiActivationDateRepository.storeE2EIActivationDate(.now)
+                    }
+                } else {
+                    e2eiActivationDateRepository.removeE2EIActivationDate()
+                }
+            }
+            .store(in: &cancellables)
     }
 
 }
@@ -1383,16 +1439,56 @@ extension ZMUserSession: SyncAgentDelegate {
 
             // always check if need to upload key packages if needed
             await mlsService.uploadKeyPackagesIfNeeded()
-            while mlsFeature.isEnabled,
-                  isBackendMLSEnabled,
-                  await MainActor.run(body: { [application] in application.applicationState == .active }) {
-                guard await mlsService.recoverPendingConversationBatchIfNeeded() else { break }
-            }
+            await recoverPendingConversations()
             await resolveOneOnOneConversationsIfNeeded()
             await recurringActionService.performActionsIfNeeded()
         }
 
         performPostQuickSyncE2EIActions()
+    }
+
+    /// Joins pending MLS conversations in batches while the app is active.
+    ///
+    /// If the app is not active, the remaining recovery is deferred until the app becomes
+    /// active again, see `resumeDeferredPendingConversationRecovery()`.
+    private func recoverPendingConversations() async {
+        while mlsFeature.isEnabled, isBackendMLSEnabled {
+            // Read the state and record the deferral in one main-actor step, so that
+            // `didBecomeActive` is either observed here or sees the flag afterwards.
+            let applicationState = await MainActor.run { [self] in
+                let applicationState = application.applicationState
+                isPendingConversationRecoveryDeferred = applicationState != .active
+                return applicationState
+            }
+
+            guard applicationState == .active else {
+                WireLogger.mls.info(
+                    "deferring pending conversation recovery, application state: \(applicationState.rawValue)"
+                )
+                return
+            }
+
+            guard await mlsService.recoverPendingConversationBatchIfNeeded() else { break }
+        }
+    }
+
+    /// Resumes pending MLS conversation recovery that was skipped because the app was not active.
+    ///
+    /// Only runs after `recoverPendingConversations()` deferred it, which happens after the
+    /// MLS client initialization and key-package check of `didFinishIncrementalSync`.
+    ///
+    /// This can run concurrently with an incremental sync started on foreground. If that sync requests
+    /// recovery while this one is running, `MLSService` lets this loop continue with another batch, so
+    /// conversations the sync marked as pending are joined as well.
+    @MainActor
+    func resumeDeferredPendingConversationRecovery() {
+        guard isPendingConversationRecoveryDeferred else { return }
+        isPendingConversationRecoveryDeferred = false
+
+        WireLogger.mls.info("resuming deferred pending conversation recovery")
+        WaitingGroupTask(context: syncContext) { [weak self] in
+            await self?.recoverPendingConversations()
+        }
     }
 
     private func resolveOneOnOneConversationsIfNeeded() async {
@@ -1639,23 +1735,47 @@ extension ZMUserSession {
         }
     }
 
-    private func onProcessedCallEvent(callEventInfo: CallEventInfo) {
+    func onProcessedCallEvent(callEventInfo: CallEventInfo) {
         let serverTimeDelta = syncContext.performAndWait {
             syncContext.serverTimeDelta // serverTimeDelta can only be accessed on the sync context
         }
 
         viewContext.perform { [weak self] in // callCenter can only be accessed on the ui context
             guard let self, let callCenter else { return }
-            guard !callEventInfo.isMuted else {
-                callCenter.isMuted = true
-                return
-            }
-
             let conversationId = AVSIdentifier(
                 identifier: callEventInfo.conversationID,
                 domain: callEventInfo.conversationDomain,
                 isFederationEnabled: resolvedBackendMetadata.isFederationEnabled
             )
+
+            if let targets = callEventInfo.remoteMuteTargets {
+                let selfUser = ZMUser.selfUser(in: viewContext)
+                guard
+                    let domain = selfUser.domain ?? callCenter.localDomain,
+                    let userID = selfUser.remoteIdentifier?.transportString(),
+                    let clientID = selfUser.selfClient()?.remoteIdentifier,
+                    targets[domain]?[userID]?.contains(clientID) == true,
+                    callCenter.isActive(conversationId: conversationId),
+                    let conversation = ZMConversation.fetch(
+                        with: callEventInfo.conversationID,
+                        domain: callEventInfo.conversationDomain,
+                        in: viewContext
+                    ),
+                    let sender = ZMUser.fetch(
+                        with: callEventInfo.userID,
+                        domain: callEventInfo.userDomain,
+                        in: viewContext
+                    ),
+                    sender.isGroupAdmin(in: conversation)
+                else { return }
+
+                callCenter.isMuted = true
+                CallRemoteMuteNotification(senderName: sender.name).post(
+                    in: viewContext.notificationContext,
+                    object: conversation
+                )
+                return
+            }
 
             let userId = AVSIdentifier(
                 identifier: callEventInfo.userID,
@@ -1672,7 +1792,7 @@ extension ZMUserSession {
                 clientId: callEventInfo.clientID
             )
 
-            callCenter.processCallEvent(callEvent)
+            callCenter.processCallEvent(callEvent, senderDomain: callEventInfo.userDomain)
         }
 
     }

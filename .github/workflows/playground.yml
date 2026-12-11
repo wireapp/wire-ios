@@ -8,7 +8,6 @@ on:
         type: choice
         options:
           - in-house
-          - cirrus
           - github
         default: in-house
       distribute_externals:
@@ -16,7 +15,7 @@ on:
         description: 'Distribute externally: Wire Employees and Externals - Non Wire Employees'
         default: true
       pr_number:
-        description: 'PR number to mark Ready for QA and link to Jira (set by the /playground comment)'
+        description: 'Source PR number (set by the /playground comment)'
         type: string
         default: ''
       jira_keys:
@@ -57,7 +56,7 @@ jobs:
       C3_S3_SUBFOLDER_PRODUCTION: ${{ secrets.C3_S3_SUBFOLDER_PRODUCTION }}
       PLAYGROUND_TESTFLIGHT_LINK: ${{ secrets.PLAYGROUND_TESTFLIGHT_LINK }}
       BETA_TESTFLIGHT_LINK: ${{ secrets.BETA_TESTFLIGHT_LINK }}
-      EDGE_TESTFLIGHT_LINK: ${{ secrets.EDGE_TESTFLIGHT_LINK }}
+      ALPHA_TESTFLIGHT_LINK: ${{ secrets.ALPHA_TESTFLIGHT_LINK }}
       COUNTLY_PRODUCTION_KEY: ${{ secrets.COUNTLY_PRODUCTION_KEY }}
       COUNTLY_INTERNAL_KEY: ${{ secrets.COUNTLY_INTERNAL_KEY }}
       SUBMODULE_PAT: ${{ secrets.SUBMODULE_PAT }}
@@ -67,17 +66,3 @@ jobs:
       JIRA_COMMENT_TOKEN: ${{ secrets.JIRA_COMMENT_TOKEN }}
       WIRE_WEBHOOK_URL: ${{ secrets.WIRE_IOS_DELIVERY_URL }}
       WIRE_WEBHOOK_TOKEN: ${{ secrets.WIRE_IOS_DELIVERY_TOKEN }}
-
-  ready_for_qa:
-    needs: playground
-    if: ${{ needs.playground.result == 'success' && inputs.pr_number != '' }}
-    runs-on: ubuntu-24.04
-    permissions:
-      pull-requests: write
-    steps:
-      - name: Label PR Ready for QA
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GH_REPO: ${{ github.repository }}
-          PR_NUMBER: ${{ inputs.pr_number }}
-        run: gh pr edit "$PR_NUMBER" --add-label "Ready for QA"

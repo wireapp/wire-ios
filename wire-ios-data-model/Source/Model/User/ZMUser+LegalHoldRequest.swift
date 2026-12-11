@@ -234,7 +234,8 @@ extension ZMUser: SelfLegalHoldSubject {
 
         guard await selfClient.establishSessionWithClient(
             legalHoldClient,
-            usingPreKey: request.lastPrekey.key.base64String()
+            usingPreKey: request.lastPrekey.key.base64String(),
+            replacingExistingSession: false
         ) else {
             WireLogger.proteus.error("Failed to establish session with legal hold device.", attributes: .safePublic)
             await context.perform { context.delete(legalHoldClient) }

@@ -2,26 +2,49 @@ name: "Semantic Commit Linting of PR titles"
 
 on:
   pull_request:
-    types: [ opened, edited ]
+    types: [opened, reopened, edited, synchronize]
+
+permissions:
+  pull-requests: write
+  statuses: write
 
 # This is what will cancel the workflow
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
 jobs:
   semantic-commit-pr-title-lint:
+    if: >-
+      github.event.action == 'opened' ||
+      github.event.action == 'reopened' ||
+      (github.event.action == 'edited' && github.event.changes.title != null) ||
+      (github.event.action == 'synchronize' && github.event.pull_request.user.login == 'dependabot[bot]')
     runs-on: ubuntu-24.04
-    if: ${{ github.event.action == 'opened' || github.event.changes.title != null }}
     env:
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       CUSTOM_PR_LABEL: "Fix PR Title 🤦‍♂️"
-      HEAD: ${{ github.head_ref }}
+      GH_REPO: ${{ github.repository }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
     steps:
+      # Only edit PR metadata; never check out or execute PR code here.
+      - name: Add ticket to title
+        if: github.event.pull_request.user.login == 'dependabot[bot]'
+        run: |
+          pr=$(gh api "repos/$GH_REPO/pulls/$PR_NUMBER")
+          patch=$(jq '
+            "WPB-27220" as $ticket |
+            if (.title | test(" - WPB-[0-9]+( 🍒)?$")) then {} else
+              {title: (.title + " - " + $ticket)} end
+          ' <<< "$pr")
+          if [ "$patch" != '{}' ]; then
+            gh api --method PATCH "repos/$GH_REPO/pulls/$PR_NUMBER" --input - <<< "$patch"
+          fi
+
       # Please look up the latest version from
       # https://github.com/amannn/action-semantic-pull-request/releases
       - name: Run Semantic Commit Linter
-        uses: amannn/action-semantic-pull-request@0723387faaf9b38adef4775cd42cfd5155ed6017 # v5.5.3
+        uses: amannn/action-semantic-pull-request@66e72920af32222769c386d81f89656ebcb6d6d5 # v6.1.4
         with:
           # Configure which types are allowed.
           # Default: https://github.com/commitizen/conventional-commit-types
@@ -61,19 +84,13 @@ jobs:
             didn't match the configured pattern. Please ensure that the subject
             contains a ticket with "- WPB-XXX".
 
-      - name: Checkout
-        if: always()
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          sparse-checkout: .github
-
       - name: Add Failure Label
         if: failure()
         run: |
-          gh api repos/{owner}/{repo}/labels -f name="${CUSTOM_PR_LABEL}" -f color="FF0000" || true
-          gh pr edit "${HEAD}" --add-label "${CUSTOM_PR_LABEL}"
+          gh api "repos/$GH_REPO/labels" -f name="${CUSTOM_PR_LABEL}" -f color="FF0000" || true
+          gh pr edit "${PR_NUMBER}" --add-label "${CUSTOM_PR_LABEL}"
 
       - name: Remove Failure Label
         if: success()
         run: |
-          gh pr edit "${HEAD}" --remove-label "${CUSTOM_PR_LABEL}"
+          gh pr edit "${PR_NUMBER}" --remove-label "${CUSTOM_PR_LABEL}"

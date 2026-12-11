@@ -639,6 +639,7 @@ public class LegacyFeatureRepository: LegacyFeatureRepositoryInterface {
             case .assetAuditLog,
                  .cellsInternal,
                  .meetings,
+                 .meetingsPremium,
                  .simplifiedUserConnectionRequestQRCode,
                  .preventAdminlessGroups:
                 // No op: not supported in legacy repository.
@@ -688,15 +689,6 @@ public extension LegacyFeatureRepository {
         case conversationGuestLinksEnabled
         case conversationGuestLinksDisabled
         case e2eIEnabled
-
-        public var hasFurtherActions: Bool {
-            switch self {
-            case .e2eIEnabled:
-                true
-            default:
-                false
-            }
-        }
     }
 
 }

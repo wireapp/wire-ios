@@ -86,7 +86,7 @@ public final class MessageLocalStore: MessageLocalStoreProtocol {
         }
 
         return await context.perform {
-            text.mentions.any { $0.userID.uppercased() == selfUser.remoteIdentifier.uuidString }
+            text.isMentioningSelf(selfUser)
         }
     }
 
@@ -822,7 +822,7 @@ public final class MessageLocalStore: MessageLocalStoreProtocol {
 
             return [systemMessage]
 
-        case let .decryptionFailed(sender, senderClientID, remoteIdentityChanged, date):
+        case let .decryptionFailed(sender, senderClientID, remoteIdentityChanged, errorCode, date):
             guard let sender = await fetchUser(
                 id: sender.id,
                 domain: sender.domain
@@ -847,6 +847,13 @@ public final class MessageLocalStore: MessageLocalStoreProtocol {
                 clients: clients,
                 timestamp: date
             )
+
+            // Needed so `UserClient.resolveDecryptionFailedSystemMessages()` can find this message once the session
+            // with the sender's client is reset, and so the error code is available for diagnostics.
+            await context.perform {
+                systemMessage.senderClientID = senderClientID
+                systemMessage.decryptionErrorCode = errorCode.map { NSNumber(value: $0) }
+            }
 
             return [systemMessage]
 
@@ -1108,7 +1115,7 @@ public final class MessageLocalStore: MessageLocalStoreProtocol {
             senderID == clientMessage.sender?.remoteIdentifier
         else { return false }
 
-        let genericMessage: GenericMessage
+        var genericMessage: GenericMessage
         switch messageEditContent {
 
         case let .text(newText):
@@ -1130,6 +1137,12 @@ public final class MessageLocalStore: MessageLocalStoreProtocol {
                 content: multipart,
                 nonce: messageNonce
             )
+        }
+
+        // The message keeps the server timestamp of the original message, so it also keeps when the original
+        // message was written.
+        if let originalMessage = clientMessage.underlyingMessage {
+            genericMessage.copyClientCreatedAt(from: originalMessage)
         }
 
         do {

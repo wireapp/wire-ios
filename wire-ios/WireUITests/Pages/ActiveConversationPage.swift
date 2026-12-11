@@ -202,6 +202,11 @@ class ActiveConversationPage: PageModel {
         app.descendants(matching: .any)[Locators.ConversationsPage.useLeftSystemMessage.rawValue]
     }
 
+    var scheduledForDeletionSystemMessage: XCUIElement {
+        app.descendants(matching: .any)[Locators.ActiveConversationPage.scheduledForDeletionSystemMessage.rawValue]
+            .firstMatch
+    }
+
     var photoButton: XCUIElement {
         app.buttons[Locators.ActiveConversationPage.photoButton.rawValue]
     }
@@ -299,6 +304,30 @@ class ActiveConversationPage: PageModel {
         app.cells[Locators.ActiveConversationPage.linkPreviewCell.rawValue].firstMatch
     }
 
+    var mockedChromeAlert: XCUIElement {
+        app.descendants(matching: .any)[Locators.OptionsOnSettingsPage.mockedChromeAlert.rawValue].firstMatch
+    }
+
+    var mockedChromeAlertTitle: XCUIElement {
+        app.alerts.firstMatch.staticTexts[Locators.OptionsOnSettingsPage.mockedChromeAlertTitle.rawValue]
+    }
+
+    func mockedChromeAlertLink(urlPrefix: String) -> XCUIElement {
+        app.alerts.firstMatch.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", urlPrefix)).firstMatch
+    }
+
+    var mockedGoogleMapsAlert: XCUIElement {
+        app.descendants(matching: .any)[Locators.OptionsOnSettingsPage.mockedGoogleMapsAlert.rawValue].firstMatch
+    }
+
+    var mockedGoogleMapsAlertTitle: XCUIElement {
+        app.alerts.firstMatch.staticTexts[Locators.OptionsOnSettingsPage.mockedGoogleMapsAlertTitle.rawValue]
+    }
+
+    func mockedGoogleMapsAlertLink(urlPrefix: String) -> XCUIElement {
+        app.alerts.firstMatch.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", urlPrefix)).firstMatch
+    }
+
     var latestMessageCell: XCUIElement {
         conversationBackground.cells.element(boundBy: 0)
     }
@@ -388,16 +417,6 @@ class ActiveConversationPage: PageModel {
         selfDeletingMessageTimerPicker.adjust(toPickerWheelValue: duration)
         selfDeletingMessageButton.waitAndTap()
         return self
-    }
-
-    /// Photos grid sorts newest-first; 3 seeded videos always occupy indices 0-2,
-    /// so the first real image sits at index 3.
-    func imageToChoose(at index: Int = 3) -> XCUIElement {
-        app.images.element(boundBy: index).firstMatch
-    }
-
-    func videoToChoose(at index: Int = 0) -> XCUIElement {
-        app.images.element(boundBy: index).firstMatch
     }
 
     func fetchMessages() -> [String] {
@@ -574,15 +593,16 @@ class ActiveConversationPage: PageModel {
         return self
     }
 
-    func waitToUploadToFinishAndSend() {
-        XCTAssertTrue(attachmentImagePreview.waitForExistence(timeout: 3))
-
-        XCTAssertTrue(
-            sendButton.waitAndTap(timeout: 10),
-            "Send button did not become hittable for attachment"
-        )
-
-        XCTAssertTrue(attachmentImagePreview.waitForNonExistence(timeout: 10))
+    func waitToUploadToFinishAndSend() throws {
+        guard attachmentImagePreview.waitForExistence(timeout: 10) else {
+            throw RuntimeError("Drive image attachment preview did not appear")
+        }
+        guard sendButton.waitAndTap(timeout: 60, requireEnabled: true) else {
+            throw RuntimeError("Send did not become enabled and tappable for the Drive image attachment")
+        }
+        guard attachmentImagePreview.waitForNonExistence(timeout: 30) else {
+            throw RuntimeError("Drive image attachment preview remained in the composer after Send")
+        }
     }
 
     @discardableResult
@@ -644,7 +664,9 @@ class ActiveConversationPage: PageModel {
     }
 
     func openPhotosAndGrantPermission() throws -> ActiveConversationPage {
-        photoButton.waitAndTap()
+        guard photoButton.waitAndTap() else {
+            throw RuntimeError("Photos button could not be tapped")
+        }
 
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
 
@@ -656,11 +678,22 @@ class ActiveConversationPage: PageModel {
         let allowFullAccessButton = springboard.buttons[
             Locators.ActiveConversationPage.allowFullAccess.rawValue
         ].firstMatch
-        if allowFullAccessButton.waitForExistence(timeout: 2) {
-            allowFullAccessButton.tap()
+        if allowFullAccessButton.exists ||
+            (!cameraRollButton.isHittable && allowFullAccessButton.waitForExistence(timeout: 8)) {
+            guard allowFullAccessButton.waitAndTap() else {
+                throw RuntimeError("Could not grant full Photos access")
+            }
         }
 
         app.activate()
+        if !cameraRollButton.waitForExistence(timeout: 5) {
+            guard photoButton.waitAndTap() else {
+                throw RuntimeError("Photos picker did not appear after granting access")
+            }
+            guard cameraRollButton.waitForExistence(timeout: 5) else {
+                throw RuntimeError("Camera roll did not appear after reopening Photos")
+            }
+        }
         return self
     }
 
@@ -693,25 +726,29 @@ class ActiveConversationPage: PageModel {
         return self
     }
 
-    func selectImageAndSendInDriveEnabledConversation(at index: Int = 3) throws -> ActiveConversationPage {
-        if !imageToChoose(at: index).waitForExistence(timeout: 5) {
+    func selectImageAndSendInDriveEnabledConversation() throws -> ActiveConversationPage {
+        if !cameraRollButton.waitForExistence(timeout: 3) {
             photoButton.waitAndTap()
         }
         XCTAssertTrue(
-            imageToChoose(at: index).waitForExistence(timeout: 5),
-            "No image found in simulator photo library"
-        )
-        imageToChoose(at: index).waitAndTap()
-
-        XCTAssertTrue(
-            attachmentImagePreview.waitForExistence(timeout: 5),
-            "Image attachment preview did not appear"
+            cameraRollButton.waitAndTap(),
+            "cameraRollButton did not show up"
         )
 
+        let image = app.images.matching(NSPredicate(
+            format: "identifier == %@ AND NOT (label BEGINSWITH %@)",
+            Locators.PhotosAppPage.imageTile.rawValue,
+            "Video"
+        )).firstMatch
+        XCTAssertTrue(image.waitForExistence(timeout: 10), "No image found in camera roll")
+        image.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+
         XCTAssertTrue(
-            sendButton.waitAndTap(timeout: 10),
-            "Send button did not become hittable for attachment"
+            addButton.waitAndTap(),
+            "Not able to add media after selecting"
         )
+
+        try waitToUploadToFinishAndSend()
         return self
     }
 
@@ -748,16 +785,30 @@ class ActiveConversationPage: PageModel {
     }
 
     func selectVideoAndSend(at index: Int = 0) throws -> ActiveConversationPage {
-        if !videoToChoose(at: index).waitForExistence(timeout: 2) {
-            photoButton.waitAndTap()
+        if !cameraRollButton.waitForExistence(timeout: 3) {
+            XCTAssertTrue(photoButton.waitAndTap(), "Photo button did not become hittable")
         }
-        videoToChoose(at: index).waitAndTap()
+        XCTAssertTrue(
+            cameraRollButton.waitAndTap(),
+            "Camera roll button did not become hittable"
+        )
+
+        let video = app.images.matching(NSPredicate(
+            format: "identifier == %@ AND label BEGINSWITH %@",
+            Locators.PhotosAppPage.imageTile.rawValue,
+            "Video"
+        )).element(boundBy: index)
+        XCTAssertTrue(
+            video.waitForExistence(timeout: 10),
+            "No video found at index \(index) in the simulator photo library"
+        )
+        // Photos grid cells are not always directly hittable in UI tests.
+        video.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
 
         XCTAssertTrue(
-            okToSend.waitForExistence(timeout: 3),
-            "OK button did not appear after selecting media"
+            app.buttons["Choose"].waitAndTap(timeout: 10),
+            "Choose button did not become hittable after selecting video"
         )
-        okToSend.waitAndTap()
         return self
     }
 
@@ -791,21 +842,18 @@ class ActiveConversationPage: PageModel {
     @MainActor
     @discardableResult
     func recordAudioAndSend() async throws -> ActiveConversationPage {
-        audioButton.waitAndTap()
-        app.dismissAllowIfPresent()
-
-        if !startRecording.waitForExistence(timeout: 1) || !startRecording.isHittable {
-            if audioButton.waitForExistence(timeout: 2), audioButton.isHittable {
-                audioButton.tap()
-            }
+        guard audioButton.waitAndTap() else {
+            throw RuntimeError("Audio button could not be tapped")
         }
-        startRecording.waitAndTap()
-        XCTAssertTrue(
-            stopRecording.waitForExistence(timeout: 5),
-            "Audio recording not started"
-        )
+        app.dismissAllowIfPresent(timeout: 5)
 
-        stopRecording.waitAndTap()
+        guard startRecording.waitAndTap(timeout: 10) else {
+            throw RuntimeError("Record button did not become tappable after opening the audio recorder")
+        }
+        guard stopRecording.waitAndTap() else {
+            throw RuntimeError("Stop button did not become tappable after starting audio recording")
+        }
+
         heliumButton.waitAndTap()
         sendAudioButton.waitAndTap()
         return self
@@ -865,7 +913,7 @@ class ActiveConversationPage: PageModel {
         return self
     }
 
-    func openLocationInDefaultMapsApp(locationName: String) {
+    func tapLocation(named locationName: String) {
         let locationMap = app.descendants(matching: .any)
             .matching(identifier: Locators.ActiveConversationPage.locationMap.rawValue)
             .matching(NSPredicate(format: "label CONTAINS[c] %@", locationName))
@@ -875,6 +923,25 @@ class ActiveConversationPage: PageModel {
             locationMap.waitAndTap(),
             "Location \(locationName) could not be opened"
         )
+    }
+
+    func verifyLocationOpensInGoogleMapsAlert(urlPrefix: String) {
+        XCTAssertTrue(
+            mockedGoogleMapsAlert.waitForExistence(timeout: 5),
+            "Alert about opening in Google Maps did not appear"
+        )
+        XCTAssertTrue(
+            mockedGoogleMapsAlertTitle.exists,
+            "Alert title should say it opens in Google Maps"
+        )
+        XCTAssertTrue(
+            mockedGoogleMapsAlertLink(urlPrefix: urlPrefix).exists,
+            "Expected alert to show a link starting with \(urlPrefix)"
+        )
+    }
+
+    func openLocationInDefaultMapsApp(locationName: String) {
+        tapLocation(named: locationName)
 
         let mapsApp = XCUIApplication(bundleIdentifier: "com.apple.Maps")
         XCTAssertTrue(
@@ -895,6 +962,29 @@ class ActiveConversationPage: PageModel {
             line: line
         )
         return self
+    }
+
+    func tapLinkPreview() {
+        XCTAssertTrue(linkPreviewCell.waitForExistence(timeout: 10), "Link preview cell did not appear")
+        XCTAssertTrue(linkPreviewCell.waitAndTap(), "Link preview cell could not be tapped")
+    }
+
+    func verifyLinkOpenedInSafari() {
+        let safariApp = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
+        XCTAssertTrue(safariApp.wait(for: .runningForeground, timeout: 10), "Expected link to open in Safari")
+        app.activate()
+    }
+
+    func verifyLinkOpensInChromeAlert(urlPrefix: String) {
+        XCTAssertTrue(
+            mockedChromeAlert.waitForExistence(timeout: 5),
+            "Alert about opening the link in Chrome did not appear"
+        )
+        XCTAssertTrue(mockedChromeAlertTitle.exists, "Alert title should say it opens in Chrome")
+        XCTAssertTrue(
+            mockedChromeAlertLink(urlPrefix: urlPrefix).exists,
+            "Expected alert to show a link starting with \(urlPrefix)"
+        )
     }
 
     @discardableResult
@@ -936,7 +1026,7 @@ class ActiveConversationPage: PageModel {
     func verifyImagePreviewIsVisible(
     ) -> ActiveConversationPage {
         XCTAssertTrue(
-            imagePreview.waitForExistence(timeout: 10),
+            imagePreview.waitForExistence(timeout: 30),
             "Image preview did not appear"
         )
         return self
@@ -946,7 +1036,7 @@ class ActiveConversationPage: PageModel {
     func verifyVideoPreviewIsVisible(
     ) -> ActiveConversationPage {
         XCTAssertTrue(
-            videoPreview.waitForExistence(timeout: 10),
+            videoPreview.waitForExistence(timeout: 15),
             "Video preview did not appear"
         )
         return self

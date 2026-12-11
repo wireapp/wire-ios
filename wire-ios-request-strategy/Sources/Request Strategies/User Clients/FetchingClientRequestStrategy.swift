@@ -424,7 +424,7 @@ final class UserClientByQualifiedUserIDTranscoder: IdentifierObjectSyncTranscode
             let rawData = response.rawData,
             let payload = ResponsePayload(rawData, decoder: decoder),
             let selfClient = await managedObjectContext
-            .perform({ ZMUser.selfUser(in: self.managedObjectContext).selfClient() })
+                .perform({ ZMUser.selfUser(in: self.managedObjectContext).selfClient() })
         else {
             WireLogger.network.warn("Can't process response, aborting.", attributes: .safePublic)
             await managedObjectContext.perform {

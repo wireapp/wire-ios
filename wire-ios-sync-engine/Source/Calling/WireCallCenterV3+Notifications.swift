@@ -71,6 +71,28 @@ struct WireCallCenterMutedNotification: SelfPostingNotification {
     public let muted: Bool
 }
 
+public struct CallRemoteMuteNotification: SelfPostingNotification {
+    static let notificationName = Notification.Name("CallRemoteMuteNotification")
+
+    public let senderName: String?
+
+    public static func addObserver(
+        for conversation: ZMConversation,
+        context: NSManagedObjectContext,
+        using block: @escaping (String?) -> Void
+    ) -> AnyObject {
+        NotificationInContext.addObserver(
+            name: notificationName,
+            context: context.notificationContext,
+            object: conversation,
+            queue: .main
+        ) { note in
+            guard let note = note.userInfo[userInfoKey] as? CallRemoteMuteNotification else { return }
+            block(note.senderName)
+        }
+    }
+}
+
 // MARK: - Conference calling unavailable observer
 
 public protocol ConferenceCallingUnavailableObserver: AnyObject {
@@ -248,17 +270,17 @@ extension WireCallCenterV3 {
         ) { [weak observer] note in
             if let note = note
                 .userInfo[WireCallCenterCallStateNotification.userInfoKey] as? WireCallCenterCallStateNotification,
-                let context = note.context,
-                let caller = ZMUser.fetch(
-                    with: note.callerId.identifier,
-                    domain: note.callerId.domain,
-                    in: context
-                ),
-                let conversation = ZMConversation.fetch(
-                    with: note.conversationId.identifier,
-                    domain: note.conversationId.domain,
-                    in: context
-                ) {
+               let context = note.context,
+               let caller = ZMUser.fetch(
+                   with: note.callerId.identifier,
+                   domain: note.callerId.domain,
+                   in: context
+               ),
+               let conversation = ZMConversation.fetch(
+                   with: note.conversationId.identifier,
+                   domain: note.conversationId.domain,
+                   in: context
+               ) {
 
                 observer?.callCenterDidChange(
                     callState: note.callState,
@@ -285,16 +307,16 @@ extension WireCallCenterV3 {
         ) { [weak observer] note in
             if let note = note
                 .userInfo[WireCallCenterCallStateNotification.userInfoKey] as? WireCallCenterCallStateNotification,
-                let caller = ZMUser.fetch(
-                    with: note.callerId.identifier,
-                    domain: note.callerId.domain,
-                    in: context
-                ),
-                let conversation = ZMConversation.fetch(
-                    with: note.conversationId.identifier,
-                    domain: note.conversationId.domain,
-                    in: context
-                ) {
+               let caller = ZMUser.fetch(
+                   with: note.callerId.identifier,
+                   domain: note.callerId.domain,
+                   in: context
+               ),
+               let conversation = ZMConversation.fetch(
+                   with: note.conversationId.identifier,
+                   domain: note.conversationId.domain,
+                   in: context
+               ) {
                 observer?.callCenterDidChange(
                     callState: note.callState,
                     conversation: conversation,
@@ -331,12 +353,12 @@ extension WireCallCenterV3 {
         ) { [weak observer] note in
             if let note = note
                 .userInfo[WireCallCenterCallStateNotification.userInfoKey] as? WireCallCenterCallStateNotification,
-                let caller = ZMUser.fetch(
-                    with: note.callerId.identifier,
-                    domain: note.callerId.domain,
-                    in: context
-                ),
-                note.conversationId == conversation.avsIdentifier {
+               let caller = ZMUser.fetch(
+                   with: note.callerId.identifier,
+                   domain: note.callerId.domain,
+                   in: context
+               ),
+               note.conversationId == conversation.avsIdentifier {
 
                 observer?.callCenterDidChange(
                     callState: note.callState,
@@ -372,16 +394,16 @@ extension WireCallCenterV3 {
         ) { [weak observer] note in
             if let note = note
                 .userInfo[WireCallCenterMissedCallNotification.userInfoKey] as? WireCallCenterMissedCallNotification,
-                let caller = ZMUser.fetch(
-                    with: note.callerId.identifier,
-                    domain: note.callerId.domain,
-                    in: context
-                ),
-                let conversation = ZMConversation.fetch(
-                    with: note.conversationId.identifier,
-                    domain: note.conversationId.domain,
-                    in: context
-                ) {
+               let caller = ZMUser.fetch(
+                   with: note.callerId.identifier,
+                   domain: note.callerId.domain,
+                   in: context
+               ),
+               let conversation = ZMConversation.fetch(
+                   with: note.conversationId.identifier,
+                   domain: note.conversationId.domain,
+                   in: context
+               ) {
 
                 observer?.callCenterMissedCall(
                     conversation: conversation,
@@ -402,17 +424,17 @@ extension WireCallCenterV3 {
         ) { [weak observer] note in
             if let note = note
                 .userInfo[WireCallCenterMissedCallNotification.userInfoKey] as? WireCallCenterMissedCallNotification,
-                let context = note.context,
-                let caller = ZMUser.fetch(
-                    with: note.callerId.identifier,
-                    domain: note.callerId.domain,
-                    in: context
-                ),
-                let conversation = ZMConversation.fetch(
-                    with: note.conversationId.identifier,
-                    domain: note.conversationId.domain,
-                    in: context
-                ) {
+               let context = note.context,
+               let caller = ZMUser.fetch(
+                   with: note.callerId.identifier,
+                   domain: note.callerId.domain,
+                   in: context
+               ),
+               let conversation = ZMConversation.fetch(
+                   with: note.conversationId.identifier,
+                   domain: note.conversationId.domain,
+                   in: context
+               ) {
 
                 observer?.callCenterMissedCall(
                     conversation: conversation,
@@ -480,10 +502,10 @@ extension WireCallCenterV3 {
         ) { [weak observer] note in
             guard
                 let note = note
-                .userInfo[
-                    WireCallCenterCallParticipantNotification
-                        .userInfoKey
-                ] as? WireCallCenterCallParticipantNotification,
+                    .userInfo[
+                        WireCallCenterCallParticipantNotification
+                            .userInfoKey
+                    ] as? WireCallCenterCallParticipantNotification,
                 let observer,
                 note.conversationId == conversation.avsIdentifier
             else { return }

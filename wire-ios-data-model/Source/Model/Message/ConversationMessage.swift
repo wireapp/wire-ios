@@ -180,6 +180,12 @@ public protocol SwiftConversationMessage {
     /// The list of users who didn't receive the message (e.g their backend is offline)
     var failedToSendUsers: [UserType] { get }
 
+    /// The time at which the sender's client created the message, as claimed by the sender.
+    ///
+    /// Nobody can verify this value. Use it only to tell users that a message was written earlier than
+    /// it was sent, never for ordering, unread state or expiry.
+    var clientCreatedAt: Date? { get }
+
 }
 
 public extension ZMConversationMessage {
@@ -381,7 +387,7 @@ public extension ZMMessage {
     }
 
     @objc var canBeDeleted: Bool {
-        deliveryState != .pending
+        deliveryState != .pending || (self as? any PendingMessageDeletable)?.isDeletableWhilePending == true
     }
 
     @objc var hasBeenDeleted: Bool {

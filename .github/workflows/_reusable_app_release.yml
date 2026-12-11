@@ -6,7 +6,7 @@ on:
         type: string
       mac_runner:
         type: string
-        default: cirrus
+        default: in-house
       is_cloud_build:
         type: boolean
         default: true
@@ -70,7 +70,7 @@ on:
         required: true
       BETA_TESTFLIGHT_LINK:
         required: true
-      EDGE_TESTFLIGHT_LINK:
+      ALPHA_TESTFLIGHT_LINK:
         required: true
       COUNTLY_PRODUCTION_KEY:
         required: true
@@ -118,9 +118,8 @@ jobs:
       build_number: ${{ steps.build-info.outputs.build_number }}
     runs-on: >-
       ${{
-        inputs.mac_runner == 'in-house' && fromJSON('["self-hosted", "in-house", "delivery"]') ||
         inputs.mac_runner == 'github' && 'macos-26' ||
-        'ghcr.io/cirruslabs/macos-runner:tahoe'
+        fromJSON('["self-hosted", "in-house", "delivery"]')
       }}
     env:
       S3_BUCKET: "z-lohika"
@@ -163,22 +162,22 @@ jobs:
       - name: Cache Swift Packages
         uses: ./.github/actions/cache-swift-packages
         with:
-          cache_enabled: ${{ inputs.mac_runner != 'in-house' }}
+          cache_enabled: ${{ inputs.mac_runner == 'github' }}
 
       - name: Setup Ruby
-        uses: ruby/setup-ruby@afeafc3d1ab54a631816aba4c914a0081c12ff2f # v1.310.0
+        uses: ruby/setup-ruby@7eaac3fe3108dfb746bef3a3c1a21344d57923c7 # v1.348.0
         with:
           bundler-cache: true
           
       - name: Install ImageMagick
-        if: ${{ inputs.mac_runner != 'in-house' }}
+        if: ${{ inputs.mac_runner == 'github' }}
         uses: gerlero/brew-install@5e2f576b2a0ede9d50a5b08c0099c70fdda0b0b9 # v1.1.2
         with:
           packages: imagemagick ghostscript freetype
           cache: false
 
       - name: Configure AWS Credentials
-        uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4.3.1
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
@@ -206,7 +205,7 @@ jobs:
           C3_S3_SUBFOLDER_RESTRICTED: ${{ secrets.C3_S3_SUBFOLDER_RESTRICTED }}
           C3_S3_SUBFOLDER_PRODUCTION: ${{ secrets.C3_S3_SUBFOLDER_PRODUCTION }}
           BETA_TESTFLIGHT_LINK: ${{ secrets.BETA_TESTFLIGHT_LINK }}
-          EDGE_TESTFLIGHT_LINK: ${{ secrets.EDGE_TESTFLIGHT_LINK }}
+          ALPHA_TESTFLIGHT_LINK: ${{ secrets.ALPHA_TESTFLIGHT_LINK }}
           PLAYGROUND_TESTFLIGHT_LINK: ${{ secrets.PLAYGROUND_TESTFLIGHT_LINK }}
           COUNTLY_PRODUCTION_KEY: ${{ secrets.COUNTLY_PRODUCTION_KEY }}
           COUNTLY_INTERNAL_KEY: ${{ secrets.COUNTLY_INTERNAL_KEY }}
@@ -226,6 +225,7 @@ jobs:
         with:
           name: build-logs (${{ github.run_id }} - ${{ github.run_attempt}})
           path: |
+            DerivedData/**/Logs/**
             /Users/runner/Library/Developer/Xcode/DerivedData/**/Logs/**
             ~/Library/Logs/DiagnosticReports/**
             build/**
@@ -239,7 +239,7 @@ jobs:
             **/.post_build/*.env
       - name: Load .env file
         if: always()
-        uses: xom9ikk/dotenv@ac290ca23a42155a0cba1031d23afa46240116a9 # v2.3.0
+        uses: xom9ikk/dotenv@d0a56edc74279820eabbe34477511327e710d0de # v2.4.0
         with:
           path: fastlane/.post_build
       - name: Export build info
@@ -251,10 +251,17 @@ jobs:
             echo "build_version=$BUILD_VERSION"
             echo "build_number=$BUILD_NUMBER"
           } >> "$GITHUB_OUTPUT"
-      - uses: akiojin/decode-base64-github-action@82bef0d9c88d987dc48c45218029b8b8426b3e33 # v1.0.2
+      - name: Decode S3 paths
         id: base64-decoded-S3_PATHS
-        with:
-          base64: ${{ env.S3_PATHS }}
+        run: |
+          [ -n "${S3_PATHS:-}" ] || { echo "::error::S3_PATHS is missing or empty"; exit 1; }
+          delimiter="EOF_$(uuidgen)"
+          {
+            echo "decoded<<$delimiter"
+            printf '%s' "$S3_PATHS" | base64 --decode
+            echo
+            echo "$delimiter"
+          } >> "$GITHUB_OUTPUT"
       - name: Notify on Wire if succeeded
         if: success()
         continue-on-error: true

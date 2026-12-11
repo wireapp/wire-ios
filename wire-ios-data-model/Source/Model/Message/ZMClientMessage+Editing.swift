@@ -61,7 +61,12 @@ extension ZMClientMessage {
         }
 
         do {
-            let genericMessage = GenericMessage(content: originalText.applyEdit(from: messageEdit.text), nonce: nonce)
+            var genericMessage = GenericMessage(content: originalText.applyEdit(from: messageEdit.text), nonce: nonce)
+            // The message keeps the server timestamp of the original message, so it also keeps when the original
+            // message was written.
+            if let originalMessage = underlyingMessage {
+                genericMessage.copyClientCreatedAt(from: originalMessage)
+            }
             try setUnderlyingMessage(genericMessage)
         } catch {
             WireLogger.messageProcessing.warn("Failed to process message edit.", attributes: .safePublic)

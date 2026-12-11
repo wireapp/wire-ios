@@ -273,7 +273,8 @@ public final class ClientSessionComponent {
 
     private lazy var pullAllFeatureConfigsSync = PullAllFeatureConfigsSync(
         api: featureConfigsAPI,
-        store: featureConfigsLocalStore
+        store: featureConfigsLocalStore,
+        repository: featureConfigRepository
     )
 
     private lazy var pullConversationLabelsSync = PullConversationLabelsSync(
@@ -419,6 +420,11 @@ public final class ClientSessionComponent {
         mlsService: mlsService
     )
 
+    private lazy var proteusSessionRepairScheduler = ProteusSessionRepairScheduler(
+        journal: journal,
+        context: syncContext
+    )
+
     public private(set) lazy var incrementalSync = IncrementalSync(
         selfClientID: selfClientID,
         pushChannelAPI: pushChannelAPI,
@@ -432,6 +438,7 @@ public final class ClientSessionComponent {
         liveBrokenGroupSubject: liveBrokenGroupSubject,
         journal: journal,
         mlsGroupRepairAgent: mlsGroupRepairAgent,
+        pendingProteusSessionRepairScheduler: proteusSessionRepairScheduler,
         earService: earService,
         backgroundTaskExecuter: backgroundTaskExecuter,
         beforeProcessingLiveEvent: { [weak self] event in
@@ -454,6 +461,7 @@ public final class ClientSessionComponent {
             coreCryptoProvider: coreCryptoProvider,
             journal: journal,
             mlsGroupRepairAgent: mlsGroupRepairAgent,
+            pendingProteusSessionRepairScheduler: proteusSessionRepairScheduler,
             earService: earService,
             backgroundTaskExecuter: backgroundTaskExecuter,
             createPushChannelState: { [selfClientID] in
@@ -546,7 +554,9 @@ public final class ClientSessionComponent {
         userClientsLocalStore: userClientsLocalStore,
         messageLocalStore: messageLocalStore,
         userLocalStore: userLocalStore,
-        conversationLocalStore: conversationLocalStore
+        conversationLocalStore: conversationLocalStore,
+        bufferedMessageRecoveryTracker: BufferedMLSMessageRecoveryTracker(journal: journal),
+        proteusSessionRepairScheduler: proteusSessionRepairScheduler
     )
 
     private lazy var conversationAccessUpdateEventProcessor = ConversationAccessUpdateEventProcessor(
@@ -745,6 +755,27 @@ public final class ClientSessionComponent {
         }
     )
 
+    public func joinMeeting(
+        domain: String,
+        key: String,
+        code: String,
+        password: String?
+    ) async throws -> WireDataModel.QualifiedID {
+        let response = try await meetingsAPI.joinMeeting(
+            domain: domain,
+            key: key,
+            code: code,
+            password: password
+        )
+
+        await conversationRepository.storeConversation(response.conversation.toDomainModel(), timestamp: .now)
+        await syncContext.perform { [syncContext] in _ = syncContext.saveOrRollback() }
+        await meetingRepository.storeMeeting(response.meeting)
+
+        return response.conversation.qualifiedID?.toDomainModel()
+            ?? response.meeting.conversationID.toDomainModel()
+    }
+
     private func reconcileRefreshedMeetingReminders(_ meetings: [Meeting]) async {
         let scheduler = MeetingReminderScheduler()
         guard await featureConfigRepository.isFeatureEnabled(.meetings) else {
@@ -909,6 +940,7 @@ public final class ClientSessionComponent {
             return
         }
         guard case let .text(content)? = notification else { return }
+        guard await userLocalStore.fetchSelfUserAvailability() != .away else { return }
         await completionHandlers.onMeetingNotification(content)
     }
 

@@ -322,9 +322,17 @@ internal enum L10n {
       }
     }
     internal enum Conversation {
+      internal enum ApplyChangesButton {
+        /// Apply changes
+        internal static let description = L10n.tr("Accessibility", "conversation.applyChangesButton.description", fallback: "Apply changes")
+      }
       internal enum AudioButton {
         /// Record an audio message
         internal static let description = L10n.tr("Accessibility", "conversation.audioButton.description", fallback: "Record an audio message")
+      }
+      internal enum AudioButtonDisabled {
+        /// Record an audio message, disabled in viewer access
+        internal static let description = L10n.tr("Accessibility", "conversation.audioButtonDisabled.description", fallback: "Record an audio message, disabled in viewer access")
       }
       internal enum BackButton {
         /// Go back to conversation list
@@ -337,6 +345,12 @@ internal enum L10n {
       internal enum BulletListButton {
         /// Use bullet list
         internal static let description = L10n.tr("Accessibility", "conversation.bulletListButton.description", fallback: "Use bullet list")
+      }
+      internal enum Camera {
+        internal enum MaximizeButton {
+          /// Maximize view
+          internal static let description = L10n.tr("Accessibility", "conversation.camera.maximizeButton.description", fallback: "Maximize view")
+        }
       }
       internal enum CameraButton {
         /// Take or select a photo
@@ -380,6 +394,14 @@ internal enum L10n {
         /// Legal hold
         internal static let description = L10n.tr("Accessibility", "conversation.legalHoldIcon.description", fallback: "Legal hold")
       }
+      internal enum LinkPreviewImage {
+        /// Preview image for link to %@
+        internal static func description(_ p1: Any) -> String {
+          return L10n.tr("Accessibility", "conversation.linkPreviewImage.description", String(describing: p1), fallback: "Preview image for link to %@")
+        }
+        /// Link preview image
+        internal static let fallbackDescription = L10n.tr("Accessibility", "conversation.linkPreviewImage.fallbackDescription", fallback: "Link preview image")
+      }
       internal enum LocationButton {
         /// Share your location
         internal static let description = L10n.tr("Accessibility", "conversation.locationButton.description", fallback: "Share your location")
@@ -387,6 +409,10 @@ internal enum L10n {
       internal enum MentionButton {
         /// Mention someone
         internal static let description = L10n.tr("Accessibility", "conversation.mentionButton.description", fallback: "Mention someone")
+      }
+      internal enum MentionSuggestion {
+        /// Double tap to mention this person
+        internal static let hint = L10n.tr("Accessibility", "conversation.mentionSuggestion.hint", fallback: "Double tap to mention this person")
       }
       internal enum MessageInfo {
         /// Double tap to hide or show message info
@@ -396,7 +422,23 @@ internal enum L10n {
         /// Triple tap to open messaging options
         internal static let hint = L10n.tr("Accessibility", "conversation.messageOptions.hint", fallback: "Triple tap to open messaging options")
       }
+      internal enum MessageStatus {
+        /// Delivered
+        internal static let delivered = L10n.tr("Accessibility", "conversation.messageStatus.delivered", fallback: "Delivered")
+        /// Read
+        internal static let seen = L10n.tr("Accessibility", "conversation.messageStatus.seen", fallback: "Read")
+        /// Read by %d
+        internal static func seenByMultiple(_ p1: Int) -> String {
+          return L10n.tr("Accessibility", "conversation.messageStatus.seenByMultiple", p1, fallback: "Read by %d")
+        }
+        /// Sending
+        internal static let sending = L10n.tr("Accessibility", "conversation.messageStatus.sending", fallback: "Sending")
+        /// Sent
+        internal static let sent = L10n.tr("Accessibility", "conversation.messageStatus.sent", fallback: "Sent")
+      }
       internal enum MoreButton {
+        /// Close more messaging options
+        internal static let closeDescription = L10n.tr("Accessibility", "conversation.moreButton.closeDescription", fallback: "Close more messaging options")
         /// Open more messaging options
         internal static let description = L10n.tr("Accessibility", "conversation.moreButton.description", fallback: "Open more messaging options")
       }
@@ -1267,13 +1309,16 @@ internal enum L10n {
       internal enum Message {
         internal enum MaxOne {
           /// You can only use one account at once on this device. Log out of this account or select Later to log out of the other account.
-          internal static let removeOne = L10n.tr("Localizable", "account_limit_alert.message.max_one.remove_one", fallback: "You can only use one account at once on this device. Log out of this account or select Later to log out of the other account.")
+          /// Create a backup to preserve your conversation history.
+          internal static let removeOne = L10n.tr("Localizable", "account_limit_alert.message.max_one.remove_one", fallback: "You can only use one account at once on this device. Log out of this account or select Later to log out of the other account.\nCreate a backup to preserve your conversation history.")
           /// You can only use one account at once on this device. Log out of this account or select Later to log out of the other accounts.
-          internal static let removeTwo = L10n.tr("Localizable", "account_limit_alert.message.max_one.remove_two", fallback: "You can only use one account at once on this device. Log out of this account or select Later to log out of the other accounts.")
+          /// Create a backup to preserve your conversation history.
+          internal static let removeTwo = L10n.tr("Localizable", "account_limit_alert.message.max_one.remove_two", fallback: "You can only use one account at once on this device. Log out of this account or select Later to log out of the other accounts.\nCreate a backup to preserve your conversation history.")
         }
         internal enum MaxTwo {
           /// You can only use two accounts at once on this device. Log out of this account or select Later to log out of the other account.
-          internal static let removeOne = L10n.tr("Localizable", "account_limit_alert.message.max_two.remove_one", fallback: "You can only use two accounts at once on this device. Log out of this account or select Later to log out of the other account.")
+          /// Create a backup to preserve your conversation history.
+          internal static let removeOne = L10n.tr("Localizable", "account_limit_alert.message.max_two.remove_one", fallback: "You can only use two accounts at once on this device. Log out of this account or select Later to log out of the other account.\nCreate a backup to preserve your conversation history.")
         }
       }
       internal enum Title {
@@ -1420,6 +1465,12 @@ internal enum L10n {
       }
     }
     internal enum Call {
+      /// You were muted by %@
+      internal static func remoteMutedBy(_ p1: Any) -> String {
+        return L10n.tr("Localizable", "call.remote_muted_by", String(describing: p1), fallback: "You were muted by %@")
+      }
+      /// You were muted by an admin
+      internal static let remoteMutedByAdmin = L10n.tr("Localizable", "call.remote_muted_by_admin", fallback: "You were muted by an admin")
       internal enum Actions {
         internal enum Label {
           /// Accept call
@@ -1925,6 +1976,10 @@ internal enum L10n {
         internal static let save = L10n.tr("Localizable", "content.message.save", fallback: "Save")
         /// Sign
         internal static let sign = L10n.tr("Localizable", "content.message.sign", fallback: "Sign")
+        /// %1$@ (written: %2$@)
+        internal static func timestampWrittenEarlier(_ p1: Any, _ p2: Any) -> String {
+          return L10n.tr("Localizable", "content.message.timestamp_written_earlier", String(describing: p1), String(describing: p2), fallback: "%1$@ (written: %2$@)")
+        }
         /// Unlike
         internal static let unlike = L10n.tr("Localizable", "content.message.unlike", fallback: "Unlike")
         internal enum AudioMessage {
@@ -2571,6 +2626,12 @@ internal enum L10n {
             }
           }
         }
+        internal enum OfflineNotice {
+          /// Your messages will be sent once you are online again.
+          internal static let message = L10n.tr("Localizable", "content.system.offline_notice.message", fallback: "Your messages will be sent once you are online again.")
+          /// You are offline.
+          internal static let title = L10n.tr("Localizable", "content.system.offline_notice.title", fallback: "You are offline.")
+        }
         internal enum RenamedConv {
           /// %@ renamed the conversation
           internal static func title(_ p1: Any) -> String {
@@ -2887,6 +2948,10 @@ internal enum L10n {
             /// Tap to send
             internal static let tapSend = L10n.tr("Localizable", "conversation.input_bar.audio_message.tooltip.tap_send", fallback: "Tap to send")
           }
+        }
+        internal enum MentionAll {
+          /// Mention everyone in this conversation
+          internal static let subtitle = L10n.tr("Localizable", "conversation.input_bar.mention_all.subtitle", fallback: "Mention everyone in this conversation")
         }
         internal enum MessagePreview {
           /// Replying to message: %@
@@ -4241,6 +4306,20 @@ internal enum L10n {
           }
         }
       }
+      internal enum Meeting {
+        internal enum Alert {
+          /// This meeting is password protected
+          internal static let message = L10n.tr("Localizable", "join.meeting.alert.message", fallback: "This meeting is password protected")
+          internal enum JoinAction {
+            /// Join Meeting
+            internal static let title = L10n.tr("Localizable", "join.meeting.alert.joinAction.title", fallback: "Join Meeting")
+          }
+          internal enum Textfield {
+            /// Enter meeting password
+            internal static let placeholder = L10n.tr("Localizable", "join.meeting.alert.textfield.placeholder", fallback: "Enter meeting password")
+          }
+        }
+      }
     }
     internal enum KeyboardPhotosAccess {
       internal enum Denied {
@@ -4602,6 +4681,18 @@ internal enum L10n {
           internal static let hide = L10n.tr("Localizable", "message.delete_dialog.action.hide", fallback: "Delete for Me")
         }
       }
+      internal enum DeletePendingFailed {
+        /// You can delete this message once it has been sent.
+        internal static let message = L10n.tr("Localizable", "message.delete_pending_failed.message", fallback: "You can delete this message once it has been sent.")
+        /// Sending Message
+        internal static let title = L10n.tr("Localizable", "message.delete_pending_failed.title", fallback: "Sending Message")
+      }
+      internal enum EditPendingFailed {
+        /// You can edit this message once it has been sent.
+        internal static let message = L10n.tr("Localizable", "message.edit_pending_failed.message", fallback: "You can edit this message once it has been sent.")
+        /// Sending Message
+        internal static let title = L10n.tr("Localizable", "message.edit_pending_failed.title", fallback: "Sending Message")
+      }
       internal enum Menu {
         internal enum Edit {
           /// Edit
@@ -4631,6 +4722,10 @@ internal enum L10n {
       /// Sent: %@
       internal static func subtitleSendDate(_ p1: Any) -> String {
         return L10n.tr("Localizable", "message_details.subtitle_send_date", String(describing: p1), fallback: "Sent: %@")
+      }
+      /// Written: %@
+      internal static func subtitleWrittenDate(_ p1: Any) -> String {
+        return L10n.tr("Localizable", "message_details.subtitle_written_date", String(describing: p1), fallback: "Written: %@")
       }
       /// Username
       internal static let userHandleSubtitleLabel = L10n.tr("Localizable", "message_details.user_handle_subtitle_label", fallback: "Username")
@@ -5199,6 +5294,10 @@ internal enum L10n {
         /// Wire’s Support team will never reach out to you in the app.
         internal static func identityWarning(_ p1: Any) -> String {
           return L10n.tr("Localizable", "profile.details.identity_warning", String(describing: p1), fallback: "Get certainty about %@’s identity before connecting.\nWire’s Support team will never reach out to you in the app.")
+        }
+        /// You can communicate with %@ once they are set up.
+        internal static func nonContactable(_ p1: Any) -> String {
+          return L10n.tr("Localizable", "profile.details.non_contactable", String(describing: p1), fallback: "You can communicate with %@ once they are set up.")
         }
         /// external
         internal static let partner = L10n.tr("Localizable", "profile.details.partner", fallback: "external")
@@ -6638,6 +6737,22 @@ internal enum L10n {
             internal enum LinkIsInvalid {
               /// The conversation link is invalid.
               internal static let message = L10n.tr("Localizable", "url_action.join_conversation.error.alert.link_is_invalid.message", fallback: "The conversation link is invalid.")
+            }
+          }
+        }
+      }
+      internal enum JoinMeeting {
+        internal enum Error {
+          internal enum Alert {
+            /// You could not join the meeting
+            internal static let title = L10n.tr("Localizable", "url_action.join_meeting.error.alert.title", fallback: "You could not join the meeting")
+            internal enum LinkIsInvalid {
+              /// The meeting link is invalid.
+              internal static let message = L10n.tr("Localizable", "url_action.join_meeting.error.alert.link_is_invalid.message", fallback: "The meeting link is invalid.")
+            }
+            internal enum MeetingIsFull {
+              /// The meeting is full.
+              internal static let message = L10n.tr("Localizable", "url_action.join_meeting.error.alert.meeting_is_full.message", fallback: "The meeting is full.")
             }
           }
         }

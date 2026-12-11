@@ -17,23 +17,32 @@
 //
 
 public import Foundation
+public import SwiftUI
 public import UIKit
-public import WireCallingDomain
-
-import SwiftUI
 import WireCallingData
+public import WireCallingDomain
 import WireCallingUI
-import WireFoundation
+import WireDesign
+public import WireFoundation
 
 public struct WireMeetingsFactory {
 
     private let selfUserID: UUID
     private let supportsMeetingLinks: Bool
+    private let isClipboardEnabled: Bool
+    private let makeMemberAvatar: @MainActor (QualifiedID) -> AnyView?
 
     @MainActor
-    public init(selfUserID: UUID, supportsMeetingLinks: Bool = false) {
+    public init(
+        selfUserID: UUID,
+        supportsMeetingLinks: Bool = false,
+        isClipboardEnabled: Bool = true,
+        makeMemberAvatar: @escaping @MainActor (QualifiedID) -> AnyView? = { _ in nil }
+    ) {
         self.selfUserID = selfUserID
         self.supportsMeetingLinks = supportsMeetingLinks
+        self.isClipboardEnabled = isClipboardEnabled
+        self.makeMemberAvatar = makeMemberAvatar
     }
 
     @MainActor
@@ -42,7 +51,7 @@ public struct WireMeetingsFactory {
         memberRepository: any MeetingMemberRepositoryProtocol,
         conversationRepository: any MeetingConversationRepositoryProtocol,
         callRepository: any MeetingCallRepositoryProtocol,
-        accentColorState: WireMeetingsAccentColorState
+        presentationState: WireMeetingsPresentationState
     ) -> UIViewController {
         let currentDateProvider = makeCurrentDateProvider()
 
@@ -50,7 +59,7 @@ public struct WireMeetingsFactory {
             meetingRepository: meetingRepository,
             conversationRepository: conversationRepository
         )
-        let updateMeetingUseCase = UpdateMeetingUseCase(
+        let updateMeetingUseCase = makeUpdateMeetingUseCase(
             meetingRepository: meetingRepository,
             conversationRepository: conversationRepository
         )
@@ -59,17 +68,20 @@ public struct WireMeetingsFactory {
             currentDateProvider: currentDateProvider
         )
         let observeMeetingChangesUseCase = ObserveMeetingChangesUseCase(repository: meetingRepository)
-        let deleteMeetingUseCase = DeleteMeetingUseCase(
+        let deleteMeetingUseCase = makeDeleteMeetingUseCase(
             meetingRepository: meetingRepository,
-            conversationRepository: conversationRepository,
-            cancelReminders: { accountID, meetingID in
-                await MeetingReminderScheduler().cancelAll(accountID: accountID, meetingID: meetingID)
-            },
-            selfUserID: selfUserID
+            conversationRepository: conversationRepository
         )
         let observeAttendedMeetingsUseCase = ObserveAttendedMeetingsUseCase(repository: callRepository)
         let joinMeetingCallUseCase = JoinMeetingCallUseCase(repository: callRepository)
         let searchMembersUseCase = SearchMembersUseCase(repository: memberRepository)
+        let fetchMeetingLink: @Sendable (QualifiedID) async throws -> MeetingLink? = {
+            try await meetingRepository.fetchMeetingLink(id: $0)
+        }
+        let refreshMeetingLink: @Sendable (QualifiedID, String?) async throws -> MeetingLink? = {
+            try await meetingRepository.refreshMeetingLink(id: $0, password: $1)
+        }
+        let isMeetingsPremiumEnabled: @MainActor () -> Bool = { presentationState.canManageMeetingLinks }
         let meetingsViewModel = AllMeetingsViewModel(
             currentDateProvider: currentDateProvider,
             upcomingMeetingsUseCase: fetchUpcomingMeetingsUseCase,
@@ -78,6 +90,9 @@ public struct WireMeetingsFactory {
             selfUserID: selfUserID,
             observeAttendedMeetingsUseCase: observeAttendedMeetingsUseCase,
             joinMeetingCallUseCase: joinMeetingCallUseCase,
+            fetchMeetingLink: supportsMeetingLinks ? fetchMeetingLink : nil,
+            refreshMeetingLink: supportsMeetingLinks ? refreshMeetingLink : nil,
+            isMeetingsPremiumEnabled: isMeetingsPremiumEnabled,
             makeFormViewModel: { mode, onSuccess in
                 MeetingFormViewModel(
                     mode: mode,
@@ -86,6 +101,9 @@ public struct WireMeetingsFactory {
                     updateMeetingUseCase: updateMeetingUseCase,
                     currentDateProvider: currentDateProvider,
                     supportsMeetingLinks: supportsMeetingLinks,
+                    fetchMeetingLink: supportsMeetingLinks ? fetchMeetingLink : nil,
+                    refreshMeetingLink: supportsMeetingLinks ? refreshMeetingLink : nil,
+                    isMeetingsPremiumEnabled: isMeetingsPremiumEnabled,
                     onSuccess: onSuccess
                 )
             }
@@ -94,8 +112,11 @@ public struct WireMeetingsFactory {
             rootView: AnyView(
                 WireMeetingsRootView(
                     viewModel: meetingsViewModel,
-                    accentColorState: accentColorState
+                    presentationState: presentationState
                 )
+                .environment(\.isClipboardEnabled, isClipboardEnabled)
+                .environment(\.supportsMeetingEmailInvitations, supportsMeetingLinks)
+                .environment(\.meetingMemberAvatarProvider, MeetingMemberAvatarProvider(makeMemberAvatar))
             )
         )
     }
@@ -123,6 +144,42 @@ public struct WireMeetingsFactory {
             }
         #endif
         return createUseCase
+    }
+
+    private func makeUpdateMeetingUseCase(
+        meetingRepository: any MeetingRepositoryProtocol,
+        conversationRepository: any MeetingConversationRepositoryProtocol
+    ) -> any UpdateMeetingUseCaseProtocol {
+        let updateUseCase = UpdateMeetingUseCase(
+            meetingRepository: meetingRepository,
+            conversationRepository: conversationRepository
+        )
+        #if DEBUG
+            if let failureID = UITestConfig.environment?.meetingsUpdateFailureID {
+                return MeetingsUITestUpdateUseCase(wrapping: updateUseCase, failureID: failureID)
+            }
+        #endif
+        return updateUseCase
+    }
+
+    private func makeDeleteMeetingUseCase(
+        meetingRepository: any MeetingRepositoryProtocol,
+        conversationRepository: any MeetingConversationRepositoryProtocol
+    ) -> any DeleteMeetingUseCaseProtocol {
+        let deleteUseCase = DeleteMeetingUseCase(
+            meetingRepository: meetingRepository,
+            conversationRepository: conversationRepository,
+            cancelReminders: { accountID, meetingID in
+                await MeetingReminderScheduler().cancelAll(accountID: accountID, meetingID: meetingID)
+            },
+            selfUserID: selfUserID
+        )
+        #if DEBUG
+            if let failureID = UITestConfig.environment?.meetingsDeleteFailureID {
+                return MeetingsUITestDeleteUseCase(wrapping: deleteUseCase, failureID: failureID)
+            }
+        #endif
+        return deleteUseCase
     }
 
     private func makeFetchUpcomingMeetingsUseCase(

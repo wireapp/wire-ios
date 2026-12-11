@@ -329,6 +329,7 @@ final class MockLocationMessageData: NSObject, LocationMessageData {
 }
 
 class MockMessage: NSObject, ZMConversationMessage, ConversationCompositeMessage, SwiftConversationMessage {
+
     // MARK: - ConversationCompositeMessage
 
     var compositeMessageData: CompositeMessageData?
@@ -369,6 +370,7 @@ class MockMessage: NSObject, ZMConversationMessage, ConversationCompositeMessage
     var deliveryState: ZMDeliveryState = .delivered
     var expirationReason: ExpirationReason? = .other
     var failedToSendUsers: [UserType] = []
+    var clientCreatedAt: Date?
 
     var imageMessageData: ZMImageMessageData? = .none
     var knockMessageData: ZMKnockMessageData? = .none

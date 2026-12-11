@@ -16,12 +16,11 @@
 // along with this program. If not, see http://www.gnu.org/licenses/.
 //
 
-package import WireCallingDomain
 package import Foundation
-package import WireFoundation
-
 import SwiftUI
+package import WireCallingDomain
 import WireCallingDomainSupport
+package import WireFoundation
 import WireLogging
 
 /// ViewModel responsible for the AllMeetingsView screen.
@@ -32,15 +31,23 @@ package final class AllMeetingsViewModel {
 
     private let makeFormViewModel: @MainActor (
         _ mode: MeetingFormViewModel.Mode,
-        _ onSuccess: @escaping (Meeting) -> Void
+        _ onSuccess: @escaping (Meeting, URL?, Bool) -> Void
     ) -> MeetingFormViewModel
 
     package let meetingsViewModel: MeetingsViewModel
 
     var presentedFormMode: MeetingFormViewModel.Mode?
     var hasJoinError = false
+    var presentedLink: MeetingLinkViewModel?
+    var createdMeetingLink: URL?
+    private(set) var createdMeetingHasEmailInvitees = false
 
     private let joinMeetingCallUseCase: any JoinMeetingCallUseCaseProtocol
+    private let fetchMeetingLink: (@Sendable (QualifiedID) async throws -> MeetingLink?)?
+    private let refreshMeetingLink: (@Sendable (QualifiedID, String?) async throws -> MeetingLink?)?
+    private let isMeetingsPremiumEnabled: @MainActor () -> Bool
+
+    var canManageMeetingLinks: Bool { fetchMeetingLink != nil && isMeetingsPremiumEnabled() }
 
     package init(
         currentDateProvider: any CurrentDateProviding,
@@ -51,9 +58,12 @@ package final class AllMeetingsViewModel {
         selfUserID: UUID,
         observeAttendedMeetingsUseCase: (any ObserveAttendedMeetingsUseCaseProtocol)? = nil,
         joinMeetingCallUseCase: any JoinMeetingCallUseCaseProtocol,
+        fetchMeetingLink: (@Sendable (QualifiedID) async throws -> MeetingLink?)? = nil,
+        refreshMeetingLink: (@Sendable (QualifiedID, String?) async throws -> MeetingLink?)? = nil,
+        isMeetingsPremiumEnabled: @escaping @MainActor () -> Bool,
         makeFormViewModel: @escaping @MainActor (
             _ mode: MeetingFormViewModel.Mode,
-            _ onSuccess: @escaping (Meeting) -> Void
+            _ onSuccess: @escaping (Meeting, URL?, Bool) -> Void
         ) -> MeetingFormViewModel
     ) {
         self.meetingsViewModel = MeetingsViewModel(
@@ -66,6 +76,9 @@ package final class AllMeetingsViewModel {
             observeAttendedMeetingsUseCase: observeAttendedMeetingsUseCase
         )
         self.joinMeetingCallUseCase = joinMeetingCallUseCase
+        self.fetchMeetingLink = fetchMeetingLink
+        self.refreshMeetingLink = refreshMeetingLink
+        self.isMeetingsPremiumEnabled = isMeetingsPremiumEnabled
         self.makeFormViewModel = makeFormViewModel
     }
 
@@ -83,16 +96,33 @@ package final class AllMeetingsViewModel {
         presentedFormMode = .edit(meeting)
     }
 
+    func meetingLinkTapped(_ meeting: Meeting) {
+        guard isMeetingsPremiumEnabled(), let fetchMeetingLink, meetingsViewModel.isOrganizer(meeting) else { return }
+        let refreshLink: (@Sendable (String?) async throws -> MeetingLink?)? = if let refreshMeetingLink {
+            { try await refreshMeetingLink(meeting.id, $0) }
+        } else {
+            nil
+        }
+        presentedLink = MeetingLinkViewModel(
+            isEnabled: isMeetingsPremiumEnabled,
+            fetchLink: { try await fetchMeetingLink(meeting.id) },
+            refreshLink: refreshLink
+        )
+    }
+
     func joinMeetingTapped(_ occurrence: MeetingOccurrence) async {
         await joinCall(conversationID: occurrence.conversationID)
     }
 
     func makeMeetingFormViewModel(mode: MeetingFormViewModel.Mode) -> MeetingFormViewModel {
-        makeFormViewModel(mode) { [weak self] meeting in
+        makeFormViewModel(mode) { [weak self] meeting, link, hasEmailInvitees in
             guard let self else { return }
             presentedFormMode = nil
             if case .instant = mode {
                 Task { await self.joinCall(conversationID: meeting.conversationID) }
+            } else if case .scheduled = mode, canManageMeetingLinks {
+                createdMeetingHasEmailInvitees = hasEmailInvitees
+                createdMeetingLink = link
             }
         }
     }

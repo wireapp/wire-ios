@@ -48,6 +48,7 @@ public class Feature: ZMManagedObject {
         case mls
         case mlsMigration
         case meetings
+        case meetingsPremium
         case selfDeletingMessages
         case preventAdminlessGroups
 
@@ -247,6 +248,7 @@ public class Feature: ZMManagedObject {
              .mls,
              .mlsMigration,
              .meetings,
+             .meetingsPremium,
              .preventAdminlessGroups:
             break
         }

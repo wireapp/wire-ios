@@ -349,7 +349,8 @@ final class NSEClientScope: Component<NSEClientScopeDependency> {
         shared {
             MLSMessageDecryptor(
                 mlsDecryptionService: mlsDecryptionService,
-                conversationLocalStore: conversationLocalStore
+                conversationLocalStore: conversationLocalStore,
+                bufferedMessageRecoveryTracker: BufferedMLSMessageRecoveryTracker(journal: dependency.journal)
             )
         }
     }
@@ -360,7 +361,10 @@ final class NSEClientScope: Component<NSEClientScopeDependency> {
                 proteusMessageDecryptor: proteusMessageDecryptor,
                 mlsMessageDecryptor: mlsMessageDecryptor,
                 mlsService: nil,
-                messageLocalStore: messageLocalStore
+                messageLocalStore: messageLocalStore,
+                // Only recorded here: a running app doesn't see the flag the extension saves, so the app schedules
+                // the repair itself.
+                proteusSessionRepairScheduler: ProteusSessionRepairRecorder(journal: dependency.journal)
             )
         }
     }
@@ -487,6 +491,8 @@ final class NSEClientScope: Component<NSEClientScopeDependency> {
 
             return ConversationEventNotificationBuilder(
                 validator: validator,
+                answeredElsewhereCallTracker: .init(userDefaults: dependency.sharedUserDefaults),
+                accountID: dependency.accountID,
                 conversationMessageAddEventNotificationBuilder: conversationMessageAddEventNotificationBuilder,
                 conversationMemberLeaveEventNotificationBuilder: conversationMemberLeaveEventNotificationBuilder,
                 conversationMemberJoinEventNotificationBuilder: conversationMemberJoinEventNotificationBuilder,
@@ -771,6 +777,7 @@ final class NSEClientScope: Component<NSEClientScopeDependency> {
         ShowNotificationUseCase(
             contentHandler: contentHandler,
             conversationLocalStore: conversationLocalStore,
+            userLocalStore: userLocalStore,
             selectedAccount: dependency.account,
             accountManager: dependency.accountManager,
             databaseSaver: databaseSaver

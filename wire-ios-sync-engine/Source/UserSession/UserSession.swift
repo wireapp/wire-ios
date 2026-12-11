@@ -16,12 +16,11 @@
 // along with this program. If not, see http://www.gnu.org/licenses/.
 //
 
-public import WireFoundation
-
 import Foundation
 import LocalAuthentication
 import WireDataModel
 import WireDomain
+public import WireFoundation
 
 /// An abstraction of the user session for use in the presentation
 /// layer.
@@ -220,6 +219,8 @@ public protocol UserSession: AnyObject {
 
     var e2eiFeature: Feature.E2EI { get }
 
+    var selfDeletingMessagesFeature: Feature.SelfDeletingMessages { get }
+
     var mlsFeature: Feature.MLS { get }
 
     var channelsFeature: Feature.Channels { get }
@@ -227,6 +228,8 @@ public protocol UserSession: AnyObject {
     var isWireDriveEnabled: Bool { get }
 
     var isMeetingsEnabled: Bool { get }
+
+    var isMeetingsPremiumEnabled: Bool { get }
 
     var wireDriveBackendURL: URL? { get }
 
@@ -304,8 +307,6 @@ public protocol UserSession: AnyObject {
 
     func resolveOneOnOneConversation(with userID: WireDataModel
         .QualifiedID) async throws -> OneOnOneConversationResolution
-
-    func e2eIdentityUpdateCertificateUpdateStatus() -> E2EIdentityCertificateUpdateStatusUseCaseProtocol?
 
     // MARK: - Dependency Injection
 

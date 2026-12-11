@@ -33,6 +33,7 @@ public enum DeveloperFlag: String, CaseIterable {
     case forceDatabaseLoadingFailure
     case ignoreIncomingEvents
     case newRegistration
+    case mentionAll
     case noAPNSTokenCache
     case showCreateMLSGroupToggle
     case showUnreadConversationsFilter
@@ -47,6 +48,7 @@ public enum DeveloperFlag: String, CaseIterable {
     case simulateUnestablishedMLSGroup
     case unSafeLogsForPublic
     case useBackgroundActivityFactoryInAppBackgroundTaskExecuter
+    case simulateAppTerminationInBackground
 
     public var description: String {
         switch self {
@@ -101,6 +103,9 @@ public enum DeveloperFlag: String, CaseIterable {
         case .lowKeyPackageCount:
             "Turn on to set the minimum number of packages to 1"
 
+        case .mentionAll:
+            "Turn on to enable @all mentions in group conversations"
+
         case .enabledCCDebugLogs:
             "Turn on to enable Core Crypto debug logs"
 
@@ -124,6 +129,9 @@ public enum DeveloperFlag: String, CaseIterable {
 
         case .useBackgroundActivityFactoryInAppBackgroundTaskExecuter:
             "Turn on to use BackgroundActivityFactory in AppBackgroundTaskExecuter"
+
+        case .simulateAppTerminationInBackground:
+            "Turn on to simulate app termination in background"
         }
     }
 

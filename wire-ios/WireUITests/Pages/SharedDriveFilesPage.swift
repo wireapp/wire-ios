@@ -21,12 +21,14 @@ import XCTest
 
 class SharedDriveFilesPage: PageModel {
 
+    private let headerName: String
+
     override var pageMainElement: XCUIElement {
         sharedDrivePageHeader
     }
 
     var sharedDrivePageHeader: XCUIElement {
-        app.staticTexts[Locators.WireDrive.FilesPage.sharedDrivePageHeader.rawValue]
+        app.staticTexts[headerName]
     }
 
     private var fileTexts: XCUIElementQuery {
@@ -64,8 +66,9 @@ class SharedDriveFilesPage: PageModel {
     }
 
     var moreButton: XCUIElement {
-        app.buttons
+        app.descendants(matching: .any)
             .matching(identifier: Locators.WireDrive.FilesContentPage.fileItem(0))
+            .matching(NSPredicate(format: "label == %@", Locators.WireDrive.FilesPage.moreOptions.rawValue))
             .firstMatch
     }
 
@@ -143,16 +146,19 @@ class SharedDriveFilesPage: PageModel {
         fileTexts.count
     }
 
+    init(headerName: String? = nil) throws {
+        self.headerName = headerName ?? Locators.WireDrive.FilesPage.sharedDrivePageHeader.rawValue
+    }
+
     @discardableResult
-    func verifyFileTypeAndMetadata(
-        name: String,
-        file: StaticString = #filePath,
-        line: UInt = #line
-    ) throws -> SharedDriveFilesPage {
-        XCTAssertTrue(fileIcon.waitForExistence(timeout: 3))
-        XCTAssertTrue(fileIcon.exists, file: file, line: line)
-        XCTAssertTrue(fileMetadataText.label.contains(".png"), file: file, line: line)
-        XCTAssertTrue(fileMetadataText.label.contains(name), file: file, line: line)
+    func verifyFileTypeAndMetadata(name: String) throws -> SharedDriveFilesPage {
+        guard fileMetadataText.waitForExistence(timeout: 15) else {
+            throw RuntimeError("The uploaded sketch did not appear in Shared Drive")
+        }
+        XCTAssertTrue(fileIcon.waitForExistence(timeout: 10), "The uploaded sketch icon did not appear")
+        let metadata = fileMetadataText.label
+        XCTAssertTrue(metadata.contains(".png"), "Expected a PNG in Shared Drive. Found: \(metadata)")
+        XCTAssertTrue(metadata.contains(name), "Expected metadata for \(name). Found: \(metadata)")
         return try SharedDriveFilesPage()
     }
 
@@ -160,10 +166,13 @@ class SharedDriveFilesPage: PageModel {
         fileMetadataText.label
     }
 
-    func openMoreOptionsOnFileAndDelete()  throws -> SharedDriveFilesPage {
-        moreButton.tap()
-        deleteOnMenuContext.tap()
-        deleteOptionOnBottomSheet.tap()
+    func openMoreOptionsOnFileAndDelete() throws -> SharedDriveFilesPage {
+        guard moreButton.waitAndTap(timeout: 15) else {
+            throw RuntimeError("The Shared Drive file menu did not become tappable")
+        }
+        guard deleteOnMenuContext.waitAndTap(), deleteOptionOnBottomSheet.waitAndTap() else {
+            throw RuntimeError("Could not confirm moving the file to the recycle bin")
+        }
         return try SharedDriveFilesPage()
     }
 
@@ -175,19 +184,23 @@ class SharedDriveFilesPage: PageModel {
     }
 
     func verifyFileMovedToSharedDrive(fileName: String) -> Bool {
-        while !fileMetadataText.exists {
-            pullToRefresh()
+        for attempt in 0 ..< 3 {
+            if fileMetadataText.waitForExistence(timeout: 5) {
+                return fileMetadataText.label.contains(fileName)
+            }
+            if attempt < 2 {
+                pullToRefresh()
+            }
         }
-
-        return fileMetadataText.label.contains(fileName)
+        return false
     }
 
     private func pullToRefresh() {
-        let table = app.tables.firstMatch
-        XCTAssertTrue(table.waitForExistence(timeout: 3))
+        let list = app.collectionViews.firstMatch
+        XCTAssertTrue(list.waitForExistence(timeout: 3))
 
-        let start = table.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2))
-        let end = table.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
+        let start = list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2))
+        let end = list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
 
         start.press(forDuration: 0.1, thenDragTo: end)
     }
@@ -210,17 +223,11 @@ class SharedDriveFilesPage: PageModel {
     }
 
     func verifyFileIsCreated(fileName: String, fileExtension: String) -> Bool {
-        app.staticTexts
-            .matching(NSPredicate(format: "label CONTAINS %@", "\(fileName).\(fileExtension)"))
-            .firstMatch
-            .waitForExistence(timeout: 5)
+        fileRow(named: "\(fileName).\(fileExtension)").waitForExistence(timeout: 15)
     }
 
     func verifyFolderIsCreated(folderName: String) -> Bool {
-        app.staticTexts
-            .matching(identifier: folderName)
-            .element
-            .waitForExistence(timeout: 2)
+        fileRow(named: folderName).waitForExistence(timeout: 15)
     }
 
     // MARK: - Sort and filter
@@ -267,7 +274,204 @@ class SharedDriveFilesPage: PageModel {
             .firstMatch
     }
 
+    // MARK: - Multiple selection
+
+    var listedFileNames: [String] {
+        listedItems.allElementsBoundByIndex.compactMap { $0.label.components(separatedBy: ",").first }
+    }
+
+    func waitForOfflineAvailability(ofFileNamed name: String, timeout: TimeInterval = 15) -> Bool {
+        let predicate = NSPredicate(format: "label CONTAINS %@", "Available offline")
+        let expectation = XCTNSPredicateExpectation(predicate: predicate, object: fileRow(named: name))
+        return XCTWaiter().wait(for: [expectation], timeout: timeout) == .completed
+    }
+
+    func makeSelectedItemsAvailableOffline() {
+        let button = app.buttons[Locators.WireDrive.FilesPage.makeAvailableOfflineFloatingButton.rawValue]
+        XCTAssertTrue(button.waitAndTap(timeout: 3), "Make available offline button wasn't tappable")
+    }
+
+    func removeOfflineAccessOnSelectedItems() {
+        let button = app.buttons[Locators.WireDrive.FilesPage.removeAvailableOfflineFloatingButton.rawValue]
+        XCTAssertTrue(button.waitAndTap(timeout: 3), "Remove offline access button wasn't tappable")
+    }
+
+    func selectItems(named names: [String]) {
+        XCTAssertTrue(moreOptionOnSharedDrive.waitAndTap(timeout: 3))
+        XCTAssertTrue(app.buttons[Locators.WireDrive.FilesPage.selectItems.rawValue].waitAndTap(timeout: 3))
+
+        for name in names {
+            XCTAssertTrue(fileRow(named: name).waitAndTap(timeout: 5), "Item '\(name)' couldn't be selected")
+        }
+    }
+
+    func moveSelectedItems(toFolder folderName: String) {
+        let moveToFolderButton = app.buttons[Locators.WireDrive.FilesPage.moveToFolderFloatingButton.rawValue]
+        XCTAssertTrue(moveToFolderButton.waitAndTap(timeout: 3), "Move to folder button wasn't tappable")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label == %@", folderName)).element(boundBy: 1)
+            .waitAndTap(timeout: 5))
+
+        let moveHereButton = app.buttons[Locators.WireDrive.MoveToFolderPage.moveHere.rawValue]
+        XCTAssertTrue(moveHereButton.waitAndTap(timeout: 5), "Move confirmation button wasn't tappable")
+        XCTAssertTrue(moveHereButton.waitForNonExistence(timeout: 10), "Move sheet wasn't dismissed")
+    }
+
+    func tapDeleteFloatingButton() {
+        let deleteButton = app.buttons[Locators.WireDrive.FilesPage.deleteFloatingButton.rawValue]
+        XCTAssertTrue(deleteButton.waitAndTap(timeout: 3), "Delete button wasn't tappable")
+    }
+
+    func confirmDeleteOnBottomSheet() {
+        XCTAssertTrue(deleteOptionOnBottomSheet.waitAndTap(timeout: 3), "Delete confirmation wasn't tappable")
+        XCTAssertTrue(deleteOptionOnBottomSheet.waitForNonExistence(timeout: 10), "Delete sheet wasn't dismissed")
+    }
+
+    // MARK: - Direct uploads
+
+    private var uploadMenuButton: XCUIElement {
+        app.buttons["Upload"].firstMatch
+    }
+
+    private var uploadMediaButton: XCUIElement {
+        app.buttons[Locators.WireDrive.UploadsPage.uploadMedia.rawValue].firstMatch
+    }
+
+    private var listedItems: XCUIElementQuery {
+        app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH %@", "fileItem"))
+    }
+
+    var numberOfListedItems: Int {
+        listedItems.count
+    }
+
+    /// Uploads a randomly chosen image from the native photo picker into the folder currently displayed.
+    @discardableResult
+    func uploadRandomMedia(folderName: String? = nil) throws -> SharedDriveFilesPage {
+        app.buttons[Locators.WireDrive.FilesPage.moreOptions.rawValue]
+            .firstMatch
+            .waitAndTap(timeout: 10)
+
+        XCTAssertTrue(
+            uploadMenuButton.waitAndTap(timeout: 3),
+            "Upload menu didn't show up"
+        )
+
+        XCTAssertTrue(
+            uploadMediaButton.waitAndTap(timeout: 3),
+            "Upload media button didn't show up"
+        )
+
+        // Handle the Photos permission prompt.
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+
+        for label in ["Allow Full Access", "Allow"] {
+            let button = springboard.buttons[label].firstMatch
+
+            if button.waitForExistence(timeout: 2) {
+                button.tap()
+                break
+            }
+        }
+
+        // PHPickerViewController exposes the actual photo/video cells
+        // with the PXGGridLayout-Info accessibility identifier.
+        let mediaItems = app.images.matching(
+            NSPredicate(format: "identifier == %@", Locators.PhotosAppPage.imageTile.rawValue)
+        )
+
+        XCTAssertTrue(
+            mediaItems.firstMatch.waitForExistence(timeout: 10),
+            "No media found in the photo picker"
+        )
+
+        let mediaCount = mediaItems.count
+
+        XCTAssertGreaterThan(
+            mediaCount,
+            0,
+            "Photo picker contains no media items"
+        )
+
+        let randomIndex = Int.random(in: 0 ..< mediaCount)
+        let mediaItem = mediaItems.element(boundBy: randomIndex)
+
+        // iOS 26 workaround:
+        // PXGGridLayout-Info exists but is not reported as hittable,
+        // so tap its screen coordinate instead of calling mediaItem.tap().
+        let frame = mediaItem.frame
+
+        XCTAssertFalse(
+            frame.isEmpty,
+            "Selected media item has an invalid frame"
+        )
+
+        let center = CGVector(
+            dx: frame.midX / app.frame.width,
+            dy: frame.midY / app.frame.height
+        )
+
+        app.coordinate(withNormalizedOffset: center).tap()
+
+        // Selecting media should enable the trailing checkmark button.
+        let navigationBar = app.navigationBars.matching(identifier: "Photos").element
+
+        XCTAssertTrue(
+            navigationBar.waitForExistence(timeout: 5),
+            "Photo picker navigation bar didn't appear"
+        )
+
+        let addButton = navigationBar.buttons.matching(identifier: "Add").element
+
+        XCTAssertTrue(
+            addButton.waitAndTap(timeout: 5),
+            "Trailing checkmark button wasn't tappable"
+        )
+
+        // Verify that the picker was dismissed.
+        XCTAssertTrue(
+            app.buttons[Locators.WireDrive.FilesPage.moreOptions.rawValue]
+                .firstMatch
+                .waitForExistence(timeout: 10),
+            "Photos picker didn't return to the app"
+        )
+
+        return try SharedDriveFilesPage(headerName: folderName)
+    }
+
+    /// The list grows once the upload has finished and the folder has reloaded.
+    func verifyMediaIsUploaded(previousItemCount: Int, timeout: TimeInterval = 60) -> Bool {
+        let predicate = NSPredicate { [weak self] _, _ in
+            (self?.numberOfListedItems ?? 0) > previousItemCount
+        }
+        let expectation = XCTNSPredicateExpectation(predicate: predicate, object: nil)
+        return XCTWaiter().wait(for: [expectation], timeout: timeout) == .completed
+    }
+
+    func openFolder(named folderName: String) throws -> SharedDriveFilesPage {
+        let folder = app.staticTexts[folderName].firstMatch
+        XCTAssertTrue(folder.waitAndTap(timeout: 5), "Folder '\(folderName)' didn't show up")
+        return try SharedDriveFilesPage(headerName: folderName)
+    }
+
     var searchTextField: XCUIElement {
         app.searchFields.firstMatch
+    }
+
+    var noSearchResults: XCUIElement {
+        app.staticTexts[Locators.WireDrive.FilesInfoPage.noFilesSearchTitle.rawValue]
+    }
+
+    @discardableResult
+    func searchFiles(named text: String) -> Self {
+        XCTAssertTrue(searchTextField.waitAndTap(), "File search field did not become hittable")
+        let clearButton = searchTextField.buttons.firstMatch
+        if clearButton.exists {
+            XCTAssertTrue(clearButton.waitAndTap(), "File search could not be cleared")
+            XCTAssertTrue(clearButton.waitForNonExistence(timeout: 3), "File search did not finish clearing")
+            XCTAssertTrue(searchTextField.waitAndTap(), "File search field did not regain focus")
+        }
+        searchTextField.typeText(text + "\n")
+        XCTAssertEqual(searchTextField.value as? String, text, "File search did not retain the entered query")
+        return self
     }
 }

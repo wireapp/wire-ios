@@ -39,6 +39,10 @@ final class ProfileFooterView: ConversationDetailFooterView {
     /// The action on the left button.
     var leftAction: ProfileAction?
 
+    var isUserNonContactable = false {
+        didSet { updateLeftButton() }
+    }
+
     /// The actions hidden behind the ellipsis on the right.
     var rightActions: [ProfileAction]?
 
@@ -69,6 +73,7 @@ final class ProfileFooterView: ConversationDetailFooterView {
 
         self.leftAction = leftAction
         self.rightActions = rightActions
+        updateLeftButton()
 
         // Display the left action
         if let leftAction {
@@ -86,10 +91,22 @@ final class ProfileFooterView: ConversationDetailFooterView {
         }
     }
 
+    /// A non-contactable user can't be contacted yet, neither by starting a conversation nor by a connection request.
+    private func updateLeftButton() {
+        let contactsUser = leftAction == .startOneToOne || leftAction == .connect
+        leftButton.isEnabled = !(isUserNonContactable && contactsUser)
+        leftButton.alpha = leftButton.isEnabled ? 1 : 0.4
+        if leftButton.isEnabled {
+            leftButton.accessibilityTraits.remove(.notEnabled)
+        } else {
+            leftButton.accessibilityTraits.insert(.notEnabled)
+        }
+    }
+
     // MARK: - Events
 
     override func leftButtonTapped(_ sender: IconButton) {
-        guard let leftAction else { return }
+        guard leftButton.isEnabled, let leftAction else { return }
         delegate?.footerView(self, shouldPerformAction: leftAction)
     }
 

@@ -176,6 +176,15 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
                 "application:handleEventsForBackgroundURLSession:completionHandler: session identifier: \(identifier)"
             )
 
+        // Claimed here, before scene routing: a background-only relaunch may have no connected
+        // scene yet, and `sceneDelegate` would then be nil, silently dropping this handler.
+        if AppDependencies.wireDriveUploadSessions.handleEventsForBackgroundURLSession(
+            identifier: identifier,
+            completionHandler: completionHandler
+        ) {
+            return
+        }
+
         sceneDelegate?.application(
             application,
             handleEventsForBackgroundURLSession: identifier,
@@ -229,6 +238,14 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
             }
             AccountManager.delete(at: rootURL)
             let fileManager = FileManager.default
+            // Remove encrypted stores before resetKeychain removes their keys.
+            do {
+                try fileManager.removeItem(at: AccountURLs(root: rootURL).accountData)
+            } catch CocoaError.fileNoSuchFile {
+                // No account data exists on the first launch.
+            } catch {
+                preconditionFailure("Unable to reset account data")
+            }
             let directories: [FileManager.SearchPathDirectory] = [
                 .documentDirectory,
                 .cachesDirectory,

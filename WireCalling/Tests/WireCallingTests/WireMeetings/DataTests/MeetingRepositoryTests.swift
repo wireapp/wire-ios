@@ -102,6 +102,97 @@ struct MeetingRepositoryTests {
         #expect(localStore.deleteMeetingIdQualifiedIDVoidReceivedInvocations.isEmpty)
     }
 
+    // MARK: - fetchMeetingLink
+
+    @Test
+    func fetchMeetingLinkRequiresURLAndPasswordStateWithoutChangingStore() async throws {
+        let response = Scaffolding.meetingResponse
+        let url = try #require(response.link)
+        let cases: [(URL?, Bool?, MeetingLink?)] = [
+            (url, true, MeetingLink(url: url, hasPassword: true)),
+            (url, false, MeetingLink(url: url, hasPassword: false)),
+            (url, nil, nil),
+            (nil, true, nil)
+        ]
+        for (link, hasPassword, expected) in cases {
+            meetingsAPI.getMeetingId_MockValue = MeetingResponse(
+                id: response.id,
+                title: response.title,
+                creatorID: response.creatorID,
+                startTime: response.startTime,
+                endTime: response.endTime,
+                conversationID: response.conversationID,
+                invitedEmails: response.invitedEmails,
+                isTrial: response.isTrial,
+                createdAt: response.createdAt,
+                updatedAt: response.updatedAt,
+                link: link,
+                hasPassword: hasPassword
+            )
+
+            #expect(try await sut.fetchMeetingLink(id: Scaffolding.meetingID) == expected)
+        }
+        #expect(meetingsAPI.getMeetingId_Invocations == Array(repeating: Scaffolding.meetingID, count: cases.count))
+        #expect(localStore.storeMeetingMeetingMeetingVoidReceivedInvocations.isEmpty)
+        #expect(localStore.deleteMeetingIdQualifiedIDVoidReceivedInvocations.isEmpty)
+    }
+
+    @Test
+    func refreshMeetingLinkMapsResponseWithoutChangingStore() async throws {
+        let source = Scaffolding.meetingResponse
+        let response = MeetingResponse(
+            id: source.id,
+            title: source.title,
+            creatorID: source.creatorID,
+            startTime: source.startTime,
+            endTime: source.endTime,
+            conversationID: source.conversationID,
+            invitedEmails: source.invitedEmails,
+            isTrial: source.isTrial,
+            createdAt: source.createdAt,
+            updatedAt: source.updatedAt,
+            timeZoneIdentifier: source.timeZoneIdentifier,
+            link: source.link,
+            hasPassword: true
+        )
+        let url = try #require(response.link)
+        meetingsAPI.refreshMeetingLinkIdPassword_MockValue = response
+
+        let link = try await sut.refreshMeetingLink(id: Scaffolding.meetingID, password: "new-password")
+
+        #expect(link == MeetingLink(url: url, hasPassword: true))
+        #expect(meetingsAPI.refreshMeetingLinkIdPassword_Invocations.count == 1)
+        #expect(meetingsAPI.refreshMeetingLinkIdPassword_Invocations.first?.id == Scaffolding.meetingID)
+        #expect(meetingsAPI.refreshMeetingLinkIdPassword_Invocations.first?.password == "new-password")
+        #expect(localStore.storeMeetingMeetingMeetingVoidReceivedInvocations.isEmpty)
+        #expect(localStore.deleteMeetingIdQualifiedIDVoidReceivedInvocations.isEmpty)
+    }
+
+    @Test
+    func refreshMeetingLinkReturnsNilWhenResponseHasNoLink() async throws {
+        let response = Scaffolding.meetingResponse
+        meetingsAPI.refreshMeetingLinkIdPassword_MockValue = MeetingResponse(
+            id: response.id,
+            title: response.title,
+            creatorID: response.creatorID,
+            startTime: response.startTime,
+            endTime: response.endTime,
+            conversationID: response.conversationID,
+            invitedEmails: response.invitedEmails,
+            isTrial: response.isTrial,
+            createdAt: response.createdAt,
+            updatedAt: response.updatedAt,
+            link: nil,
+            hasPassword: nil
+        )
+
+        let link = try await sut.refreshMeetingLink(id: Scaffolding.meetingID, password: nil)
+
+        #expect(link == nil)
+        #expect(localStore.storeMeetingMeetingMeetingVoidReceivedInvocations.isEmpty)
+        #expect(localStore.deleteMeetingIdQualifiedIDVoidReceivedInvocations.isEmpty)
+    }
+
     // MARK: - pullMeetings
 
     @Test
@@ -117,6 +208,10 @@ struct MeetingRepositoryTests {
         // Then
 
         #expect(localStore.replaceAllMeetingsWithMeetingsMeetingVoidReceivedInvocations.count == 1)
+        #expect(
+            localStore.replaceAllMeetingsWithMeetingsMeetingVoidReceivedInvocations.first?.first?.invitedEmails
+                == Scaffolding.meetingResponse.invitedEmails
+        )
         #expect(
             localStore.replaceAllMeetingsWithMeetingsMeetingVoidReceivedInvocations.first?.map(\.id)
                 == [Scaffolding.meetingID]
@@ -415,6 +510,21 @@ struct MeetingRepositoryTests {
     }
 
     @Test
+    func fetchMeetingsReturnsEmptyListWhenTheAPIDoesNotSupportMeetings() async throws {
+        meetingsAPI.listMeetings_MockError = MeetingsAPIError.unsupportedEndpointForAPIVersion
+        localStore.storedMeetingsMeetingReturnValue = []
+
+        let meetings = try await sut.fetchMeetings(
+            in: Scaffolding.referenceDate ..< Date.distantFuture,
+            offset: 0,
+            limit: 10
+        )
+
+        #expect(meetings.isEmpty)
+        #expect(localStore.replaceAllMeetingsWithMeetingsMeetingVoidReceivedInvocations.isEmpty)
+    }
+
+    @Test
     func fetchMeetingsRetriesMissingConversationUntilResolved() async throws {
         let pulls = ConversationPulls()
         let sut = MeetingRepository(
@@ -469,55 +579,179 @@ struct MeetingRepositoryTests {
     // MARK: - updateMeeting
 
     @Test
-    func updateMeetingSendsCurrentTimeZone() async throws {
+    func updateMeetingTitleOnlySendsCurrentTimeZone() async throws {
+        // Submit the existing dates and recurrence with a new title.
         meetingsAPI.updateMeetingIdParameters_MockValue = Scaffolding.meetingResponse
-
         _ = try await sut.updateMeeting(
             id: Scaffolding.meetingID,
-            title: Scaffolding.meetingResponse.title,
+            title: "Renamed meeting",
             startTime: Scaffolding.meetingResponse.startTime,
             endTime: Scaffolding.meetingResponse.endTime,
             recurrence: MeetingRecurrence(frequency: .weekly, interval: 1)
         )
 
+        // WPB-28918 introduced sending the device zone on every update request.
         let parameters = try #require(meetingsAPI.updateMeetingIdParameters_Invocations.first?.parameters)
         let payload = try #require(
             JSONSerialization.jsonObject(with: JSONEncoder().encode(parameters)) as? [String: Any]
         )
+        #expect(parameters.title == "Renamed meeting")
         #expect(payload["tzid"] as? String == TimeZone.current.identifier)
+    }
+
+    @Test
+    func updateMeetingStoresAndPullsUpdatedTimeZoneAndRecurrence() async throws {
+        // Given: the server updates the series to the device zone, which differs from its old zone.
+        let updatedTimeZone = TimeZone.current.identifier
+        let originalTimeZone = updatedTimeZone == "Europe/Berlin" ? "America/New_York" : "Europe/Berlin"
+        var updatedCalendar = Calendar(identifier: .gregorian)
+        updatedCalendar.timeZone = TimeZone.current
+        let start = try #require(
+            updatedCalendar.date(from: DateComponents(year: 2026, month: 10, day: 25, hour: 10))
+        )
+        let end = start.addingTimeInterval(1800)
+        let recurrence = WireNetwork.MeetingRecurrence(frequency: .weekly, interval: 1, until: nil)
+        let original = Scaffolding.response(
+            timeZoneIdentifier: originalTimeZone,
+            recurrence: recurrence,
+            startTime: start,
+            endTime: end
+        )
+        let updatedResponse = Scaffolding.response(
+            timeZoneIdentifier: updatedTimeZone,
+            recurrence: recurrence,
+            startTime: original.startTime,
+            endTime: original.endTime
+        )
+        meetingsAPI.getMeetingId_MockValue = original
+        let beforeEdit = try #require(try await sut.pullMeeting(id: Scaffolding.meetingID))
+        #expect(beforeEdit.timeZoneIdentifier == originalTimeZone)
+        meetingsAPI.updateMeetingIdParameters_MockValue = updatedResponse
+
+        // When: the request and mocked server response use the current device zone.
+        let updated = try await sut.updateMeeting(
+            id: Scaffolding.meetingID,
+            title: original.title,
+            startTime: original.startTime,
+            endTime: original.endTime,
+            recurrence: WireCallingDomain.MeetingRecurrence(frequency: .weekly, interval: 1)
+        )
+
+        // Then: the response zone is stored, the weekly rule remains, and a pull keeps both.
+        let parameters = try #require(meetingsAPI.updateMeetingIdParameters_Invocations.first?.parameters)
+        #expect(parameters.timeZoneIdentifier == updatedTimeZone)
+        #expect(parameters.recurrence??.frequency == .weekly)
+        #expect(updated.timeZoneIdentifier == updatedTimeZone)
+        #expect(updated.recurrence == WireCallingDomain.MeetingRecurrence(frequency: .weekly, interval: 1))
+
+        meetingsAPI.getMeetingId_MockValue = updatedResponse
+        let pulled = try #require(try await sut.pullMeeting(id: Scaffolding.meetingID))
+        #expect(pulled.timeZoneIdentifier == updatedTimeZone)
+        #expect(pulled.recurrence == WireCallingDomain.MeetingRecurrence(frequency: .weekly, interval: 1))
+        let stored = localStore.storeMeetingMeetingMeetingVoidReceivedInvocations
+        #expect(stored.map(\.timeZoneIdentifier) == [originalTimeZone, updatedTimeZone, updatedTimeZone])
+        #expect(stored.allSatisfy { $0.recurrence == updated.recurrence })
+
+        let occurrences = MeetingOccurrencePaginator().occurrences(
+            for: [pulled],
+            startingAt: start,
+            offset: 0,
+            limit: 2
+        )
+        let expectedNextStart = try #require(
+            updatedCalendar.date(from: DateComponents(year: 2026, month: 11, day: 1, hour: 10))
+        )
+        #expect(occurrences.map(\.start) == [start, expectedNextStart])
+        #expect(occurrences.map { updatedCalendar.component(.hour, from: $0.start) } == [10, 10])
+    }
+
+    // MARK: - Email invitations
+
+    @Test
+    func updateInvitedEmailsRetriesOnlyPendingChangesAfterRemovalFails() async throws {
+        let current = ["Already@example.com", "Remove@Example.com", "other-device@example.com"]
+        meetingsAPI.getMeetingId_MockValue = Scaffolding.response(invitedEmails: current)
+        meetingsAPI.addMeetingInvitationsIdEmails_MockMethod = { _, _ in }
+        meetingsAPI.removeMeetingInvitationsIdEmails_MockMethod = { _, _ in }
+        meetingsAPI.removeMeetingInvitationsIdEmails_MockError = MeetingsAPIError.accessDenied
+
+        await #expect(throws: MeetingsAPIError.accessDenied) {
+            try await sut.updateInvitedEmails(
+                id: Scaffolding.meetingID,
+                adding: ["already@EXAMPLE.COM", "New@example.com"],
+                removing: ["remove@example.com", "gone@example.com"]
+            )
+        }
+
+        meetingsAPI.getMeetingId_MockValue = Scaffolding.response(invitedEmails: current + ["New@example.com"])
+        meetingsAPI.removeMeetingInvitationsIdEmails_MockError = nil
+        try await sut.updateInvitedEmails(
+            id: Scaffolding.meetingID,
+            adding: ["already@EXAMPLE.COM", "New@example.com"],
+            removing: ["remove@example.com", "gone@example.com"]
+        )
+
+        #expect(meetingsAPI.getMeetingId_Invocations == [Scaffolding.meetingID, Scaffolding.meetingID])
+        #expect(
+            localStore.storeMeetingMeetingMeetingVoidReceivedInvocations.map(\.invitedEmails)
+                == [current, current + ["New@example.com"]]
+        )
+        let additions = meetingsAPI.addMeetingInvitationsIdEmails_Invocations
+        #expect(additions.map(\.id) == [Scaffolding.meetingID])
+        #expect(additions.map(\.emails) == [["New@example.com"]])
+        let removals = meetingsAPI.removeMeetingInvitationsIdEmails_Invocations
+        #expect(removals.map(\.id) == [Scaffolding.meetingID, Scaffolding.meetingID])
+        #expect(removals.map(\.emails) == [["Remove@Example.com"], ["Remove@Example.com"]])
     }
 
     // MARK: - createMeeting
 
-    @Test
-    func createMeetingCreatesMeetingViaAPIAndStoresIt() async throws {
+    @Test(
+        "createMeeting sends the current time zone",
+        arguments: [WireCallingDomain.MeetingType.scheduled, .immediate]
+    )
+    func createMeetingSendsCurrentTimeZone(type: WireCallingDomain.MeetingType) async throws {
         // Mock
 
-        meetingsAPI.createMeetingParameters_MockValue = Scaffolding.meetingResponse
+        let expectedTimeZone = TimeZone.current.identifier
+        let response = Scaffolding.response(
+            timeZoneIdentifier: expectedTimeZone,
+            recurrence: nil,
+            startTime: Scaffolding.meetingResponse.startTime,
+            endTime: Scaffolding.meetingResponse.endTime
+        )
+        meetingsAPI.createMeetingParameters_MockValue = response
 
         // When
 
         let result = try await sut.createMeeting(
-            title: Scaffolding.meetingResponse.title,
-            startTime: Scaffolding.meetingResponse.startTime,
-            endTime: Scaffolding.meetingResponse.endTime,
+            title: response.title,
+            startTime: response.startTime,
+            endTime: response.endTime,
             recurrence: nil,
-            type: .immediate,
-            password: " exact password "
+            type: type,
+            password: type == .immediate ? " exact password " : nil
         )
 
         // Then
 
-        #expect(meetingsAPI.createMeetingParameters_Invocations.count == 1)
-        #expect(
-            meetingsAPI.createMeetingParameters_Invocations.first?.timeZoneIdentifier == TimeZone.current.identifier
+        let parameters = try #require(meetingsAPI.createMeetingParameters_Invocations.first)
+        let payload = try #require(
+            JSONSerialization.jsonObject(with: JSONEncoder().encode(parameters)) as? [String: Any]
         )
-        #expect(meetingsAPI.createMeetingParameters_Invocations.first?.type == .immediate)
-        #expect(meetingsAPI.createMeetingParameters_Invocations.first?.password == " exact password ")
-        #expect(result.link == Scaffolding.meetingResponse.link)
+        #expect(parameters.timeZoneIdentifier == expectedTimeZone)
+        #expect(payload["tzid"] as? String == expectedTimeZone)
+        #expect(parameters.type == (type == .immediate ? .immediate : .scheduled))
+        #expect(parameters.password == (type == .immediate ? " exact password " : nil))
+        #expect(result.link == response.link)
         #expect(result.meeting.id == Scaffolding.meetingID)
+        #expect(result.meeting.timeZoneIdentifier == expectedTimeZone)
         #expect(localStore.storeMeetingMeetingMeetingVoidReceivedInvocations.count == 1)
         #expect(localStore.storeMeetingMeetingMeetingVoidReceivedInvocations.first?.id == Scaffolding.meetingID)
+        #expect(
+            localStore.storeMeetingMeetingMeetingVoidReceivedInvocations.first?.timeZoneIdentifier
+                == expectedTimeZone
+        )
     }
 
     @Test("createMeeting returns the stored copy, which has its participants populated")
@@ -535,12 +769,16 @@ struct MeetingRepositoryTests {
             endTime: Scaffolding.meetingResponse.endTime,
             recurrence: nil,
             type: .scheduled,
-            password: nil
+            password: nil,
+            invitedEmails: ["Guest@example.com", "member@wire.com"]
         )
 
         // Then
 
         #expect(localStore.storedMeetingIdQualifiedIDMeetingReceivedId == Scaffolding.meetingID)
+        #expect(meetingsAPI.createMeetingParameters_Invocations.first?.invitedEmails == [
+            "Guest@example.com", "member@wire.com"
+        ])
         #expect(result.meeting == Scaffolding.storedMeeting)
         #expect(result.link == Scaffolding.meetingResponse.link)
         #expect(result.meeting.conversation?.participants == [Scaffolding.member])
@@ -669,6 +907,14 @@ struct MeetingRepositoryTests {
         )
 
         let recorded = await updatedMeetings.meetings
+        let parameters = try #require(meetingsAPI.updateMeetingIdParameters_Invocations.first?.parameters)
+        let payload = try #require(JSONSerialization
+            .jsonObject(with: JSONEncoder().encode(parameters)) as? [String: Any])
+        if recurring {
+            #expect((payload["recurrence"] as? [String: Any])?["frequency"] as? String == "daily")
+        } else {
+            #expect(payload["recurrence"] is NSNull)
+        }
         #expect(recorded.map(\.start) == [updatedStart])
         #expect((recorded.first?.recurrence != nil) == recurring)
         #expect(localStore.storeMeetingMeetingMeetingVoidCallsCount == 1)
@@ -765,13 +1011,37 @@ struct MeetingRepositoryTests {
             startTime: Date(timeIntervalSince1970: 1_000_000),
             endTime: Date(timeIntervalSince1970: 1_003_600),
             conversationID: WireNetwork.QualifiedID(id: UUID(), domain: "example.com"),
-            invitedEmails: [],
+            invitedEmails: ["guest@example.com", "member@wire.com"],
             isTrial: false,
             createdAt: Date(timeIntervalSince1970: 900_000),
             updatedAt: Date(timeIntervalSince1970: 900_000),
             timeZoneIdentifier: "Asia/Tokyo",
             link: URL(string: "https://wire.example/meeting-join/?key=server&code=link")
         )
+
+        static func response(
+            timeZoneIdentifier: String?,
+            recurrence: WireNetwork.MeetingRecurrence?,
+            startTime: Date,
+            endTime: Date
+        ) -> MeetingResponse {
+            let source = meetingResponse
+            return MeetingResponse(
+                id: source.id,
+                title: source.title,
+                creatorID: source.creatorID,
+                startTime: startTime,
+                endTime: endTime,
+                conversationID: source.conversationID,
+                invitedEmails: source.invitedEmails,
+                isTrial: source.isTrial,
+                createdAt: source.createdAt,
+                updatedAt: source.updatedAt,
+                recurrence: recurrence,
+                timeZoneIdentifier: timeZoneIdentifier,
+                link: source.link
+            )
+        }
 
         static let member = MeetingMember(
             qualifiedID: WireNetwork.QualifiedID(id: UUID(), domain: "example.com"),
@@ -783,6 +1053,21 @@ struct MeetingRepositoryTests {
             avatarImageData: nil
         )
 
+        static func response(invitedEmails: [String]) -> MeetingResponse {
+            MeetingResponse(
+                id: meetingResponse.id,
+                title: meetingResponse.title,
+                creatorID: meetingResponse.creatorID,
+                startTime: meetingResponse.startTime,
+                endTime: meetingResponse.endTime,
+                conversationID: meetingResponse.conversationID,
+                invitedEmails: invitedEmails,
+                isTrial: meetingResponse.isTrial,
+                createdAt: meetingResponse.createdAt,
+                updatedAt: meetingResponse.updatedAt
+            )
+        }
+
         /// The meeting as the local store provides it,
         /// with its participants populated from the conversation.
         static let storedMeeting = Meeting(
@@ -792,6 +1077,7 @@ struct MeetingRepositoryTests {
             end: meetingResponse.endTime,
             recurrence: nil,
             timeZoneIdentifier: meetingResponse.timeZoneIdentifier,
+            invitedEmails: meetingResponse.invitedEmails,
             conversation: MeetingConversation(participants: [member]),
             conversationID: meetingResponse.conversationID,
             creatorID: meetingResponse.creatorID

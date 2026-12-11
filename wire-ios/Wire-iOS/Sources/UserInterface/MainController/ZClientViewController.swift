@@ -60,11 +60,19 @@ final class ZClientViewController: UIViewController {
     private(set) var cachedAccountImage = SidebarAccountInfo.AccountImageSource() {
         didSet {
             sidebarViewController.accountInfo.accountImageSource = cachedAccountImage
+            meetingsAccountImageView?.source = cachedAccountImage.mapToAccountImageSource()
         }
     }
 
+    private weak var meetingsAccountImageView: AccountImageView?
+
     private(set) var cachedAccountInfo = SidebarAccountInfo() {
-        didSet { sidebarViewController.accountInfo = cachedAccountInfo }
+        didSet {
+            sidebarViewController.accountInfo = cachedAccountInfo
+            meetingsAccountImageView?.availability = cachedAccountInfo.availability?.mapToAccountImageAvailability()
+            meetingsAccountImageView?.accessibilityLabel = L10n.Localizable.ConversationList.Header.SelfTeam
+                .accessibilityValue(userSession.selfUser.name ?? "")
+        }
     }
 
     private(set) var conversationRootViewController: UIViewController?
@@ -87,7 +95,7 @@ final class ZClientViewController: UIViewController {
     private lazy var sidebarViewController = SidebarViewControllerBuilder().build(
         isWireDriveEnabled: userSession.isWireDriveEnabled,
         isChannelsEnabled: userSession.channelsFeature.isEnabled,
-        isMeetingsEnabled: userSession.isMeetingsEnabled
+        showMeetings: true
     )
 
     private lazy var sidebarViewControllerDelegate = SidebarViewControllerDelegate(
@@ -109,7 +117,7 @@ final class ZClientViewController: UIViewController {
 
     lazy var mainTabBarController = {
         let tabBarController = MainCoordinator.TabBarController(
-            showMeetings: userSession.isMeetingsEnabled,
+            showMeetings: true,
             showFiles: userSession.isWireDriveEnabled
         )
         tabBarController.applyMainTabBarControllerAppearance()
@@ -215,7 +223,7 @@ final class ZClientViewController: UIViewController {
     private var userDefaultsObservation: NSKeyValueObservation?
     private var loggingRequestLoopObserverToken: SelfUnregisteringNotificationCenterToken?
     private let wireMeetingsFactory: any WireMeetingsFactoryProtocol
-    private let meetingsAccentColorState: WireMeetingsAccentColorState
+    private let meetingsPresentationState: WireMeetingsPresentationState
     let wireMessagingFactory: any WireMessagingFactoryProtocol
 
     private(set) lazy var mainCoordinator = MainCoordinator(
@@ -244,8 +252,10 @@ final class ZClientViewController: UIViewController {
         self.colorSchemeController = .init(userSession: userSession)
 
         self.wireMeetingsFactory = wireMeetingsFactory
-        self.meetingsAccentColorState = WireMeetingsAccentColorState(
-            wireAccentColor: userSession.selfUser.wireAccentColor
+        self.meetingsPresentationState = WireMeetingsPresentationState(
+            wireAccentColor: userSession.selfUser.wireAccentColor,
+            canManageMeetings: userSession.isMeetingsEnabled,
+            canManageMeetingLinks: userSession.isMeetingsPremiumEnabled
         )
         self.wireMessagingFactory = wireMessagingFactory
         self.proximityMonitorManager = ProximityMonitorManager(userSession: userSession)
@@ -300,10 +310,7 @@ final class ZClientViewController: UIViewController {
         AVSMediaManager.sharedInstance().unregisterMedia(mediaPlaybackManager)
     }
 
-    /// Allows to be notified when the cells or meetings feature configs are updated locally so we can setup the
-    /// Files and Meetings tabs.
-    /// On login, tabs will show up with a slight delay, after resources have been pulled from the server (initial
-    /// sync).
+    /// Updates Files visibility and meeting management permissions after feature configs are stored locally.
     private func observeFeatureConfigChanges() {
         subscription = clientSessionComponent?.featureConfigRepository
             .observeFeatureStates()
@@ -314,7 +321,9 @@ final class ZClientViewController: UIViewController {
                 case .cells, .cellsInternal:
                     setupWireDriveFilesTab()
                 case .meetings:
-                    setupMeetingsTab()
+                    meetingsPresentationState.canManageMeetings = featureState.isEnabled
+                case .meetingsPremium:
+                    meetingsPresentationState.canManageMeetingLinks = featureState.isEnabled
                 default:
                     break
                 }
@@ -322,8 +331,23 @@ final class ZClientViewController: UIViewController {
     }
 
     private func setupWireDriveFilesTab() {
-        guard userSession.isWireDriveEnabled else { return }
+        // Refresh open conversation Files screens from the latest locally stored permissions.
+        NotificationCenter.default.post(name: .wireDriveFeatureDidChange, object: nil)
 
+        guard userSession.isWireDriveEnabled else {
+            sidebarViewController.showFiles = false
+            if mainSplitViewController.filesUI != nil || mainTabBarController.selectedContent == .files {
+                // Discard Files before the coordinator can move it back into the tab bar.
+                mainSplitViewController.filesUI = nil
+                Task { [weak self] in
+                    await self?.mainCoordinator.showConversationList(conversationFilter: nil)
+                }
+            }
+            mainTabBarController.showFiles = false
+            return
+        }
+
+        mainTabBarController.showFiles = true
         let filesBrowserView = wireMessagingFactory.makeFilesBrowserView { [weak self] in
             guard let self else { return .default }
             let selfUserColorRawValue = userSession.selfUser.accentColorValue
@@ -348,7 +372,7 @@ final class ZClientViewController: UIViewController {
         )
         let conversationRepository = clientSessionComponent.conversationRepository
 
-        return wireMeetingsFactory.makeMeetingsView(
+        let meetingsUI = wireMeetingsFactory.makeMeetingsView(
             meetingRepository: clientSessionComponent.meetingRepository,
             memberRepository: memberRepository,
             conversationRepository: MeetingConversationRepositoryBridge(
@@ -364,23 +388,49 @@ final class ZClientViewController: UIViewController {
                 userSession: userSession,
                 alertPresenter: self
             ),
-            accentColorState: meetingsAccentColorState
+            presentationState: meetingsPresentationState
         )
+
+        let accountImageView = AccountImageView()
+        accountImageView.source = cachedAccountImage.mapToAccountImageSource()
+        accountImageView.availability = cachedAccountInfo.availability?.mapToAccountImageAvailability()
+        accountImageView.hideProfileNotificationsBadge = true
+        let design = AccountImageViewDesign()
+        accountImageView.imageBorderColor = design.borderColor
+        accountImageView.availableColor = design.availabilityIndicator.availableColor
+        accountImageView.busyColor = design.availabilityIndicator.busyColor
+        accountImageView.awayColor = design.availabilityIndicator.awayColor
+        accountImageView.availabilityIndicatorBackgroundColor = design.availabilityIndicator.backgroundViewColor
+        accountImageView.isAccessibilityElement = true
+        accountImageView.accessibilityIdentifier = "meetingsAccountProfileImageView"
+        accountImageView.accessibilityLabel = L10n.Localizable.ConversationList.Header.SelfTeam
+            .accessibilityValue(userSession.selfUser.name ?? "")
+        accountImageView.accessibilityTraits = .button
+        accountImageView.accessibilityHint = L10n.Accessibility.ConversationsList.AccountButton.hint
+        accountImageView.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([
+            accountImageView.widthAnchor.constraint(equalToConstant: 28),
+            accountImageView.heightAnchor.constraint(equalToConstant: 28)
+        ])
+        accountImageView.addGestureRecognizer(UITapGestureRecognizer(
+            target: self,
+            action: #selector(presentSelfProfile)
+        ))
+
+        meetingsUI.navigationItem.leftBarButtonItem = UIBarButtonItem(customView: accountImageView)
+        meetingsAccountImageView = accountImageView
+        return meetingsUI
     }
 
-    private func setupMeetingsTab() {
-        let isEnabled = userSession.isMeetingsEnabled
-
-        if UIDevice.current.userInterfaceIdiom == .pad {
-            sidebarViewController.showMeetings = isEnabled
-        }
-
-        if isEnabled {
-            guard mainTabBarController.meetingsUI == nil else { return }
-            mainTabBarController.meetingsUI = makeMeetingsUI()
-        } else {
-            guard mainTabBarController.meetingsUI != nil else { return }
-            mainTabBarController.meetingsUI = nil
+    @objc
+    private func presentSelfProfile() {
+        Task {
+            let coordinator = AnyMainCoordinator(mainCoordinator: mainCoordinator)
+            let rootViewController = selfProfileViewControllerBuilder.build(mainCoordinator: coordinator)
+            let selfProfileUI = UINavigationController(rootViewController: rootViewController)
+            selfProfileUI.modalPresentationStyle = .formSheet
+            selfProfileUI.presentationController?.delegate = rootViewController
+            await mainCoordinator.presentViewController(selfProfileUI)
         }
     }
 
@@ -474,9 +524,7 @@ final class ZClientViewController: UIViewController {
         settingsViewControllerBuilder.settingsPropertyFactoryDelegate = defaultSettingsPropertyFactoryDelegate
         mainTabBarController.archiveUI = archiveUI
 
-        if userSession.isMeetingsEnabled {
-            mainTabBarController.meetingsUI = makeMeetingsUI()
-        }
+        mainTabBarController.meetingsUI = makeMeetingsUI()
         mainTabBarController.settingsUI = settingsViewControllerBuilder
             .build(mainCoordinator: mainCoordinator)
         if userSession.isWireDriveEnabled {
@@ -1014,12 +1062,12 @@ extension ZClientViewController: UserObserving {
 
             if changeInfo.accentColorValueChanged {
                 sidebarUpdateNeeded = true
-                meetingsAccentColorState.wireAccentColor = userSession.selfUser.wireAccentColor
+                meetingsPresentationState.wireAccentColor = userSession.selfUser.wireAccentColor
                 let appDelegate = UIApplication.shared.delegate as! AppDelegate
                 appDelegate.mainWindow?.tintColor = UIColor.accent()
             }
 
-            if changeInfo.imageMediumDataChanged || changeInfo.imageSmallProfileDataChanged {
+            if changeInfo.nameChanged || changeInfo.imageMediumDataChanged || changeInfo.imageSmallProfileDataChanged {
                 sidebarUpdateNeeded = true
                 await updateCachedAccountImage()
             }

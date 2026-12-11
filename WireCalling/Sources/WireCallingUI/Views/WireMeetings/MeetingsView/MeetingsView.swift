@@ -28,21 +28,25 @@ struct MeetingsView: View {
     private typealias Strings = L10n.Localizable.WireMeetings.List
 
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.canManageMeetings) private var canManageMeetings
     @State private var viewModel: MeetingsViewModel
 
     /// Called when the user chooses "Edit meeting" in a meeting's menu.
     /// Presenting the edit UI is up to the owner of this view.
     private let onEditMeeting: (Meeting) -> Void
     private let onJoinMeeting: (MeetingOccurrence) -> Void
+    private let onMeetingLink: ((Meeting) -> Void)?
 
     init(
         viewModel: MeetingsViewModel,
         onEditMeeting: @escaping (Meeting) -> Void = { _ in },
-        onJoinMeeting: @escaping (MeetingOccurrence) -> Void = { _ in }
+        onJoinMeeting: @escaping (MeetingOccurrence) -> Void = { _ in },
+        onMeetingLink: ((Meeting) -> Void)? = nil
     ) {
         self.viewModel = viewModel
         self.onEditMeeting = onEditMeeting
         self.onJoinMeeting = onJoinMeeting
+        self.onMeetingLink = onMeetingLink
     }
 
     var body: some View {
@@ -61,11 +65,17 @@ struct MeetingsView: View {
         }
         .alert(
             viewModel.deleteErrorTitle,
-            isPresented: $viewModel.hasDeleteError
+            isPresented: Binding(
+                get: { canManageMeetings && viewModel.hasDeleteError },
+                set: { viewModel.hasDeleteError = $0 }
+            )
         ) {
             if viewModel.canRetryDelete {
                 Button(L10n.Localizable.WireMeetings.retry) {
-                    Task { await viewModel.retryDelete() }
+                    Task {
+                        guard canManageMeetings else { return }
+                        await viewModel.retryDelete()
+                    }
                 }
                 .accessibilityIdentifier("meetingDeleteRetryButton")
             }
@@ -76,6 +86,10 @@ struct MeetingsView: View {
             ) {}
         } message: {
             Text(viewModel.deleteErrorMessage)
+        }
+        .onChange(of: canManageMeetings) {
+            viewModel.meetingToDelete = nil
+            viewModel.hasDeleteError = false
         }
         .task {
             await viewModel.loadInitialData()
@@ -101,8 +115,8 @@ struct MeetingsView: View {
     }
 
     @ViewBuilder private var content: some View {
-
-        if viewModel.groupedUpcomingMeetings.isEmpty {
+        let groups = viewModel.groupedUpcomingMeetings
+        if groups.isEmpty, !viewModel.hasMore {
             if viewModel.isLoading {
                 ProgressView()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -114,11 +128,11 @@ struct MeetingsView: View {
             } else {
                 MeetingsEmptyStateView(
                     title: Strings.EmptyState.Next.title,
-                    subtitle: Strings.EmptyState.Next.subtitle
+                    subtitle: canManageMeetings ? Strings.EmptyState.Next.subtitle : nil
                 )
             }
         } else {
-            meetingsList
+            meetingsList(groups: groups)
         }
     }
 
@@ -137,7 +151,7 @@ struct MeetingsView: View {
         .padding()
     }
 
-    @ViewBuilder private var meetingsList: some View {
+    private func meetingsList(groups: GroupedMeetings) -> some View {
         List {
             if viewModel.hasLoadError {
                 loadError
@@ -154,15 +168,30 @@ struct MeetingsView: View {
             }
 
             GroupedSections(
-                groups: viewModel.groupedUpcomingMeetings,
+                groups: groups,
+                currentDate: viewModel.currentDate,
                 formatDay: viewModel.formatDay(_:),
                 formatTime: viewModel.formatTime(for:),
                 isAttending: viewModel.isAttending(_:),
                 isHappeningNow: viewModel.isHappeningNow(_:),
+                hasEnded: viewModel.hasEnded(_:),
                 isOrganizer: viewModel.isOrganizer(_:),
-                onEdit: { onEditMeeting($0) },
-                onDelete: { viewModel.meetingToDelete = $0 },
-                onJoin: { onJoinMeeting($0) }
+                onEdit: {
+                    guard canManageMeetings else { return }
+                    viewModel.refreshCurrentDate()
+                    guard !viewModel.hasEnded($0) else { return }
+                    onEditMeeting($0.meeting)
+                },
+                onDelete: {
+                    guard canManageMeetings else { return }
+                    viewModel.meetingToDelete = $0
+                },
+                onJoin: {
+                    viewModel.refreshCurrentDate()
+                    guard viewModel.isWithinListWindow($0) else { return }
+                    onJoinMeeting($0)
+                },
+                onMeetingLink: onMeetingLink
             )
 
             if viewModel.hasMore {
@@ -173,7 +202,9 @@ struct MeetingsView: View {
                     Spacer()
                 }
                 .listRowBackground(Color.clear)
-                .task { await viewModel.loadMoreIfNeeded() }
+                .task(id: groups.isEmpty ? viewModel.loadedOccurrences.count : nil) {
+                    await viewModel.loadMoreIfNeeded()
+                }
             }
         }
         .listStyle(.grouped)
@@ -190,6 +221,7 @@ struct MeetingsView: View {
             isPresented: $viewModel.isDeleteConfirmationPresented
         ) {
             Button(Strings.Delete.Alert.Delete.button, role: .destructive) {
+                guard canManageMeetings else { return }
                 viewModel.confirmDelete()
             }
             .disabled(viewModel.isDeleting)
@@ -212,14 +244,17 @@ private func SectionTitle(_ text: String) -> some View {
 
 private struct GroupedSections: View {
     let groups: [(day: Date, meetings: [MeetingOccurrence])]
+    let currentDate: Date
     let formatDay: (Date) -> String
     let formatTime: (MeetingOccurrence) -> String
     let isAttending: (MeetingOccurrence) -> Bool
     let isHappeningNow: (MeetingOccurrence) -> Bool
+    let hasEnded: (MeetingOccurrence) -> Bool
     let isOrganizer: (Meeting) -> Bool
-    let onEdit: (Meeting) -> Void
+    let onEdit: (MeetingOccurrence) -> Void
     let onDelete: (Meeting) -> Void
     let onJoin: (MeetingOccurrence) -> Void
+    let onMeetingLink: ((Meeting) -> Void)?
 
     @Environment(\.wireAccentColor) private var wireAccentColor
 
@@ -235,9 +270,12 @@ private struct GroupedSections: View {
                         isOrganizer: isOrganizer(occurrence.meeting),
                         isAttending: isAttending(occurrence),
                         isLive: isLive,
-                        onEdit: { onEdit(occurrence.meeting) },
+                        hasEnded: hasEnded(occurrence),
+                        isToday: Calendar.autoupdatingCurrent.isDate(occurrence.start, inSameDayAs: currentDate),
+                        onEdit: { onEdit(occurrence) },
                         onDelete: { onDelete(occurrence.meeting) },
-                        onJoin: { onJoin(occurrence) }
+                        onJoin: { onJoin(occurrence) },
+                        onMeetingLink: onMeetingLink.map { action in { action(occurrence.meeting) } }
                     )
                     .listRowBackground(
                         isLive ? Color(wireAccentColor.secondaryUIColor) : Color.clear

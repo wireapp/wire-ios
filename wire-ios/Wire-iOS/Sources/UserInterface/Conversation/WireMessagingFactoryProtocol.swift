@@ -37,6 +37,19 @@ protocol WireMessagingFactoryProtocol {
     func makeFetchNodeUseCase() -> WireDriveFetchNodeUseCaseProtocol
     func makeFetchCachedNodeUseCase() -> WireDriveFetchCachedNodeUseCaseProtocol
 
+    /// Reconciles persisted Drive direct uploads and starts receiving background session events.
+
+    func startDirectUploads() async
+
+    /// Starts showing the ongoing Drive direct uploads in a Live Activity.
+
+    @MainActor
+    func startDirectUploadsLiveActivity()
+
+    /// Cancels every Drive direct upload and removes its state. For logout or account deletion.
+
+    func tearDownDirectUploads() async
+
     @MainActor
     func makeFilesView(
         cellName: String,
@@ -55,7 +68,7 @@ protocol WireMessagingFactoryProtocol {
 
     @MainActor
     func makeConversationSharedDrivedOptionsView(
-        participants: [WireDriveParticipant],
+        participantsProvider: @escaping () -> [WireDriveParticipant],
         onClose: @escaping () -> Void
     ) -> UIViewController
 }
@@ -86,10 +99,10 @@ extension WireMessagingFactory: @preconcurrency WireMessagingFactoryProtocol {
 
     @MainActor
     func makeConversationSharedDrivedOptionsView(
-        participants: [WireDriveParticipant],
+        participantsProvider: @escaping () -> [WireDriveParticipant],
         onClose: @escaping () -> Void
     ) -> UIViewController {
-        makeConversationSharedDrivedOptionsViewController(participants: participants, onClose: onClose)
+        makeConversationSharedDrivedOptionsViewController(participantsProvider: participantsProvider, onClose: onClose)
     }
 
 }

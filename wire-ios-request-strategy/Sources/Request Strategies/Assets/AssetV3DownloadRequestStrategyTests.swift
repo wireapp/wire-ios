@@ -262,8 +262,7 @@ final class AssetV3DownloadRequestStrategyTests: MessagingTestBase {
         }
     }
 
-    func testThatItGeneratesAnExpectedV4RequestToTheV3EndpointITheProtobufContainsAnAssetID_EphemeralConversation_whenFederationIsEnabled(
-    ) {
+    func testThatItGeneratesAnExpectedV4RequestToTheV3EndpointITheProtobufContainsAnAssetID_EphemeralConversation_whenFederationIsEnabled() {
         apiVersion = .v1
 
         var expectedAssetId = ""
@@ -757,8 +756,7 @@ extension AssetV3DownloadRequestStrategyTests {
 
 extension AssetV3DownloadRequestStrategyTests {
 
-    func testThatItInformsTheTaskCancellationProviderToCancelARequestForAnAssetMessageWhenItReceivesTheNotification_V3(
-    ) {
+    func testThatItInformsTheTaskCancellationProviderToCancelARequestForAnAssetMessageWhenItReceivesTheNotification_V3() {
         var message: ZMAssetClientMessage!
         var identifier: ZMTaskIdentifier?
 

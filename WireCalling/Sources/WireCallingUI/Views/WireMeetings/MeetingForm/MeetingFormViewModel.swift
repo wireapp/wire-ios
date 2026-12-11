@@ -16,10 +16,10 @@
 // along with this program. If not, see http://www.gnu.org/licenses/.
 //
 
+package import Foundation
+import UIKit
 package import WireCallingDomain
 package import WireFoundation
-
-import Foundation
 import WireLogging
 
 @Observable
@@ -57,21 +57,107 @@ package final class MeetingFormViewModel {
 
     let mode: Mode
     private let supportsMeetingLinks: Bool
+    private let isMeetingsPremiumEnabled: @MainActor () -> Bool
     let searchMembersUseCase: any SearchMembersUseCaseProtocol
     private let createMeetingUseCase: any CreateMeetingUseCaseProtocol
     private let updateMeetingUseCase: any UpdateMeetingUseCaseProtocol
     private let currentDateProvider: any CurrentDateProviding
-    private let onSuccess: (Meeting) -> Void
+    private var createdMeetingLink: URL?
+    private var createdMeetingHasEmailInvitees = false
+    private let onSuccess: (Meeting, URL?, Bool) -> Void
+    private let fetchMeetingLink: (@Sendable (QualifiedID) async throws -> MeetingLink?)?
+    private let refreshMeetingLink: (@Sendable (QualifiedID, String?) async throws -> MeetingLink?)?
+    var presentedLink: MeetingLinkViewModel?
+
+    var canManageMeetingLinks: Bool { supportsMeetingLinks && isMeetingsPremiumEnabled() }
+
+    var canChangeMeetingLink: Bool {
+        canManageMeetingLinks && mode.isEdit && fetchMeetingLink != nil && refreshMeetingLink != nil
+    }
+
+    func meetingLinkTapped() {
+        guard canManageMeetingLinks, case let .edit(meeting) = mode,
+              let fetchMeetingLink, let refreshMeetingLink else { return }
+        presentedLink = MeetingLinkViewModel(
+            isEnabled: isMeetingsPremiumEnabled,
+            fetchLink: { try await fetchMeetingLink(meeting.id) },
+            refreshLink: { try await refreshMeetingLink(meeting.id, $0) }
+        )
+    }
+
+    func clearMeetingLinkState() {
+        presentedLink = nil
+        createdMeetingLink = nil
+        password = ""
+    }
 
     private static let timePickerMinuteInterval = 15
     // Match the limits enforced by SimpleTextFieldValidator for conversation names.
-    private static let maximumConversationNameLength = 64
+    static let maximumConversationNameLength = 64
     private static let maximumConversationNameByteLength = 256
 
     /// The smallest selectable interval between start and end time.
     private static let minimumDuration = TimeInterval(timePickerMinuteInterval) * TimeInterval.oneMinute
 
     var meetingTitle: String = ""
+    var password: String = "" {
+        didSet {
+            if password.isEmpty { confirmPassword = "" }
+        }
+    }
+
+    var confirmPassword: String = ""
+
+    static let minimumPasswordLength = 8
+    private static let passwordCharacterGroups = [
+        "abcdefghijklmnopqrstuvwxyz",
+        "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+        "0123456789",
+        "!@#$%^&*()-_+=<>?/[]{|}"
+    ]
+
+    var canSetPassword: Bool { canManageMeetingLinks && !mode.isEdit }
+
+    var passwordsMatch: Bool {
+        !canSetPassword || password.unicodeScalars.elementsEqual(confirmPassword.unicodeScalars)
+    }
+
+    var isPasswordValid: Bool {
+        !canSetPassword || Self.isPasswordValid(password)
+    }
+
+    static func isPasswordValid(_ password: String) -> Bool {
+        guard !password.isEmpty else { return true }
+        let characterSets: [CharacterSet] = [
+            .lowercaseLetters,
+            .uppercaseLetters,
+            .decimalDigits,
+            .alphanumerics.inverted
+        ]
+        return (Self.minimumPasswordLength ... 1024).contains(password.unicodeScalars.count) &&
+            characterSets.allSatisfy { password.rangeOfCharacter(from: $0) != nil }
+    }
+
+    func generatePassword() {
+        guard canSetPassword else { return }
+        password = Self.makePassword()
+        confirmPassword = password
+    }
+
+    static func makePassword() -> String {
+        let groups = Self.passwordCharacterGroups
+        let allCharacters = groups.joined()
+        var characters = groups.map { $0.randomElement()! }
+        while characters.count < Self.minimumPasswordLength {
+            characters.append(allCharacters.randomElement()!)
+        }
+        return String(characters.shuffled())
+    }
+
+    func copyPassword(to pasteboard: UIPasteboard = .general) {
+        guard canSetPassword, !password.isEmpty, isPasswordValid else { return }
+        pasteboard.string = password
+    }
 
     /// Changing the start date normally preserves duration. If that would pass
     /// the same-day limit, the end time is clamped instead.
@@ -131,6 +217,14 @@ package final class MeetingFormViewModel {
     }
 
     var selectedMembers: [MeetingMember] = []
+    var invitedEmails: [String] = []
+    private var originalInvitedEmails: [String]?
+    private(set) var isLoadingInvitedEmails = false
+    private(set) var hasEmailLoadError = false
+
+    var allowsEmailInvitations: Bool { supportsMeetingLinks && mode != .instant }
+    var needsInvitedEmails: Bool { allowsEmailInvitations && mode.isEdit && originalInvitedEmails == nil }
+    var selectedParticipantCount: Int { selectedMembers.count + invitedEmails.count }
     private(set) var isLoading = false
 
     var hasError = false
@@ -142,7 +236,8 @@ package final class MeetingFormViewModel {
              CreateMeetingUseCaseError.conversationSetupFailed?,
              CreateMeetingUseCaseError.addParticipantsFailed?,
              UpdateMeetingUseCaseError.addParticipantsFailed?,
-             UpdateMeetingUseCaseError.removeParticipantsFailed?:
+             UpdateMeetingUseCaseError.removeParticipantsFailed?,
+             UpdateMeetingUseCaseError.emailInvitationsFailed?:
             true
         default:
             false
@@ -182,6 +277,8 @@ package final class MeetingFormViewModel {
             return Errors.Error.addParticipantsFailed + (details.isEmpty ? "" : "\n\n" + details)
         case let UpdateMeetingUseCaseError.removeParticipantsFailed(participants)?:
             return Errors.ScheduleModal.Error.removeParticipantsFailed + participantFailureDetails(for: participants)
+        case UpdateMeetingUseCaseError.emailInvitationsFailed?:
+            return L10n.Localizable.WireMeetings.Schedule.Email.saveFailed
         case UpdateMeetingUseCaseError.conversationNotResolved?:
             return Errors.ScheduleModal.Error.editMeetingIdMissing
         default:
@@ -208,6 +305,7 @@ package final class MeetingFormViewModel {
     var conversationNameErrorMessage: String {
         L10n.Localizable.WireMeetings.Schedule.Error.ConversationName.message
             + participantFailureDetails(for: participantsNotAdded)
+            + (dismissAfterError ? "\n\n" + errorMessage : "")
     }
 
     var participantsNotAddedMessage: String {
@@ -216,7 +314,7 @@ package final class MeetingFormViewModel {
     }
 
     private func missingLinkMessage(hasLink: Bool) -> String {
-        supportsMeetingLinks && !hasLink ? "\n\n" + L10n.Localizable.Meetings.Error.missingLink : ""
+        canManageMeetingLinks && !hasLink ? "\n\n" + L10n.Localizable.Meetings.Error.missingLink : ""
     }
 
     private func participantFailureDetails(for participants: [MeetingMember]) -> String {
@@ -226,13 +324,12 @@ package final class MeetingFormViewModel {
     }
 
     var selectedMembersSummary: String {
-        selectedMembers
-            .map(\.name)
-            .joined(separator: ", ")
+        (selectedMembers.map(\.name) + invitedEmails).joined(separator: ", ")
     }
 
     var isNextButtonEnabled: Bool {
-        !meetingTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !isMeetingTitleTooLong
+        !meetingTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+            .isEmpty && !isMeetingTitleTooLong && !needsInvitedEmails && isPasswordValid && passwordsMatch
     }
 
     var isMeetingTitleTooLong: Bool {
@@ -249,15 +346,21 @@ package final class MeetingFormViewModel {
         updateMeetingUseCase: any UpdateMeetingUseCaseProtocol,
         currentDateProvider: any CurrentDateProviding,
         supportsMeetingLinks: Bool = false,
-        onSuccess: @escaping (Meeting) -> Void = { _ in }
+        fetchMeetingLink: (@Sendable (QualifiedID) async throws -> MeetingLink?)? = nil,
+        refreshMeetingLink: (@Sendable (QualifiedID, String?) async throws -> MeetingLink?)? = nil,
+        isMeetingsPremiumEnabled: @escaping @MainActor () -> Bool,
+        onSuccess: @escaping (Meeting, URL?, Bool) -> Void = { _, _, _ in }
     ) {
         self.mode = mode
         self.supportsMeetingLinks = supportsMeetingLinks
+        self.isMeetingsPremiumEnabled = isMeetingsPremiumEnabled
         self.searchMembersUseCase = searchMembersUseCase
         self.createMeetingUseCase = createMeetingUseCase
         self.updateMeetingUseCase = updateMeetingUseCase
         self.currentDateProvider = currentDateProvider
         self.onSuccess = onSuccess
+        self.fetchMeetingLink = fetchMeetingLink
+        self.refreshMeetingLink = refreshMeetingLink
 
         switch mode {
         case .instant, .scheduled:
@@ -289,8 +392,27 @@ package final class MeetingFormViewModel {
         MemberSelectionViewModel(
             source: searchMembersUseCase,
             initialSelection: selectedMembers,
-            onSelect: { [weak self] in self?.selectedMembers = $0 }
+            onSelect: { [weak self] in self?.selectedMembers = $0 },
+            allowsEmailInvitations: allowsEmailInvitations,
+            initialEmailSelection: invitedEmails,
+            onSelectEmails: { [weak self] in self?.invitedEmails = $0 }
         )
+    }
+
+    func loadInvitedEmails() async {
+        guard needsInvitedEmails, !isLoadingInvitedEmails, case let .edit(meeting) = mode else { return }
+        isLoadingInvitedEmails = true
+        hasEmailLoadError = false
+        defer { isLoadingInvitedEmails = false }
+        do {
+            let emails = try await updateMeetingUseCase.fetchInvitedEmails(for: meeting)
+            try Task.checkCancellation()
+            originalInvitedEmails = emails
+            invitedEmails = emails
+        } catch {
+            guard !Task.isCancelled else { return }
+            hasEmailLoadError = true
+        }
     }
 
     func submit() async {
@@ -300,7 +422,8 @@ package final class MeetingFormViewModel {
         // corrupt subsequent pagination (e.g. the next “load more” would re-fetch from offset 0 and replace data
         // unexpectedly). Consider making load(pageSize:) return/throw on failure so reloadLoadedMeetings() can restore
         // futureOffset (and possibly coalesce missed reloads while isLoading is true).
-        guard !isLoading, meetingWithParticipantsNotAdded == nil, !dismissAfterError else { return }
+        guard !isLoading, !needsInvitedEmails, meetingWithParticipantsNotAdded == nil,
+              !dismissAfterError, isPasswordValid, passwordsMatch else { return }
         hasError = false
         submitError = nil
         hasConversationNameUpdateError = false
@@ -315,8 +438,10 @@ package final class MeetingFormViewModel {
         defer { isLoading = false }
         do {
             let meeting = try await saveMeeting()
-            onSuccess(meeting)
+            onSuccess(meeting, createdMeetingLink, createdMeetingHasEmailInvitees)
         } catch let CreateMeetingUseCaseError.participantsNotAdded(result, participants) {
+            password = ""
+            createdMeetingLink = canManageMeetingLinks ? result.link : nil
             participantMeetingHasLink = result.link != nil
             meetingWithParticipantsNotAdded = result.meeting
             participantsNotAdded = participants
@@ -330,9 +455,25 @@ package final class MeetingFormViewModel {
             participantsNotAdded = participants
             hasConversationNameUpdateError = true
         } catch {
+            if error is CreateMeetingUseCaseError {
+                password = ""
+            }
             let errorType = Swift.type(of: error)
             WireLogger.search.error("failed to save meeting: \(String(describing: errorType))")
             submitError = error
+            if case let .emailInvitationsFailed(updatedMeeting)? = error as? UpdateMeetingUseCaseError {
+                originalInvitedEmails = nil
+                await loadInvitedEmails()
+                if case let .edit(original) = mode, updatedMeeting.title != original.title {
+                    do {
+                        try await updateMeetingUseCase.updateConversationName(for: updatedMeeting)
+                    } catch {
+                        meetingPendingConversationNameUpdate = updatedMeeting
+                        hasConversationNameUpdateError = true
+                        return
+                    }
+                }
+            }
             hasError = true
         }
     }
@@ -342,7 +483,7 @@ package final class MeetingFormViewModel {
             guard !didCompleteSavedMeeting else { return }
             didCompleteSavedMeeting = true
             hasError = false
-            onSuccess(meeting)
+            onSuccess(meeting, createdMeetingLink, createdMeetingHasEmailInvitees)
         } else if dismissAfterError {
             dismiss()
         }
@@ -352,7 +493,7 @@ package final class MeetingFormViewModel {
         guard !didCompleteSavedMeeting, let meeting = meetingWithParticipantsNotAdded else { return }
         didCompleteSavedMeeting = true
         hasParticipantsNotAddedAlert = false
-        onSuccess(meeting)
+        onSuccess(meeting, createdMeetingLink, createdMeetingHasEmailInvitees)
     }
 
     func retryConversationNameUpdate() async {
@@ -364,8 +505,10 @@ package final class MeetingFormViewModel {
         do {
             try await updateMeetingUseCase.updateConversationName(for: meeting)
             meetingPendingConversationNameUpdate = nil
-            if participantsNotAdded.isEmpty {
-                onSuccess(meeting)
+            if dismissAfterError {
+                hasError = true
+            } else if participantsNotAdded.isEmpty {
+                onSuccess(meeting, createdMeetingLink, createdMeetingHasEmailInvitees)
             } else {
                 meetingWithParticipantsNotAdded = meeting
                 hasParticipantsNotAddedAlert = true
@@ -382,6 +525,8 @@ package final class MeetingFormViewModel {
     /// Creation sends an explicit type. Immediate meetings start now and last one hour.
     /// Editing updates the existing meeting with the form values.
     private func saveMeeting() async throws -> Meeting {
+        let expectsLink = canSetPassword
+        let linkPassword = expectsLink && !password.isEmpty ? password : nil
         switch mode {
         case .instant:
             let startTime = currentDateProvider.now
@@ -391,35 +536,47 @@ package final class MeetingFormViewModel {
                 endTime: startTime.addingTimeInterval(TimeInterval.oneHour),
                 recurrence: nil,
                 type: .immediate,
-                password: nil,
-                participants: selectedMembers
+                password: linkPassword,
+                participants: selectedMembers,
+                invitedEmails: []
             )
-            return try completeCreation(result)
+            return try completeCreation(result, expectsLink: expectsLink)
         case .scheduled:
+            let emails = allowsEmailInvitations ? invitedEmails : []
+            createdMeetingHasEmailInvitees = !emails.isEmpty
             let result = try await createMeetingUseCase.invoke(
                 title: meetingTitle,
                 startTime: startDate,
                 endTime: endDate,
                 recurrence: repeatOption.toRecurrence(),
                 type: .scheduled,
-                password: nil,
-                participants: selectedMembers
+                password: linkPassword,
+                participants: selectedMembers,
+                invitedEmails: emails
             )
-            return try completeCreation(result)
+            return try completeCreation(result, expectsLink: expectsLink)
         case let .edit(meeting):
+            let original = allowsEmailInvitations ? originalInvitedEmails ?? [] : []
+            let selected = allowsEmailInvitations ? invitedEmails : []
+            let originalKeys = Set(original.map { $0.lowercased() })
+            let selectedKeys = Set(selected.map { $0.lowercased() })
             return try await updateMeetingUseCase.invoke(
                 meeting: meeting,
                 title: meetingTitle,
                 startTime: startDate,
                 endTime: endDate,
                 recurrence: repeatOption.toRecurrence(),
-                participants: selectedMembers
+                participants: selectedMembers,
+                emailsToAdd: selected.filter { !originalKeys.contains($0.lowercased()) },
+                emailsToRemove: original.filter { !selectedKeys.contains($0.lowercased()) }
             )
         }
     }
 
-    private func completeCreation(_ result: MeetingCreationResult) throws -> Meeting {
-        guard !supportsMeetingLinks || result.link != nil else {
+    private func completeCreation(_ result: MeetingCreationResult, expectsLink: Bool) throws -> Meeting {
+        createdMeetingLink = canManageMeetingLinks ? result.link : nil
+        password = ""
+        if expectsLink, canManageMeetingLinks, result.link == nil {
             throw CreateMeetingUseCaseError.missingLink(meeting: result.meeting)
         }
         return result.meeting

@@ -51,7 +51,7 @@ final class FilesViewTests: XCTestCase {
     private var fetchOfflineAvailableAssetsUseCase: WireDriveFetchOfflineAvailableAssetsUseCase!
     private var fetchNodesUseCase: WireDriveFetchNodesUseCase!
     private var observeAssetUseCase: WireDriveObserveAssetUseCase!
-    private var moveNodeUseCase: WireDriveMoveNodeUseCase!
+    private var moveNodesUseCase: WireDriveMoveNodesUseCase!
     private var networkMonitor: NetworkMonitor!
 
     private let record: Bool? = nil
@@ -68,6 +68,7 @@ final class FilesViewTests: XCTestCase {
         nodesApi.getAllTags_MockMethod = { ["tag1", "tag2", "abcdef"] }
 
         let localAssetsRepository = MockWireDriveLocalAssetRepositoryProtocol()
+        localAssetsRepository.offlineAssetsConversationNameAssetsPath_MockValue = []
 
         fetchNodesPageUseCase = WireDriveFetchNodesPageUseCase(
             repository: nodesRepository
@@ -122,7 +123,7 @@ final class FilesViewTests: XCTestCase {
         )
 
         observeAssetUseCase = WireDriveObserveAssetUseCase(localAssetRepository: localAssetsRepository)
-        moveNodeUseCase = WireDriveMoveNodeUseCase(
+        moveNodesUseCase = WireDriveMoveNodesUseCase(
             nodesRepository: nodesRepository,
             localAssetRepository: localAssetsRepository
         )
@@ -153,7 +154,7 @@ final class FilesViewTests: XCTestCase {
         updatePublicLinkPassword = nil
         driveConversationsUseCase = nil
         observeAssetUseCase = nil
-        moveNodeUseCase = nil
+        moveNodesUseCase = nil
         networkMonitor = nil
         WRDateFormatter.resetOverrides()
     }
@@ -404,6 +405,18 @@ final class FilesViewTests: XCTestCase {
     }
 
     @MainActor
+    func testFilesView_FolderOfflineWarning() async {
+        let view = await makeFilesView(state: .received(items: []), showFolderOfflineWarning: true)
+
+        snapshotHelper
+            .withUserInterfaceStyle(.light)
+            .verify(matching: view, named: "light", record: record)
+        snapshotHelper
+            .withUserInterfaceStyle(.dark)
+            .verify(matching: view, named: "dark", record: record)
+    }
+
+    @MainActor
     func testFilesView_ErrorState() async {
         let view = await makeFilesView(state: .error(isConnectionError: false))
 
@@ -432,6 +445,38 @@ final class FilesViewTests: XCTestCase {
         snapshotHelper
             .withUserInterfaceStyle(.dark)
             .verify(matching: view, named: "dark", record: record)
+    }
+
+    @MainActor
+    func testFilesView_GracePeriod() async {
+        let nodesApi = MockNodesAPIProtocol()
+        nodesApi.getDriveConversations_MockValue = [
+            WireDriveConversation(
+                id: "conversation",
+                name: "Conversation",
+                participants: Set([WireDriveParticipant].mocked(selfUserRole: .viewer)),
+                isGracePeriod: true
+            )
+        ]
+        driveConversationsUseCase = WireDriveGetConversationsUseCase(nodesAPI: nodesApi)
+
+        let view = await makeFilesView(state: .received(items: []), isReadOnly: true)
+
+        snapshotHelper.verifyLightAndDark(matching: view)
+    }
+
+    @MainActor
+    func testGracePeriodBannerLargeText() {
+        let view = ConversationViewerAccessBanner(
+            backgroundColor: ColorTheme.Buttons.Secondary.disabled,
+            isGracePeriod: true,
+            onClose: {}
+        )
+        .dynamicTypeSize(.accessibility5)
+        .frame(width: 320)
+        .fixedSize(horizontal: false, vertical: true)
+
+        snapshotHelper.verifyLightAndDark(matching: view)
     }
 
     private func filesViewItem(
@@ -465,46 +510,55 @@ final class FilesViewTests: XCTestCase {
     private func makeFilesView(
         state: FilesListStateController.State,
         isBrowsing: Bool = false,
-        isReadOnly: Bool = false
+        isReadOnly: Bool = false,
+        showFolderOfflineWarning: Bool = false
     ) async -> some View {
-        let filesViewModel = FilesViewModel(
-            useCases: .init(
-                fetchNodesPage: fetchNodesPageUseCase,
-                fetchNodes: fetchNodesUseCase,
-                deleteNodes: deleteNodeUseCase,
-                restoreNodes: restoreNodeUseCase,
-                renameNode: renameNodeUseCase,
-                updateTags: updateTagsUseCase,
-                getTagSuggestions: getTagSuggestionsUseCase,
-                createFile: WireDriveCreateFileUseCase(
-                    nodesRepository: nodesRepository
-                ),
-                fetchNodeVersions: WireDriveFetchNodeVersionsUseCase(repository: nodesRepository),
-                restoreNodeVersion: WireDriveRestoreNodeVersionUseCase(
-                    repository: nodesRepository,
-                    localAssetsRepository: MockWireDriveLocalAssetRepositoryProtocol(),
-                    nodeCache: MockWireDriveNodeCacheProtocol()
-                ),
-                getEditingURL: getEditingURLUseCase,
-                getAsset: WireDriveGetAssetUseCase(
-                    localAssetRepository: MockWireDriveLocalAssetRepositoryProtocol(),
-                    fileCache: MockFileCache()
-                ),
-                getPublicLinkData: getPublicLinkData,
-                createPublicLink: createPublicLink,
-                deletePublicLink: deletePublicLink,
-                updatePublicLinkExpiration: updatePublicLinkExpiration,
-                updatePublicLinkPassword: updatePublicLinkPassword,
-                getDriveConversations: driveConversationsUseCase,
-                getFileTemplates: WireDriveFetchFileTemplatesUseCase(
-                    repository: nodesRepository
-                ),
-                makeAssetAvailableOffline: makeAssetAvailableOfflineUseCase,
-                removeAssetAvailableOffline: removeAssetAvailableOfflineUseCase,
-                getOfflineAvailableAssets: fetchOfflineAvailableAssetsUseCase,
-                observeAsset: observeAssetUseCase,
-                moveNode: moveNodeUseCase
+        let useCases = FilesViewModel.UseCases(
+            fetchNodesPage: fetchNodesPageUseCase,
+            fetchNodes: fetchNodesUseCase,
+            deleteNodes: deleteNodeUseCase,
+            emptyRecycleBin: WireDriveEmptyRecycleBinUseCase(
+                repository: nodesRepository,
+                fileCache: MockFileCache(),
+                localAssetStore: MockWireDriveLocalAssetStoreProtocol()
             ),
+            restoreNodes: restoreNodeUseCase,
+            renameNode: renameNodeUseCase,
+            updateTags: updateTagsUseCase,
+            getTagSuggestions: getTagSuggestionsUseCase,
+            createFile: WireDriveCreateFileUseCase(
+                nodesRepository: nodesRepository
+            ),
+            fetchNodeVersions: WireDriveFetchNodeVersionsUseCase(repository: nodesRepository),
+            restoreNodeVersion: WireDriveRestoreNodeVersionUseCase(
+                repository: nodesRepository,
+                localAssetsRepository: MockWireDriveLocalAssetRepositoryProtocol(),
+                nodeCache: MockWireDriveNodeCacheProtocol()
+            ),
+            getEditingURL: getEditingURLUseCase,
+            getAsset: WireDriveGetAssetUseCase(
+                localAssetRepository: MockWireDriveLocalAssetRepositoryProtocol(),
+                fileCache: MockFileCache()
+            ),
+            getPublicLinkData: getPublicLinkData,
+            createPublicLink: createPublicLink,
+            deletePublicLink: deletePublicLink,
+            updatePublicLinkExpiration: updatePublicLinkExpiration,
+            updatePublicLinkPassword: updatePublicLinkPassword,
+            getDriveConversations: driveConversationsUseCase,
+            getFileTemplates: WireDriveFetchFileTemplatesUseCase(
+                repository: nodesRepository
+            ),
+            makeAssetAvailableOffline: makeAssetAvailableOfflineUseCase,
+            removeAssetAvailableOffline: removeAssetAvailableOfflineUseCase,
+            getOfflineAvailableAssets: fetchOfflineAvailableAssetsUseCase,
+            observeAsset: observeAssetUseCase,
+            moveNodes: moveNodesUseCase,
+            enqueueUploads: MockWireDriveEnqueueDirectUploadsUseCaseProtocol()
+        )
+
+        let filesViewModel = FilesViewModel(
+            useCases: useCases,
             isCellsStatePending: false,
             isBrowsing: isBrowsing,
             networkMonitor: networkMonitor
@@ -515,6 +569,7 @@ final class FilesViewTests: XCTestCase {
         filesViewModel.filesController.state = state
         filesViewModel.filesController.hasMore = false
         filesViewModel.showReadOnlyBanner = isReadOnly
+        filesViewModel.offlineActionWarningID = showFolderOfflineWarning ? UUID() : nil
 
         return NavigationStack {
             FilesView(viewModel: filesViewModel)

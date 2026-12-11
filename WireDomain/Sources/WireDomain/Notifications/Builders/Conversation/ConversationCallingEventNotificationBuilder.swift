@@ -59,9 +59,18 @@ struct ConversationCallingEventNotificationBuilder: ConversationCallingEventNoti
         )
         let wasAnsweredElsewhere = AnsweredElsewhereCallTracker(userDefaults: validator.userDefaults).track(
             callContent: callContent,
-            conversationID: resolvedConversationID,
+            conversationID: resolvedConversationID.id,
             accountID: accountID,
             isCallerSelf: selfUser == sender
+        )
+        let originalCallerID = CallNotificationCallerTracker(userDefaults: validator.userDefaults).track(
+            callContent: callContent,
+            conversationID: resolvedConversationID.id,
+            accountID: accountID,
+            senderID: senderID,
+            isCallerSelf: selfUser == sender,
+            eventTimestamp: time,
+            now: .now
         )
         let displayCallKitNotification = await validator.validateCallKitNotification(
             conversationID: resolvedConversationID,
@@ -79,13 +88,14 @@ struct ConversationCallingEventNotificationBuilder: ConversationCallingEventNoti
             wasAnsweredElsewhere: wasAnsweredElsewhere
         )
 
-        if displayCallKitNotification {
+        if displayCallKitNotification, let time {
             // First, let's try to return a CallKit notification if possible.
             return await buildCallKitNotification(
                 callContent: callContent,
                 accountID: accountID,
                 conversationID: resolvedConversationID,
-                senderID: senderID
+                senderID: senderID,
+                eventTimestamp: time
             )
 
         } else if displayCallNotification {
@@ -93,7 +103,8 @@ struct ConversationCallingEventNotificationBuilder: ConversationCallingEventNoti
             return await buildCallNotification(
                 callContent: callContent,
                 senderID: senderID,
-                conversationID: resolvedConversationID
+                conversationID: resolvedConversationID,
+                originalCallerID: originalCallerID
             )
         } else {
             // Else, this is not a call, return nil.
@@ -108,12 +119,14 @@ struct ConversationCallingEventNotificationBuilder: ConversationCallingEventNoti
         callContent: CallContent,
         accountID: UUID,
         conversationID: ConversationID,
-        senderID: UserID
+        senderID: UserID,
+        eventTimestamp: Date
     ) async -> UserNotification {
         let callKitContent: [String: Any] = [
             "accountID": accountID.uuidString,
             "conversationID": conversationID.id.uuidString,
             "shouldRing": callContent.isIncomingCall,
+            "eventTimestamp": eventTimestamp.timeIntervalSince1970,
             "callerName": await makeCallKitTitle(
                 conversationID: conversationID,
                 senderID: senderID
@@ -129,13 +142,14 @@ struct ConversationCallingEventNotificationBuilder: ConversationCallingEventNoti
     private func buildCallNotification(
         callContent: CallContent,
         senderID: UserID,
-        conversationID: ConversationID
+        conversationID: ConversationID,
+        originalCallerID: UserID?
     ) async -> UserNotification {
         let conversation = await context.getConversation(conversationID: conversationID)
-        let caller = await context.getCaller(senderID: senderID)
+        let caller = await context.getCaller(senderID: originalCallerID ?? senderID)
         let selfUser = await context.getSelfUser()
         let selfUserID = await context.selfUserID(selfUser: selfUser)
-        let callerID = context.callerID(callContent: callContent)
+        let callerID = originalCallerID?.id ?? context.callerID(callContent: callContent)
         let senderName = await context.callerName(caller: caller)
         let conversationName = await context.conversationName(conversation: conversation)
         let teamName = await context.teamName(selfUser: selfUser)
