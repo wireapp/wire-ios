@@ -17,6 +17,7 @@
 //
 
 @import WireUtilities;
+#import <WireSystem/WireSystem-Swift.h>
 
 #import "ZMURLSession+Internal.h"
 
@@ -24,13 +25,11 @@
 #import "ZMTaskIdentifierMap.h"
 #import "ZMTemporaryFileListForBackgroundRequests.h"
 #import "ZMTransportRequest+Internal.h"
-#import "ZMTLogging.h"
 #import "ZMTransportResponse.h"
 #import <WireTransport/WireTransport-Swift.h>
 
 
 
-static NSString* ZMLogTag ZM_UNUSED = ZMT_LOG_TAG_NETWORK_LOW_LEVEL;
 
 
 static NSUInteger const ZMTransportDecreasedProgressCancellationLeeway = 1024 * 2;
@@ -193,7 +192,6 @@ ZM_EMPTY_ASSERTING_INIT();
 
 - (void)cancelAndRemoveAllTimers;
 {
-    ZMLogDebug(@"-- <%@ %p> %@", self.class, self, NSStringFromSelector(_cmd));
     [self.taskIdentifierToTimeoutTimer enumerateKeysAndObjectsUsingBlock:^(NSUInteger taskIdentifier, ZMTimer *timer, BOOL *stop) {
         NOT_USED(taskIdentifier);
         NOT_USED(stop);
@@ -204,11 +202,9 @@ ZM_EMPTY_ASSERTING_INIT();
 
 - (void)cancelAllTasksWithCompletionHandler:(dispatch_block_t)handler;
 {
-    ZMLogDebug(@"-- <%@ %p> %@", self.class, self, NSStringFromSelector(_cmd));
     [self.backingSession getTasksWithCompletionHandler:^(NSArray *dataTasks, NSArray *uploadTasks, NSArray *downloadTasks) {
         NSArray *allTasks = [[dataTasks arrayByAddingObjectsFromArray:uploadTasks] arrayByAddingObjectsFromArray:downloadTasks];
         for (NSURLSessionTask *task in allTasks) {
-            ZMLogDebug(@"@Task cancelled: %@", task);
             [task cancel];
         }
         handler();
@@ -253,9 +249,7 @@ ZM_EMPTY_ASSERTING_INIT();
         
         if (! findTask(dataTasks)) {
             if (! findTask(uploadTasks)) {
-                if (! findTask(downloadTasks)) {
-                    ZMLogDebug(@"Unable to cancel task with ID %llu. Not found.", (unsigned long long) taskIdentifier);
-                }
+                (void) findTask(downloadTasks);
             }
         }
         if (handler != nil) {
@@ -278,7 +272,6 @@ ZM_EMPTY_ASSERTING_INIT();
 - (void)URLSession:(NSURLSession *)URLSession downloadTask:(NSURLSessionDownloadTask *)downloadTask didFinishDownloadingToURL:(NSURL *)location;
 {
     NOT_USED(URLSession);
-    ZMLogDebug(@"-- <%@ %p> %@", self.class, self, NSStringFromSelector(_cmd));
     Check(URLSession == self.backingSession);
     NSError *error = nil;
     NSData *data = [[NSData alloc] initWithContentsOfURL:location options:NSDataReadingUncached error:&error];
@@ -297,7 +290,6 @@ ZM_EMPTY_ASSERTING_INIT();
     if ([protectionSpace.authenticationMethod isEqualToString:NSURLAuthenticationMethodServerTrust]) {
         BOOL const didTrust = [self.trustProvider verifyServerTrustWithTrust:protectionSpace.serverTrust host:protectionSpace.host];
         if (! didTrust) {
-            ZMLogDebug(@"Not trusting the server.");
             [self.delegate URLSession:self didDetectUnsafeConnectionToHost:protectionSpace.host];
             completionHandler(NSURLSessionAuthChallengeCancelAuthenticationChallenge, nil);
             return;
@@ -344,11 +336,9 @@ willPerformHTTPRedirection:(NSHTTPURLResponse * __unused)response
 - (void)URLSession:(NSURLSession *)URLSession task:(NSURLSessionTask *)task didCompleteWithError:(NSError *)error;
 {
     NOT_USED(URLSession);
-    ZMLogDebug(@"-- <%@ %p> %@ -> %@ %@, error: %@", self.class, self, NSStringFromSelector(_cmd), task.originalRequest.URL, task.response, error);
     
     Check(URLSession == self.backingSession);
     NSObject<ZMURLSessionDelegate> *delegate = (id) self.delegate;
-    ZMLogDebug(@"-- <%@ %p> delegate <%@: %p>", self.class, self, delegate.class, delegate);
     [delegate URLSession:self
          taskDidComplete:task
         transportRequest:[self requestForTask:task]
@@ -364,7 +354,6 @@ willPerformHTTPRedirection:(NSHTTPURLResponse * __unused)response
 - (void)URLSessionDidFinishEventsForBackgroundURLSession:(NSURLSession *)session
 {
     NOT_USED(session);
-    ZMLogDebug(@"-- <%@ %p> %@ -> %@ %@", self.class, self, NSStringFromSelector(_cmd), session, session.configuration.identifier);
     
     Check(session == self.backingSession);
     NSObject<ZMURLSessionDelegate> *delegate = (id) self.delegate;
@@ -434,9 +423,7 @@ totalBytesExpectedToSend:(int64_t)totalBytesExpectedToSend
 {
     NOT_USED(session);
     NOT_USED(task);
-    if (nil != metrics.transactionMetrics.firstObject) {
-        ZMLogInfo(@"Reused connection: %d", metrics.transactionMetrics.firstObject.reusedConnection);
-    }
+    NOT_USED(metrics);
 }
 
 - (BOOL)completeRestartedRequestIfNeeded:(ZMTransportRequest *)request
@@ -474,14 +461,13 @@ totalBytesExpectedToSend:(int64_t)totalBytesExpectedToSend
     NSURLSessionTask *task;
     
     if (self.tornDown) {
-        ZMLogError(@"%@: cannot create the task for request (%@), isTornDown = %d", self, request, self.tornDown);
+        [WireLoggerObjC logError:@"Cannot create request task after session teardown." tag:WireLoggerObjC.networkTag];
         return nil;
     }
     
     if (nil != transportRequest.fileUploadURL) {
         RequireString(self.isBackgroundSession, "File uploads need to set 'forceToBackgroundSession' on the request");
         task = [self.backingSession uploadTaskWithRequest:request fromFile:transportRequest.fileUploadURL];
-        ZMLogDebug(@"Created file upload task: %@, url: %@", task, transportRequest.fileUploadURL);
     }
     else if (self.isBackgroundSession) {
          if (bodyData != nil) {
@@ -492,7 +478,6 @@ totalBytesExpectedToSend:(int64_t)totalBytesExpectedToSend
         } else {
             task = [self.backingSession downloadTaskWithRequest:request];
         }
-        ZMLogDebug(@"Created background task: %@ %@ %@", task, task.originalRequest.HTTPMethod, task.originalRequest.URL);
     }
     else {
         if (bodyData != nil) {

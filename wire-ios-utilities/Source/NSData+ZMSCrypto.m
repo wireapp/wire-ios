@@ -17,10 +17,10 @@
 //
 
 @import WireSystem;
+#import <WireSystem/WireSystem-Swift.h>
 #import "NSData+ZMSCrypto.h"
 #import <CommonCrypto/CommonCrypto.h>
 
-static NSString* ZMLogTag ZM_UNUSED = @"SymmetricEncryption";
 
 
 @implementation NSData (ZMMessageDigest)
@@ -250,7 +250,6 @@ static NSString* ZMLogTag ZM_UNUSED = @"SymmetricEncryption";
     NSData *dataWithoutIV = [NSData dataWithBytes:self.bytes+kCCBlockSizeAES128 length:self.length-kCCBlockSizeAES128];
     NSData *IV = [NSData dataWithBytes:self.bytes length:kCCBlockSizeAES128];
     
-    ZMLogDebug(@"Decrypt: IV is %@. Data : %lu, Data w/out IV: %lu", [IV base64EncodedStringWithOptions:0], (unsigned long)self.length, (unsigned long)dataWithoutIV.length);
     
     CCCryptorStatus status = CCCrypt(
         kCCDecrypt,                    // basic operation kCCEncrypt or kCCDecrypt
@@ -267,12 +266,11 @@ static NSString* ZMLogTag ZM_UNUSED = @"SymmetricEncryption";
     );
 
     if(status != kCCSuccess) {
-        ZMLogError(@"Error in decryption: %d", status);
+        [WireLoggerObjC logError:@"Error in decryption." tag:WireLoggerObjC.proteusTag];
         return nil;
     }
     
     decryptedData.length = copiedBytes;
-    ZMLogDebug(@"Decrypted %lu bytes, dec length is: %lu", (unsigned long)copiedBytes, (unsigned long)decryptedData.length);
     
     return decryptedData;
 }

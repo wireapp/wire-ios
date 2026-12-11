@@ -17,15 +17,14 @@
 //
 
 @import SystemConfiguration;
+#import <WireSystem/WireSystem-Swift.h>
 @import WireSystem;
 @import WireUtilities;
 
 #import "ZMReachability.h"
 #import <libkern/OSAtomic.h>
 #import <WireTransport/WireTransport-Swift.h>
-#import "ZMTLogging.h"
 
-static NSString* ZMLogTag ZM_UNUSED = ZMT_LOG_TAG_NETWORK;
 
 NSString * const ZMReachabilityChangedNotificationName = @"ZMReachabilityChangedNotification";
 
@@ -82,7 +81,7 @@ NSString * const ZMReachabilityChangedNotificationName = @"ZMReachabilityChanged
         self.reachabilityReferences = nil;
         self.referenceToFlag = nil;
     } else {
-        ZMLogWarn(@"Tearing down <%@: %p> when it's already torn down.", self.class, self);
+        [WireLoggerObjC logWarning:@"Reachability is already torn down." tag:WireLoggerObjC.networkTag];
     }
 }
 
@@ -176,7 +175,6 @@ static CFStringRef copyDescription(const void *info)
 
 - (void)updateStatus;
 {
-    ZMLogDebug(@"UpdateStatus: %@", self);
     // This method is called on the workQueue.
 
     static SCNetworkReachabilityFlags const flagsofInterest = (kSCNetworkReachabilityFlagsReachable |
@@ -190,21 +188,16 @@ static CFStringRef copyDescription(const void *info)
     BOOL globalReachable = YES;
     
     for(id obj in self.referenceToFlag.keyEnumerator) {
-        NSString *name = [self.referenceToName objectForKey:obj];
         NSNumber *flagsNumber = [self.referenceToFlag objectForKey:obj];
         SCNetworkReachabilityFlags flags = (SCNetworkReachabilityFlags) [flagsNumber unsignedIntValue];
 
         BOOL serverReachable = (0 != (flags & flagsofInterest));
 
         if(!serverReachable) {
-            ZMLogWarn(@"REACHABILITY: %@ NOT reachable!", name);
-        }
-        else {
-            ZMLogInfo(@"REACHABILITY: %@ reachable", name);
+            [WireLoggerObjC logWarning:@"Server is not reachable." tag:WireLoggerObjC.networkTag];
         }
         globalReachable &= serverReachable;
 
-        ZMLogInfo(@"FINAL REACHABILITY: %d", globalReachable);
     }
     
     self.oldMayBeReachable = self.mayBeReachable;

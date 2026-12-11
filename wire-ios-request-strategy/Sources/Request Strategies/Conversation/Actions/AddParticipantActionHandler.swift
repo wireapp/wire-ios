@@ -17,6 +17,7 @@
 //
 
 import Foundation
+import WireLogging
 
 public extension ConversationAddParticipantsError {
 
@@ -152,7 +153,7 @@ class AddParticipantActionHandler: ActionHandler<AddParticipantAction> {
                 let payload = response.payload,
                 let updateEvent = ZMUpdateEvent(fromEventStreamPayload: payload, uuid: nil)
             else {
-                Logging.network.warn("Can't process response, aborting.")
+                WireLogger.network.warn("Can't process response, aborting.", attributes: .safePublic)
                 action.fail(with: .unknown)
                 return
             }

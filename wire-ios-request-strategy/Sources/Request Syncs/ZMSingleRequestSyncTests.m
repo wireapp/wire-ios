@@ -298,9 +298,7 @@
     XCTAssertEqual(self.sut.status, ZMSingleRequestReady);
     
     // when
-    [self performIgnoringZMLogError:^{
-        [self.sut resetCompletionState];
-    }];
+    [self.sut resetCompletionState];
     
     // then
     XCTAssertEqual(self.sut.status, ZMSingleRequestReady);

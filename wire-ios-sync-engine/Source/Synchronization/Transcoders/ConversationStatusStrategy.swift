@@ -18,6 +18,7 @@
 
 import Foundation
 import WireDataModel
+import WireLogging
 
 @objc
 public final class ConversationStatusStrategy: ZMObjectSyncStrategy, ZMContextChangeTracker {
@@ -37,9 +38,9 @@ public final class ConversationStatusStrategy: ZMObjectSyncStrategy, ZMContextCh
                         conv.resetLocallyModifiedKeys(lastReadKeySet)
                         didUpdateConversation = true
                     } catch {
-                        Logging.messageProcessing
+                        WireLogger.messageProcessing
                             .warn(
-                                "Failed to update last read in self conversation. Reason: \(error.localizedDescription)"
+                                "Failed to update last read in self conversation.", attributes: .safePublic
                             )
                         return
                     }
@@ -52,9 +53,9 @@ public final class ConversationStatusStrategy: ZMObjectSyncStrategy, ZMContextCh
                         conv.deleteOlderMessages()
                         didUpdateConversation = true
                     } catch {
-                        Logging.messageProcessing
+                        WireLogger.messageProcessing
                             .warn(
-                                "Failed to update cleared in self conversation. Reason: \(error.localizedDescription)"
+                                "Failed to update cleared in self conversation.", attributes: .safePublic
                             )
                         return
                     }

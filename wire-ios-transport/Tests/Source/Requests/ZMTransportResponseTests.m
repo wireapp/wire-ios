@@ -30,10 +30,8 @@
 
 - (void)testThatItReturnFailureOnHTTPError
 {
-    [self performIgnoringZMLogError:^{
-        ZMTransportResponse *response = [ZMTransportResponse responseWithPayload:@[] HTTPStatus:0 transportSessionError:nil apiVersion:0];
-        XCTAssertNotEqual(response.result, ZMTransportResponseStatusSuccess);
-    }];
+    ZMTransportResponse *response = [ZMTransportResponse responseWithPayload:@[] HTTPStatus:0 transportSessionError:nil apiVersion:0];
+    XCTAssertNotEqual(response.result, ZMTransportResponseStatusSuccess);
     for(int status = 1; status < 99; ++status) {
         ZMTransportResponse *response = [ZMTransportResponse responseWithPayload:@[] HTTPStatus:status transportSessionError:nil apiVersion:0];
         XCTAssertNotEqual(response.result, ZMTransportResponseStatusSuccess);
@@ -46,33 +44,27 @@
 
 - (void)testThatItReturnFailureOnNetworkError
 {
-    [self performIgnoringZMLogError:^{
-        NSError *error = [NSError errorWithDomain:@"foo" code:123 userInfo:nil];
-        ZMTransportResponse *response = [ZMTransportResponse responseWithPayload:@[] HTTPStatus:200 transportSessionError:error apiVersion:0];
-        XCTAssertNotEqual(response.result, ZMTransportResponseStatusSuccess);
-    }];
+    NSError *error = [NSError errorWithDomain:@"foo" code:123 userInfo:nil];
+    ZMTransportResponse *response = [ZMTransportResponse responseWithPayload:@[] HTTPStatus:200 transportSessionError:error apiVersion:0];
+    XCTAssertNotEqual(response.result, ZMTransportResponseStatusSuccess);
 }
 
 - (void)testThatItReturnsPermanentErrorForCodes
 {
-    [self performIgnoringZMLogError:^{
-        NSArray<NSNumber *> * permanentErrors = @[@(400), @(403), @(404), @(405), @(406), @(410), @(412), @(451)];
-        for (NSNumber *code in permanentErrors) {
-            ZMTransportResponse *response = [ZMTransportResponse responseWithPayload:@[] HTTPStatus:code.integerValue transportSessionError:nil apiVersion:0];
-            XCTAssertTrue(response.isPermanentylUnavailableError);
-        }
-    }];
+    NSArray<NSNumber *> * permanentErrors = @[@(400), @(403), @(404), @(405), @(406), @(410), @(412), @(451)];
+    for (NSNumber *code in permanentErrors) {
+        ZMTransportResponse *response = [ZMTransportResponse responseWithPayload:@[] HTTPStatus:code.integerValue transportSessionError:nil apiVersion:0];
+        XCTAssertTrue(response.isPermanentylUnavailableError);
+    }
 }
 
 - (void)testThatItReturnsNoPermanentErrorForCodes
 {
-    [self performIgnoringZMLogError:^{
-        NSArray<NSNumber *> * permanentErrors = @[@(401), @(500), @(201), @(302)];
-        for (NSNumber *code in permanentErrors) {
-            ZMTransportResponse *response = [ZMTransportResponse responseWithPayload:@[] HTTPStatus:code.integerValue transportSessionError:nil apiVersion:0];
-            XCTAssertFalse(response.isPermanentylUnavailableError);
-        }
-    }];
+    NSArray<NSNumber *> * permanentErrors = @[@(401), @(500), @(201), @(302)];
+    for (NSNumber *code in permanentErrors) {
+        ZMTransportResponse *response = [ZMTransportResponse responseWithPayload:@[] HTTPStatus:code.integerValue transportSessionError:nil apiVersion:0];
+        XCTAssertFalse(response.isPermanentylUnavailableError);
+    }
 }
 
 - (void)testThatItReturnsNoPermanentErrorForSuccess

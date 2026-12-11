@@ -35,7 +35,7 @@ struct LogFilesProvider: LogFilesProviding {
 
     var logFileURLs: [URL] {
         let fileManager = FileManager.default
-        var urls = ZMSLog.pathsForExistingLogs
+        var urls: [URL] = []
 
         if let appGroupIdentifier = Bundle.main.applicationGroupIdentifier,
            let sharedLogsDirectoryURL = fileManager.sharedLogsDirectoryURL(for: appGroupIdentifier) {
@@ -44,6 +44,11 @@ struct LogFilesProvider: LogFilesProviding {
                 includingPropertiesForKeys: .none
             )
             urls.append(contentsOf: targetLogDirectories ?? [])
+        }
+
+        if let assertionDumpURL = try? AssertionDumpFile.url,
+           fileManager.fileExists(atPath: assertionDumpURL.path) {
+            urls.append(assertionDumpURL)
         }
 
         return urls
@@ -95,8 +100,25 @@ struct LogFilesProvider: LogFilesProviding {
     }
 
     func removeLogFiles(fileManager: FileManager) throws {
+        try removeLegacyCacheLogs(
+            in: fileManager.urls(for: .cachesDirectory, in: .userDomainMask).first,
+            fileManager: fileManager
+        )
         for fileURL in logFileURLs {
             try fileManager.removeItem(at: fileURL)
+        }
+    }
+
+    func removeLegacyCacheLogs(in cachesDirectory: URL?, fileManager: FileManager) throws {
+        guard let cachesDirectory else { return }
+
+        // ZMSLog used these names before WireLogger replaced it.
+        let fileNames = ["current.log", "previous.log"] + (0 ..< 5).map { "previous_\($0).log.zip" }
+        for fileName in fileNames {
+            let url = cachesDirectory.appendingPathComponent(fileName)
+            if fileManager.fileExists(atPath: url.path) {
+                try fileManager.removeItem(at: url)
+            }
         }
     }
 

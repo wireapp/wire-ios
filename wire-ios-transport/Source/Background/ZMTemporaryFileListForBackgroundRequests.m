@@ -17,6 +17,7 @@
 //
 
 @import WireSystem;
+#import <WireSystem/WireSystem-Swift.h>
 #import "ZMTemporaryFileListForBackgroundRequests.h"
 #import "ZMTaskIdentifierMap.h"
 
@@ -58,7 +59,7 @@ static NSString * const TemporaryDirectoryName = @"com.wire.zmessaging.ZMTempora
     
     BOOL success = [bodyData writeToURL:fileURL options:0 error:&error];
     if(!success) {
-        ZMLogError(@"Failed to write payload to file %@: %@", fileURL.path, error);
+        [WireLoggerObjC logError:@"Failed to write temporary request payload." tag:WireLoggerObjC.networkTag];
         return nil;
     }
     
@@ -78,7 +79,7 @@ static NSString * const TemporaryDirectoryName = @"com.wire.zmessaging.ZMTempora
     if (temporaryFile != nil) {
         NSError *error;
         if (! [[NSFileManager defaultManager] removeItemAtURL:temporaryFile error:&error]) {
-            ZMLogError(@"Unable to remove temporary body data file '%@': %@", temporaryFile.path, error);
+            [WireLoggerObjC logError:@"Failed to remove temporary request payload." tag:WireLoggerObjC.networkTag];
         }
         [self.taskToTemporaryFile removeObjectForTaskIdentifier:taskId];
     }

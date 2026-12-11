@@ -17,6 +17,7 @@
 //
 
 @import WireUtilities;
+#import <WireSystem/WireSystem-Swift.h>
 @import MobileCoreServices;
 @import ImageIO;
 
@@ -32,7 +33,6 @@
 
 #import <WireDataModel/WireDataModel-Swift.h>
 
-static NSString *ZMLogTag ZM_UNUSED = @"ephemeral";
 
 static NSTimeInterval ZMDefaultMessageExpirationTime = 30;
 
@@ -324,7 +324,7 @@ NSString * const ZMSystemMessageConversationScheduledDeletionDateKey = @"convers
     if (sender != nil && !sender.isZombieObject && self.managedObjectContext == sender.managedObjectContext) {
         self.sender = sender;
     } else {
-        ZMLogError(@"Sender is nil or from a different context than message. \n Sender is zombie %@: %@ \n Message: %@", @(sender.isZombieObject), sender, self);
+        [WireLoggerObjC logError:@"Sender is missing or belongs to a different context." tag:WireLoggerObjC.messageProcessingTag];
     }
     
     [self updateQuoteRelationships];
@@ -380,13 +380,13 @@ NSString * const ZMSystemMessageConversationScheduledDeletionDateKey = @"convers
 {
     NSUUID *nonce = [self nonceFromPostPayload:payload];
     if (nonce != nil && ![self.nonce isEqual:nonce]) {
-        ZMLogWarn(@"send message response nonce does not match");
+        [WireLoggerObjC logWarning:@"Message response nonce does not match." tag:WireLoggerObjC.messageProcessingTag];
         return;
     }
     
     NSDate *timestamp = [payload dateFor:@"time"];
     if (timestamp == nil) {
-        ZMLogWarn(@"No time in message post response from backend.");
+        [WireLoggerObjC logWarning:@"Message response has no timestamp." tag:WireLoggerObjC.messageProcessingTag];
     } else {
         self.serverTimestamp = timestamp;
     }
@@ -882,14 +882,12 @@ NSString * const ZMSystemMessageConversationScheduledDeletionDateKey = @"convers
 
 - (void)obfuscate;
 {
-    ZMLogDebug(@"obfuscating message %@", self.nonce.transportString);
     self.isObfuscated = YES;
     self.destructionDate = nil;
 }
 
 - (void)deleteEphemeral;
 {
-    ZMLogDebug(@"deleting ephemeral %@", self.nonce.transportString);
     if (self.conversation.conversationType != ZMConversationTypeGroup) {
         self.destructionDate = nil;
     }
@@ -912,7 +910,6 @@ NSString * const ZMSystemMessageConversationScheduledDeletionDateKey = @"convers
 
 + (void)deleteOldEphemeralMessages:(NSManagedObjectContext *)context
 {
-    ZMLogDebug(@"deleting old ephemeral messages");
     NSFetchRequest *request = [self fetchRequestForEphemeralMessagesThatNeedToBeDeleted];
     NSArray *messages = [context executeFetchRequestOrAssert:request];
 

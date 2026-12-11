@@ -19,8 +19,6 @@
 import Foundation
 import WireLogging
 
-private let log = ZMSLog(tag: "ConversationMessageDestructionTimeout")
-
 public enum MessageDestructionTimerError: Error {
     case invalidOperation
     case accessDenied
@@ -79,7 +77,6 @@ public extension ZMConversation {
                 }
             } else {
                 let error = WirelessLinkError(response: response) ?? .unknown
-                log.debug("Error updating message destruction timeout \(error): \(response)")
                 completion(.failure(error))
             }
         })

@@ -17,6 +17,7 @@
 //
 
 @import ImageIO;
+#import <WireSystem/WireSystem-Swift.h>
 @import MobileCoreServices;
 @import WireSystem;
 
@@ -27,11 +28,9 @@
 #import "ZMTransportCodec.h"
 #import "ZMTransportSession.h"
 #import "Collections+ZMTSafeTypes.h"
-#import "ZMTLogging.h"
 #import <WireTransport/WireTransport-Swift.h>
 
 
-static NSString* ZMLogTag ZM_UNUSED = ZMT_LOG_TAG_NETWORK;
 
 
 @interface ZMTransportResponse()
@@ -138,11 +137,11 @@ static NSString* ZMLogTag ZM_UNUSED = ZMT_LOG_TAG_NETWORK;
                 case ZMTransportSessionErrorCodeCancelled:
                     return ZMTransportResponseStatusCancelled;
                 default:
-                    ZMLogWarn(@"Invalid ZMTransportSessionErrorCode %d", (int) self.transportSessionError.code);
+                    [WireLoggerObjC logWarning:@"Unexpected transport session error code." tag:WireLoggerObjC.networkTag];
                     break;
             }
         } else {
-            ZMLogError(@"Unknown error domain: %@", self.transportSessionError.domain);
+            [WireLoggerObjC logError:@"Unexpected transport session error domain." tag:WireLoggerObjC.networkTag];
             return ZMTransportResponseStatusTryAgainLater;
         }
     }

@@ -17,6 +17,7 @@
 //
 
 import Foundation
+import WireLogging
 
 extension Decodable {
 
@@ -30,7 +31,7 @@ extension Decodable {
         do {
             self = try decoder.decode(Self.self, from: jsonData)
         } catch {
-            Logging.network.debug("Failed to decode payload: \(error)")
+            WireLogger.network.debug("Failed to decode payload.", attributes: .safePublic)
             return nil
         }
     }
@@ -52,7 +53,7 @@ extension Decodable {
             let decoder = JSONDecoder()
             self = try decoder.decode(Self.self, from: jsonData)
         } catch {
-            Logging.network.debug("Failed to decode payload: \(error)")
+            WireLogger.network.debug("Failed to decode payload.", attributes: .safePublic)
             return nil
         }
     }

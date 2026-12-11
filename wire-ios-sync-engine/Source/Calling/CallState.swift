@@ -19,8 +19,6 @@
 import avs
 import Foundation
 
-private let zmLog = ZMSLog(tag: "calling")
-
 /// A participant in the call.
 
 public struct CallParticipant: Hashable {
@@ -181,31 +179,6 @@ public enum CallState: Equatable {
     case terminating(reason: CallClosedReason)
     /// Unknown call state
     case unknown
-
-    /// Logs the current state to the calling logs.
-
-    func logState() {
-        switch self {
-        case let .answered(degraded: degraded):
-            zmLog.debug("answered call, degraded: \(degraded)")
-        case let .incoming(isVideo: isVideo, shouldRing: shouldRing, degraded: degraded):
-            zmLog.debug("incoming call, isVideo: \(isVideo), shouldRing: \(shouldRing), degraded: \(degraded)")
-        case .establishedDataChannel:
-            zmLog.debug("established data channel")
-        case .established:
-            zmLog.debug("established call")
-        case let .outgoing(isVideo: isVideo, degraded: degraded):
-            zmLog.debug("outgoing call, isVideo: \(isVideo), degraded: \(degraded)")
-        case let .terminating(reason: reason):
-            zmLog.debug("terminating call reason: \(reason)")
-        case .mediaStopped:
-            zmLog.debug("media stopped")
-        case .none:
-            zmLog.debug("no call")
-        case .unknown:
-            zmLog.debug("unknown call state")
-        }
-    }
 
     /// Updates the state of the call when the security level changes.
     /// - parameter isConversationDegraded: Has conversation been degraded?

@@ -18,6 +18,7 @@
 
 import Foundation
 import GenericMessageProtocol
+import WireLogging
 
 public extension ZMAssetClientMessage {
 
@@ -61,8 +62,7 @@ public extension ZMAssetClientMessage {
             do {
                 _ = try createNewGenericMessageData(with: obfuscatedMessage)
             } catch {
-                Logging.messageProcessing
-                    .warn("Failed to process obfuscated message. Reason: \(error.localizedDescription)")
+                WireLogger.assets.warn("Failed to process obfuscated message.", attributes: .safePublic)
             }
         }
     }

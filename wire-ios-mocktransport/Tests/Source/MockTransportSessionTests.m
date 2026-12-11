@@ -17,11 +17,11 @@
 //
 
 @import CoreGraphics;
+#import <WireSystem/WireSystem-Swift.h>
 @import MobileCoreServices;
 @import WireSystem;
 @import WireMockTransport;
 
-static char* const ZMLogTag ZM_UNUSED = "MockTransportTests";
 
 #import "MockTransportSessionTests.h"
 #import <libkern/OSAtomic.h>
@@ -48,7 +48,7 @@ static char* const ZMLogTag ZM_UNUSED = "MockTransportTests";
         self.type = [MockEvent typeFromString:payload[@"type"]];
         
         if(self.type == ZMUpdateEventTypeUnknown) {
-            ZMLogError(@"Unknown event type in event: %@", payload);
+            [WireLoggerObjC logError:@"Unknown event type in event." tag:WireLoggerObjC.networkTag];
             return nil;
         }
     }
@@ -69,12 +69,12 @@ static char* const ZMLogTag ZM_UNUSED = "MockTransportTests";
     BOOL transient = [dictionary optionalNumberForKey:@"transient"].boolValue;
     
     if(payloadArray == nil) {
-        ZMLogError(@"Push event payload is invalid: %@", dictionary);
+        [WireLoggerObjC logError:@"Push event payload is invalid." tag:WireLoggerObjC.networkTag];
         return nil;
     }
     
     if(uuid == nil) {
-        ZMLogError(@"Push event id missing");
+        [WireLoggerObjC logError:@"Push event id missing." tag:WireLoggerObjC.networkTag];
         return nil;
     }
     
@@ -84,7 +84,7 @@ static char* const ZMLogTag ZM_UNUSED = "MockTransportTests";
 + (NSArray *)eventsArrayWithUUID:(NSUUID *)uuid payloadArray:(NSArray *)payloadArray transient:(BOOL)transient
 {
     if (payloadArray == nil) {
-        ZMLogError(@"Push event payload is invalid");
+        [WireLoggerObjC logError:@"Push event payload is invalid." tag:WireLoggerObjC.networkTag];
         return @[];
     }
     

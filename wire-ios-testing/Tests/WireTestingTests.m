@@ -17,12 +17,20 @@
 //
 
 #import <WireTesting/WireTesting.h>
+#import <WireSystem/WireSystem-Swift.h>
 
 @interface WireTestingTests : ZMTBaseTest
 
 @end
 
 @implementation WireTestingTests
+
+- (void)testDiagnosticLogsDoNotFailTest {
+    // Diagnostic output is not a test assertion. Check failures must also remain nonfatal.
+    [WireLoggerObjC logWarning:@"Expected warning from logging test." tag:@"test"];
+    [WireLoggerObjC logError:@"Expected error from logging test." tag:@"test"];
+    Check(NO);
+}
 
 - (void)testWaitForAllGroupsToBeEmpty {
     XCTAssertTrue([self waitForAllGroupsToBeEmptyWithTimeout:100]);

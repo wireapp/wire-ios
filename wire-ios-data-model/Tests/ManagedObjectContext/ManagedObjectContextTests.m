@@ -158,9 +158,7 @@
     
     // when
     [ZMUser insertNewObjectInManagedObjectContext:self.uiMOC];
-    [self performIgnoringZMLogError:^{
-        [self.uiMOC saveOrRollback];
-    }];
+    [self.uiMOC saveOrRollback];
     
     // after
     [contextMock stopMocking];

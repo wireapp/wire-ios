@@ -17,6 +17,7 @@
 //
 
 #import "ZMOTRMessage.h"
+#import <WireSystem/WireSystem-Swift.h>
 #import "ZMConversation+Internal.h"
 #import <WireDataModel/WireDataModel-Swift.h>
 
@@ -141,7 +142,7 @@ NSString * const DeliveredKey = @"delivered";
 
     NSDate *timestamp = [payload dateFor:@"time"];
     if (timestamp == nil) {
-        ZMLogWarn(@"No time in message post response from backend.");
+        [WireLoggerObjC logWarning:@"No time in message post response from backend." tag:WireLoggerObjC.messageProcessingTag];
     } else if( ! [timestamp isEqualToDate:self.serverTimestamp]) {
         self.expectsReadConfirmation = self.conversation.hasReadReceiptsEnabled;
     }

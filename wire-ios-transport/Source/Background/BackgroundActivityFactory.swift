@@ -227,8 +227,6 @@ public final class BackgroundActivityFactory: NSObject {
         if let currentBackgroundTask {
             if let activityManager {
 
-                // We might get killed pretty soon, let's flush the logs
-                ZMSLog.sync()
                 activityManager.endBackgroundTask(currentBackgroundTask)
             } else {
                 WireLogger.backgroundActivity.warn(
