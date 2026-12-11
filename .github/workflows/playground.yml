@@ -2,6 +2,12 @@ name: Playground
 
 on:
   workflow_dispatch:
+    inputs:
+      message:
+        description: Message to send to Wire
+        required: true
+        type: string
+        default: 'Dummy Playground notification from wire-ios PR #5688.'
 
 permissions: {}
 
@@ -14,4 +20,4 @@ jobs:
         with:
           webhook-url: ${{ secrets.WIRE_WEBHOOK_URL }}
           token: ${{ secrets.WIRE_ACTIONS_TOKEN }}
-          text: 'Dummy Playground notification from wire-ios PR #5688.'
+          text: ${{ inputs.message }}
