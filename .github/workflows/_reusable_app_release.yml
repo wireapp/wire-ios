@@ -242,7 +242,6 @@ jobs:
         uses: xom9ikk/dotenv@d0a56edc74279820eabbe34477511327e710d0de # v2.4.0
         with:
           path: fastlane/.post_build
-<<<<<<< HEAD
       - name: Export build info
         id: build-info
         if: success()
@@ -252,10 +251,7 @@ jobs:
             echo "build_version=$BUILD_VERSION"
             echo "build_number=$BUILD_NUMBER"
           } >> "$GITHUB_OUTPUT"
-      - uses: akiojin/decode-base64-github-action@82bef0d9c88d987dc48c45218029b8b8426b3e33 # v1.0.2
-=======
       - name: Decode S3 paths
->>>>>>> 18c46d0e23 (chore: update GitHub Actions to Node 24 - WPB-30653 (#5684))
         id: base64-decoded-S3_PATHS
         run: |
           [ -n "${S3_PATHS:-}" ] || { echo "::error::S3_PATHS is missing or empty"; exit 1; }
