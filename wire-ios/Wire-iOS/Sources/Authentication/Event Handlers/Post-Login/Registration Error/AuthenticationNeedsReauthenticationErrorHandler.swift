@@ -31,7 +31,7 @@ final class AuthenticationNeedsReauthenticationErrorHandler: AuthenticationEvent
         currentStep: AuthenticationFlowStep,
         context: (NSError, UUID)
     ) -> [AuthenticationCoordinatorAction]? {
-        let (error, _) = context
+        let (error, accountID) = context
 
         // Only handle needsPasswordToRegisterClient errrors
         guard error.userSessionErrorCode == .needsPasswordToRegisterClient else {
@@ -51,6 +51,7 @@ final class AuthenticationNeedsReauthenticationErrorHandler: AuthenticationEvent
         let credentials = error.userInfo[ZMUserLoginCredentialsKey] as? LoginCredentials
 
         let nextStep = AuthenticationFlowStep.reauthenticate(
+            accountID: accountID,
             credentials: credentials,
             environment: nil,
             numberOfAccounts: numberOfAccounts,

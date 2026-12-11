@@ -58,12 +58,14 @@ final class AuthenticationStartReauthenticateErrorHandler: AuthenticationEventHa
             return nil
         }
 
-        guard let loginCredentials = error.userInfo[ZMUserLoginCredentialsKey] as? LoginCredentials else {
+        guard let accountID = statusProvider?.accountID,
+              let loginCredentials = error.userInfo[ZMUserLoginCredentialsKey] as? LoginCredentials else {
             return nil
         }
 
         // Prepare the next step
         let nextStep = AuthenticationFlowStep.reauthenticate(
+            accountID: accountID,
             credentials: loginCredentials,
             environment: environment,
             numberOfAccounts: numberOfAccounts,

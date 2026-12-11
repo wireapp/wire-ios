@@ -20,6 +20,7 @@ import Combine
 import Foundation
 import SwiftUI
 import WireAuthentication
+import WireDataModel
 import WireDomain
 import WireLogging
 import WireSyncEngine
@@ -31,15 +32,18 @@ final class AuthenticationHostingController<Content: View>: UIHostingController<
 
     weak var authenticationCoordinator: AuthenticationCoordinator?
     private let bridge: WireAuthenticationBridge
+    private let reauthenticatingAccountID: UUID?
     private var cancellables = Set<AnyCancellable>()
 
     init(
         rootView: Content,
         bridge: WireAuthenticationBridge,
+        reauthenticatingAccountID: UUID?,
         authenticationCoordinator: AuthenticationCoordinator?
     ) {
         self.authenticationCoordinator = authenticationCoordinator
         self.bridge = bridge
+        self.reauthenticatingAccountID = reauthenticatingAccountID
         super.init(rootView: rootView)
 
         bridge.outboundEvents.sink { [weak authenticationCoordinator, weak self] event in
@@ -78,7 +82,12 @@ final class AuthenticationHostingController<Content: View>: UIHostingController<
     private func selectAccount(completion: (() -> Void)? = nil) {
         guard
             let sessionManager = SessionManager.shared,
-            let account = sessionManager.firstAuthenticatedAccount
+            let account = AuthenticationAccountSelection.accountToSelect(
+                accounts: sessionManager.accountManager.accounts,
+                selectedAccount: sessionManager.accountManager.selectedAccount,
+                excludingAccountID: reauthenticatingAccountID,
+                isAuthenticated: BackendEnvironment.shared.isAuthenticated
+            )
         else {
             WireLogger.authentication.error("WireAuthentication requested exit but no account to go back to")
             return
@@ -109,6 +118,30 @@ final class AuthenticationHostingController<Content: View>: UIHostingController<
 
     func didRewindToThisView() {
         bridge.sendInboundEvent(.didRewindToThisView)
+    }
+
+}
+
+/// Chooses an account to return to when leaving authentication.
+enum AuthenticationAccountSelection {
+
+    static func accountToSelect(
+        accounts: Set<Account>,
+        selectedAccount: Account?,
+        excludingAccountID: UUID?,
+        isAuthenticated: (Account) -> Bool
+    ) -> Account? {
+        // The account manager stores a set. Use a stable order so every account can be reached.
+        var orderedAccounts = accounts.sorted { $0.userIdentifier.uuidString < $1.userIdentifier.uuidString }
+        if let selectedAccount,
+           let selectedIndex = orderedAccounts.firstIndex(of: selectedAccount) {
+            orderedAccounts = Array(orderedAccounts[selectedIndex...]) + Array(orderedAccounts[..<selectedIndex])
+        }
+
+        // A valid cookie doesn't mean the account being reauthenticated has finished client registration.
+        orderedAccounts.removeAll { $0.userIdentifier == excludingAccountID }
+
+        return orderedAccounts.first(where: isAuthenticated) ?? orderedAccounts.first
     }
 
 }

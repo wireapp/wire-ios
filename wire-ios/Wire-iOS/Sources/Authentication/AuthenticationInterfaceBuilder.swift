@@ -107,6 +107,7 @@ final class AuthenticationInterfaceBuilder {
             return AuthenticationHostingController(
                 rootView: rootView,
                 bridge: bridge,
+                reauthenticatingAccountID: nil,
                 authenticationCoordinator: authenticationCoordinator
             )
 
@@ -115,7 +116,7 @@ final class AuthenticationInterfaceBuilder {
             landingViewController.configure(with: featureProvider)
             return landingViewController
 
-        case let .reauthenticate(credentials, environment, _, _):
+        case let .reauthenticate(accountID, credentials, environment, _, _):
             let analyticsServiceConfiguration = AnalyticsServiceConfigurationBuilder.build()
             let registrationAnalyticsTracker = analyticsServiceConfiguration.map { analyticsServiceConfiguration in
                 RegistrationAnalyticsTracker(
@@ -149,6 +150,7 @@ final class AuthenticationInterfaceBuilder {
             return AuthenticationHostingController(
                 rootView: rootView,
                 bridge: bridge,
+                reauthenticatingAccountID: accountID,
                 authenticationCoordinator: authenticationCoordinator
             )
 
