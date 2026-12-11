@@ -24,8 +24,8 @@
 "general.ok" = "OK";
 
 // Conversation Selection
-"share_extension.conversation_selection.account" = "Compte :";
-"share_extension.conversation_selection.title" = "Conversation :";
+"share_extension.conversation_selection.account" = "Compte";
+"share_extension.conversation_selection.title" = "Conversation";
 "share_extension.conversation_selection.empty.value" = "Choisir";
 
 "share_extension.send_button.title" = "Envoyer";

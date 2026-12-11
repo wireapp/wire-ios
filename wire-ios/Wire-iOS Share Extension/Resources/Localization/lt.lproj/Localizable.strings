@@ -24,8 +24,8 @@
 "general.ok" = "GERAI";
 
 // Conversation Selection
-"share_extension.conversation_selection.account" = "Paskyra:";
-"share_extension.conversation_selection.title" = "Pokalbis:";
+"share_extension.conversation_selection.account" = "Paskyra";
+"share_extension.conversation_selection.title" = "Pokalbis";
 "share_extension.conversation_selection.empty.value" = "Pasirinkti";
 
 "share_extension.send_button.title" = "Siųsti";
