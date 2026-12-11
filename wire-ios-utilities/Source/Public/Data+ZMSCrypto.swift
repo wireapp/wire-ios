@@ -130,20 +130,3 @@ public extension Data {
     }
 
 }
-
-private extension Range where Index == Int {
-
-    func chunked(by chunkSize: Int) -> [Self] {
-        guard chunkSize > 0 else { return [] }
-
-        let numberOfWholeChunks = endIndex / chunkSize
-        let numberOfChunks = endIndex.isMultiple(of: chunkSize) ? numberOfWholeChunks : numberOfWholeChunks + 1
-
-        return (0 ..< numberOfChunks).map { chunkIndex in
-            let start = chunkIndex * chunkSize
-            let end = Swift.min(start + chunkSize, endIndex)
-            return start ..< end
-        }
-    }
-
-}
