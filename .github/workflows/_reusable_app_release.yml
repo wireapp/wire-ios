@@ -165,7 +165,7 @@ jobs:
           cache: false
 
       - name: Configure AWS Credentials
-        uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4.3.1
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
@@ -226,13 +226,20 @@ jobs:
             **/.post_build/*.env
       - name: Load .env file
         if: always()
-        uses: xom9ikk/dotenv@ac290ca23a42155a0cba1031d23afa46240116a9 # v2.3.0
+        uses: xom9ikk/dotenv@d0a56edc74279820eabbe34477511327e710d0de # v2.4.0
         with:
           path: fastlane/.post_build
-      - uses: akiojin/decode-base64-github-action@82bef0d9c88d987dc48c45218029b8b8426b3e33 # v1.0.2
+      - name: Decode S3 paths
         id: base64-decoded-S3_PATHS
-        with:
-          base64: ${{ env.S3_PATHS }}
+        run: |
+          [ -n "${S3_PATHS:-}" ] || { echo "::error::S3_PATHS is missing or empty"; exit 1; }
+          delimiter="EOF_$(uuidgen)"
+          {
+            echo "decoded<<$delimiter"
+            printf '%s' "$S3_PATHS" | base64 --decode
+            echo
+            echo "$delimiter"
+          } >> "$GITHUB_OUTPUT"
       - name: Notify on Wire if succeeded
         if: success()
         continue-on-error: true
