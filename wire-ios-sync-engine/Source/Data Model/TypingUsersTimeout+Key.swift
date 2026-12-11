@@ -19,7 +19,6 @@
 import Foundation
 import WireLogging
 
-
 extension TypingUsersTimeout {
 
     struct Key: Hashable {

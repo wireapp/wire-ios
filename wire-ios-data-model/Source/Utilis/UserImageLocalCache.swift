@@ -150,13 +150,12 @@ open class UserImageLocalCache: NSObject {
 
     open func userImage(_ user: ZMUser, size: ProfileImageSize) -> Data? {
         guard let cacheKey = user.imageCacheKey(for: size) else { return nil }
-        let data: Data? = switch size {
+        return switch size {
         case .preview:
             smallUserImageCache.object(forKey: cacheKey) as? Data
         case .complete:
             largeUserImageCache.object(forKey: cacheKey) as? Data
         }
-        return data
     }
 
     open func hasUserImage(_ user: ZMUser, size: ProfileImageSize) -> Bool {

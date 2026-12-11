@@ -205,7 +205,7 @@ extension ZMClientMessage: TextMessageData {
         do {
             try setUnderlyingMessage(updatedMessage)
         } catch {
-            Logging.messageProcessing.warn("Failed to replace pending text. Reason: \(error.localizedDescription)")
+            WireLogger.messageProcessing.warn("Failed to replace pending text.", attributes: .safePublic)
             return false
         }
 

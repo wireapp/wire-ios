@@ -298,13 +298,13 @@ final class AppLockControllerTests: ZMBaseManagedObjectTest {
         )
 
         // Can't evaluate (no device passcode).
-        self.assert(
+        assert(
             input: (passcodePreference: .deviceOnly, canEvaluate: false, biometricsChanged: true),
             output: .unavailable
         )
 
         // Can't evaluate (no device passcode).
-        self.assert(
+        assert(
             input: (passcodePreference: .deviceOnly, canEvaluate: false, biometricsChanged: false),
             output: .unavailable
         )

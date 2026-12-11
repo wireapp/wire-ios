@@ -1311,7 +1311,7 @@ class CallKitManagerTest: DatabaseTest {
         let activity = userActivityFor(contacts: [person], isVideo: false)
 
         // when
-        _ = self.sut.continueUserActivity(activity)
+        _ = sut.continueUserActivity(activity)
 
         // then
         XCTAssertEqual(callKitController.timesRequestTransactionCalled, 0)

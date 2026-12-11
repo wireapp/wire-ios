@@ -180,10 +180,10 @@ final class CallSystemMessageGeneratorTests: MessagingTest {
             previousCallState: nil
         )
         var msg2: ZMSystemMessage?
-        msg2 = self.sut.appendSystemMessageIfNeeded(
+        msg2 = sut.appendSystemMessageIfNeeded(
             callState: .terminating(reason: .canceled),
-            conversation: self.conversation,
-            caller: self.user,
+            conversation: conversation,
+            caller: user,
             timestamp: nil,
             previousCallState: nil
         )

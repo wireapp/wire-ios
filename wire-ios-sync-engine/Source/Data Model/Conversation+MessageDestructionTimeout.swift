@@ -19,7 +19,6 @@
 import Foundation
 import WireLogging
 
-
 public enum MessageDestructionTimerError: Error {
     case invalidOperation
     case accessDenied

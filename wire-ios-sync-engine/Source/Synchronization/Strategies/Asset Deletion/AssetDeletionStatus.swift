@@ -18,7 +18,6 @@
 
 import Foundation
 
-
 @objc
 public protocol AssetDeletionIdentifierProviderType: AnyObject {
     func nextIdentifierToDelete() -> String?

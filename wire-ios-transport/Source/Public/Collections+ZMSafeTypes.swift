@@ -20,7 +20,6 @@ import Foundation
 import WireLogging
 import WireSystem
 
-
 func lastCallstackFrames() -> String {
     let symbols = Thread.callStackSymbols
     return symbols[min(3, symbols.count) ..< min(15, symbols.count)].joined(separator: "\n")

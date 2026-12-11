@@ -214,7 +214,6 @@ public extension ZMUpdateEvent {
 
 }
 
-
 @objcMembers
 open class ZMUpdateEvent: NSObject {
 

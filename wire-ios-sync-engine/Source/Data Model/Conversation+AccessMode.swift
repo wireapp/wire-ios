@@ -19,7 +19,6 @@
 import Foundation
 import WireLogging
 
-
 private extension ZMConversation {
 
     enum TransportKey {

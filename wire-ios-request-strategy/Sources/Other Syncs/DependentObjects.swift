@@ -20,8 +20,7 @@ import Foundation
 
 public class DependentObjects<Object: Hashable, Dependency: Hashable> {
 
-    public init() {
-    }
+    public init() {}
 
     private var dependenciesToDependents: [Dependency: Set<Object>] = [:]
     private var dependentsToDependencies: [Object: Set<Dependency>] = [:] // inverse of the previous one
@@ -73,8 +72,6 @@ public class DependentObjects<Object: Hashable, Dependency: Hashable> {
 
     private func updateDependencies(dependency: Dependency, removing dependent: Object) {
         guard let currentSet = dependenciesToDependents[dependency] else { return }
-        if currentSet.contains(dependent) {
-        }
         let newSet = currentSet.subtracting([dependent])
         if newSet.isEmpty {
             dependenciesToDependents.removeValue(forKey: dependency)
@@ -86,8 +83,6 @@ public class DependentObjects<Object: Hashable, Dependency: Hashable> {
     private func updateDependents(dependent: Object, removing dependency: Dependency) {
         guard let currentSet = dependentsToDependencies[dependent] else { return }
         let newSet = currentSet.subtracting([dependency])
-        if currentSet.contains(dependency) {
-        }
         if newSet.isEmpty {
             dependentsToDependencies.removeValue(forKey: dependent)
         } else {

@@ -395,7 +395,7 @@ public final class AVSWrapper: AVSWrapperType {
         }
     }
 
-    private let requestCallConfigHandler: Handler.CallConfigRefresh = { handle, contextRef in
+    private let requestCallConfigHandler: Handler.CallConfigRefresh = { _, contextRef in
         return AVSWrapper.withCallCenter(contextRef) {
             $0.handleCallConfigRefreshRequest()
         }
