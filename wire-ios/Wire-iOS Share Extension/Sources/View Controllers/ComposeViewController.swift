@@ -75,6 +75,9 @@ final class ComposeViewController: UIViewController {
     private var postContent: PostContent?
     private var sharingSession: SharingSession?
 
+    /// Prevents a second send while the first one is in progress.
+    private var isSending = false
+
     /// stores extensionContext?.attachments
     private var attachments: [AttachmentType: [NSItemProvider]] = [:]
 
@@ -274,7 +277,8 @@ final class ComposeViewController: UIViewController {
 
     /// Enables the send button if the content can be sent.
     private func updateSendButton() {
-        sendButton.isEnabled = sharingSession != nil && postContent?.target != nil && !model.isTextTooLong
+        let canSend = sharingSession != nil && postContent?.target != nil && !model.isTextTooLong
+        sendButton.isEnabled = canSend && !isSending
     }
 
     /// Updates the send button whenever the text changes.
@@ -375,12 +379,18 @@ final class ComposeViewController: UIViewController {
         WireLogger.shareExtension
             .info("user wants to send content with \(postContent?.attachments.count ?? 0) attachments")
 
+        guard !isSending else {
+            WireLogger.shareExtension.warn("ignoring send: already sending")
+            return
+        }
+
         guard let sharingSession else {
             WireLogger.shareExtension.error("failed to send attachments: no sharing session")
             return
         }
 
-        sendButton.isEnabled = false
+        isSending = true
+        updateSendButton()
 
         postContent?.send(text: model.text, sharingSession: sharingSession) { [weak self] progress in
             guard let self, let postContent else { return }
@@ -462,6 +472,9 @@ final class ComposeViewController: UIViewController {
 
             case .fileSharingRestriction:
                 WireLogger.shareExtension.warn("progress event: file sharing restricted")
+                // Nothing was sent, so sending is possible again.
+                isSending = false
+                updateSendButton()
 
                 let alert = UIAlertController(
                     title: L10n.ShareExtension.Feature.Flag.FileSharing.Alert.title,
@@ -588,6 +601,15 @@ final class ComposeViewController: UIViewController {
 
         do {
             try await recreateSharingSession(account: account)
+
+            // Only switch once the session of the new account is loaded, so that the account row,
+            // the conversation picker and Send all use the same account.
+            currentAccount = account
+            updateAccountRow()
+            // The conversation belongs to the previous sharing session, so it has to be chosen again.
+            model.conversationName = nil
+            postContent?.target = nil
+            updateSendButton()
         } catch URLError.notConnectedToInternet, URLError.networkConnectionLost {
             presentError(message: L10n.ShareExtension.NoInternetConnection.title)
         } catch NetworkStackError.backendAPIVersionObsolete {
@@ -627,13 +649,6 @@ final class ComposeViewController: UIViewController {
         } catch { // any other error
             return
         }
-
-        currentAccount = account
-        updateAccountRow()
-        // The conversation belongs to the previous sharing session, so it has to be chosen again.
-        model.conversationName = nil
-        postContent?.target = nil
-        updateSendButton()
     }
 
     private func presentChooseAccount() {
