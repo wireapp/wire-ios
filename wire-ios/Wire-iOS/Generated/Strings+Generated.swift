@@ -407,8 +407,8 @@ internal enum L10n {
         internal static let description = L10n.tr("Accessibility", "conversation.mentionButton.description", fallback: "Mention someone")
       }
       internal enum MentionSuggestion {
-        /// Double tap to mention this person
-        internal static let hint = L10n.tr("Accessibility", "conversation.mentionSuggestion.hint", fallback: "Double tap to mention this person")
+        /// Double tap to mention
+        internal static let hint = L10n.tr("Accessibility", "conversation.mentionSuggestion.hint", fallback: "Double tap to mention")
       }
       internal enum MessageInfo {
         /// Double tap to hide or show message info
@@ -638,33 +638,7 @@ internal enum L10n {
     internal enum ConversationSearch {
       internal enum AudioMessage {
         /// Audio message
-        internal static let description = L10n.tr("Accessibility", "conversationSearch.audioMessage.description", fallback: "Audio message")
-      }
-      internal enum BackButton {
-        /// Go back to search
-        internal static let description = L10n.tr("Accessibility", "conversationSearch.backButton.description", fallback: "Go back to search")
-      }
-      internal enum CloseButton {
-        /// Close search
-        internal static let description = L10n.tr("Accessibility", "conversationSearch.closeButton.description", fallback: "Close search")
-      }
-      internal enum EmptyResult {
-        /// No results
-        internal static let description = L10n.tr("Accessibility", "conversationSearch.emptyResult.description", fallback: "No results")
-      }
-      internal enum FileName {
-        /// File name
-        internal static let description = L10n.tr("Accessibility", "conversationSearch.fileName.description", fallback: "File name")
-      }
-      internal enum FileSize {
-        /// Size
-        internal static let description = L10n.tr("Accessibility", "conversationSearch.fileSize.description", fallback: "Size")
-      }
-      internal enum FileType {
-        /// Type
-        internal static let description = L10n.tr("Accessibility", "conversationSearch.fileType.description", fallback: "Type")
-      }
-      internal enum FilesSection {
+        internal static let description = L10n.tr("Accessibility", "conversation {
         /// Files in this conversation
         internal static let description = L10n.tr("Accessibility", "conversationSearch.filesSection.description", fallback: "Files in this conversation")
       }
