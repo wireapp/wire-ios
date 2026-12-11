@@ -17,12 +17,65 @@
 //
 
 import WireDataModel
+import WireTransport
 import WireTransportSupport
 
 @testable import WireSyncEngine
 @testable import WireSyncEngineSupport
 
 final class SessionManagerPendingAuthenticationTests: ZMUserSessionTestsBase {
+
+    @MainActor
+    func testCompletingAuthenticationWakesRegistrationAfterDeliveringCredentialsToAnExistingSession() async throws {
+        let delegate = MockSessionManagerDelegate()
+        delegate
+            .sessionManagerWillLogoutAccountIDEnvironmentErrorUserSessionCanBeTornDown_MockMethod = { _, _, _, _ in }
+        let manager = try SessionManagerTestFactory.make(delegate: delegate, environment: backendEnvironment)
+        let userSession = try XCTUnwrap(sut)
+        let account = userSession.account
+        let email = "pending@example.com"
+        let credentials = UserEmailCredentials(email: email, password: "password")
+        account.loginCredentials = LoginCredentials(emailAddress: email, usesCompanyLogin: false)
+        ZMUser.selfUser(in: uiMOC).remoteIdentifier = account.userIdentifier
+        let previousAccount = manager.accountManager.selectedAccount
+        manager.accountManager.addAndSelect(account)
+        defer {
+            manager.accountManager.remove(account)
+            if let previousAccount {
+                manager.accountManager.select(previousAccount)
+            }
+            try? backendEnvironment.cookieStorage(for: account).removeCookies()
+        }
+
+        try cookieStorage.storeCookies(validCookies)
+        try backendEnvironment.cookieStorage(for: account).storeCookies(validCookies)
+        manager.configure(session: userSession, for: account)
+        manager.markNetworkSessionsAsReady(false)
+        manager.setActiveUserSession(userSession)
+        syncMOC.performGroupedAndWait {
+            let selfUser = ZMUser.selfUser(in: self.syncMOC)
+            selfUser.remoteIdentifier = account.userIdentifier
+            selfUser.emailAddress = email
+            userSession.applicationStatusDirectory.clientRegistrationStatus.didFail(toRegisterClient: NSError
+                .userSessionError(code: .needsPasswordToRegisterClient, userInfo: nil))
+        }
+        await uiMOC.perform(schedule: .enqueued) {}
+        XCTAssertNotNil(userSession.pendingClientRegistrationError)
+
+        let unauthenticatedSession = manager.activeUnauthenticatedSession
+        unauthenticatedSession.authenticationStatus.prepareForLogin(with: credentials)
+        let requestsAvailable = expectation(forNotification: .requestAvailableNotification, object: nil) { _ in
+            let deliveredCredentials = userSession.applicationStatusDirectory.clientRegistrationStatus.emailCredentials
+            return deliveredCredentials?.email == credentials.email &&
+                deliveredCredentials?.password == credentials.password
+        }
+
+        manager.session(session: unauthenticatedSession, createdAccount: account)
+
+        await fulfillment(of: [requestsAvailable], timeout: 2)
+        XCTAssertTrue(manager.activeUserSession === userSession)
+        XCTAssertNil(userSession.pendingClientRegistrationError)
+    }
 
     @MainActor
     func testSwitchingToAnExpiredAccountAndBackRestoresPendingClientRegistration() async throws {
@@ -79,7 +132,7 @@ final class SessionManagerPendingAuthenticationTests: ZMUserSessionTestsBase {
             selfUser.emailAddress = credentials.emailAddress
             self.sut.applicationStatusDirectory.clientRegistrationStatus.didFail(toRegisterClient: error)
         }
-        XCTAssertTrue(waitForAllGroupsToBeEmpty(withTimeout: 0.5))
+        await uiMOC.perform(schedule: .enqueued) {}
 
         await select(expiredAccount, in: manager)
         XCTAssertEqual(manager.accountManager.selectedAccount, expiredAccount)

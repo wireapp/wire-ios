@@ -1767,6 +1767,7 @@ extension SessionManager: UnauthenticatedSessionDelegate {
                 userSession.setEmailCredentials(emailCredentials)
                 userSession.syncManagedObjectContext.registeredOnThisDevice = registered
                 ZMMessage.deleteOldEphemeralMessages(userSession.syncManagedObjectContext)
+                RequestAvailableNotification.notifyNewRequestsAvailable(nil)
             }
         }
     }
