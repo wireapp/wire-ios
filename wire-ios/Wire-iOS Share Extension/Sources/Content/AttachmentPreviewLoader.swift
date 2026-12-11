@@ -85,8 +85,13 @@ enum AttachmentPreviewLoader {
 
                 attachment.fetchURL {
                     if let url = $0 {
+                        // Providers that only offer `public.file-url` are sorted as URLs.
                         guard !url.isFileURL else {
-                            completeTask(.placeholder(.document), displayMode)
+                            if let thumbnail = securityScopedFileThumbnail(url: url) {
+                                completeTask(.image(thumbnail), defaultDisplayMode)
+                            } else {
+                                completeTask(.placeholder(.document), displayMode)
+                            }
                             return
                         }
                         completeTask(.remoteURL(url), displayMode)
@@ -255,10 +260,15 @@ enum AttachmentPreviewLoader {
                 return
             }
 
-            let isAccessing = url.startAccessingSecurityScopedResource()
-            defer { if isAccessing { url.stopAccessingSecurityScopedResource() } }
-            completion(fileThumbnail(url: url))
+            completion(securityScopedFileThumbnail(url: url))
         }
+    }
+
+    /// Returns the QuickLook thumbnail of a file that may be outside the extension's sandbox.
+    private static func securityScopedFileThumbnail(url: URL) -> UIImage? {
+        let isAccessing = url.startAccessingSecurityScopedResource()
+        defer { if isAccessing { url.stopAccessingSecurityScopedResource() } }
+        return fileThumbnail(url: url)
     }
 
     /// Returns the QuickLook thumbnail of the file, or `nil` if there is none.
