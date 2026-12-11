@@ -35,7 +35,13 @@ class SetCustomBackendPage: PageModel {
 
     @discardableResult
     func tapOnProceedButton() throws -> WelcomePage {
-        proceedButton.waitAndTap()
+        try proceed()
         return try WelcomePage()
+    }
+
+    func proceed() throws {
+        guard proceedButton.waitAndTap() else {
+            throw RuntimeError("The backend confirmation Proceed button was not available")
+        }
     }
 }

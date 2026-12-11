@@ -243,24 +243,28 @@ class MeetingFormPage: PageModel {
     }
 
     func clearMemberSearch() throws {
-        guard memberSearchField.buttons.firstMatch.waitAndTap() else {
+        let clearButton = memberSearchField.buttons.firstMatch
+        if clearButton.isHittable {
+            clearButton.tap()
+        } else if !clearButton.waitAndTap() {
             throw RuntimeError("Participant search could not be cleared")
         }
     }
 
     func selectMember(_ user: UserInfo) throws {
         searchMember(user.name)
-        guard selectedMembersButton.waitForExistence(timeout: 5) else {
+        let selectedMembers = selectedMembersButton
+        guard selectedMembers.exists || selectedMembers.waitForExistence(timeout: 5) else {
             throw RuntimeError("Selected members section did not appear")
         }
-        guard let selectedCount = Int(selectedMembersButton.value as? String ?? "") else {
+        guard let selectedCount = Int(selectedMembers.value as? String ?? "") else {
             throw RuntimeError("Selected member count was not available")
         }
         if selectedCount > 0,
-           selectedMembersButton.identifier == Locators.WireMeetings.MeetingForm.selectedMembersIdentifier(
+           selectedMembers.identifier == Locators.WireMeetings.MeetingForm.selectedMembersIdentifier(
                isExpanded: true
            ) {
-            guard selectedMembersButton.waitAndTap() else {
+            guard selectedMembers.waitAndTap() else {
                 throw RuntimeError("Selected members section was not tappable")
             }
         }
@@ -272,7 +276,7 @@ class MeetingFormPage: PageModel {
             Locators.WireMeetings.MeetingForm.membersSelected.rawValue + ".",
             String(selectedCount + 1)
         )).firstMatch
-        guard selected.waitForExistence(timeout: 5) else {
+        guard selected.exists || selected.waitForExistence(timeout: 5) else {
             XCTContext.runActivity(named: "Meeting member selection failed") { activity in
                 let hierarchy = XCTAttachment(string: app.debugDescription)
                 hierarchy.lifetime = .keepAlways
@@ -335,6 +339,17 @@ class MeetingFormPage: PageModel {
             }
             throw RuntimeError("Meeting form did not close after save")
         }
-        return try MeetingsPage()
+
+        // The confirmation sheet can appear after the form disappears.
+        let confirmationClose = app.buttons["meetingCreationConfirmationClose"]
+        if confirmationClose.waitForExistence(timeout: 5), !confirmationClose.waitAndTap() {
+            throw RuntimeError("Meeting link confirmation close button was not tappable")
+        }
+
+        let meetingsPage = try MeetingsPage()
+        guard confirmationClose.waitToDisappear(andThenWaitFor: meetingsPage.createMeetingButton) else {
+            throw RuntimeError("Meetings list was not interactive after save")
+        }
+        return meetingsPage
     }
 }
