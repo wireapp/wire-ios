@@ -44,7 +44,7 @@ final class CookieStorageTests {
 
     // MARK: - Store
 
-    @Test()
+    @Test
     func `test store cookies when no existing cookies for that user`() throws {
         // Given
         let cookie = Scaffolding.validCookieA
@@ -64,7 +64,7 @@ final class CookieStorageTests {
         #expect(decodedCookies == [cookie])
     }
 
-    @Test()
+    @Test
     func `test store cookies when existing cookies for that user`() throws {
         // Given
         let userID = UUID()
@@ -86,7 +86,7 @@ final class CookieStorageTests {
         #expect(decodedCookies == [Scaffolding.validCookieB])
     }
 
-    @Test()
+    @Test
     func `test store cookies with invalid cookie`() throws {
         // Given
         let userID = UUID()
@@ -99,7 +99,7 @@ final class CookieStorageTests {
         #expect(try fetchItemFromKeychain(userID: userID) == nil)
     }
 
-    @Test()
+    @Test
     func `test store cookies with empty array`() throws {
         // Given
         let userID = UUID()
@@ -114,7 +114,7 @@ final class CookieStorageTests {
 
     // MARK: - Fetch
 
-    @Test()
+    @Test
     func `test fetch cookies when no existing cookies for that user`() throws {
         // Given, When
         let cookies = try sut.fetchCookies(userID: UUID())
@@ -123,7 +123,7 @@ final class CookieStorageTests {
         #expect(cookies.isEmpty)
     }
 
-    @Test()
+    @Test
     func `test fetch cookies when existing cookies for that user`() throws {
         // Given
         let userID = UUID()
@@ -136,7 +136,7 @@ final class CookieStorageTests {
         #expect(cookies == [Scaffolding.validCookieA])
     }
 
-    @Test()
+    @Test
     func `test fetch cookies repairs missing epoch`() throws {
         // Given
         let userID = UUID()
@@ -167,7 +167,7 @@ final class CookieStorageTests {
         #expect(decodedCookies == [Scaffolding.validCookieA])
     }
 
-    @Test()
+    @Test
     func `test fetch cookies with different encryption key throws an error`() throws {
         // Given
         let userID = UUID()
@@ -195,7 +195,7 @@ final class CookieStorageTests {
 
     // MARK: - Remove
 
-    @Test()
+    @Test
     func `test remove cookies deletes existing cookies for that user`() throws {
         // Given
         let userID = UUID()
@@ -208,7 +208,7 @@ final class CookieStorageTests {
         #expect(try fetchItemFromKeychain(userID: userID) == nil)
     }
 
-    @Test()
+    @Test
     func `test remove cookies results in empty fetch for that user`() throws {
         // Given
         let userID = UUID()
@@ -222,7 +222,7 @@ final class CookieStorageTests {
         #expect(cookies.isEmpty)
     }
 
-    @Test()
+    @Test
     func `test remove cookies does not delete cookies for another user`() throws {
         // Given
         let userA = UUID()
@@ -241,7 +241,7 @@ final class CookieStorageTests {
 
     // MARK: - Caching
 
-    @Test()
+    @Test
     func `test fetch cookies uses in memory cache`() throws {
         // Given
         let userID = UUID()
@@ -291,7 +291,7 @@ final class CookieStorageTests {
         ])
     }
 
-    @Test()
+    @Test
     func `test cache is invalidated if item deleted from keychain`() throws {
         // Given
         let userID = UUID()
@@ -311,7 +311,7 @@ final class CookieStorageTests {
         #expect(secondFetch == [])
     }
 
-    @Test()
+    @Test
     func `test cache is invalidated if item updated in keychain`() throws {
         // Given
         let userID = UUID()

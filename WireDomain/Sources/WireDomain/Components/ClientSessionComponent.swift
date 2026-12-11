@@ -273,7 +273,8 @@ public final class ClientSessionComponent {
 
     private lazy var pullAllFeatureConfigsSync = PullAllFeatureConfigsSync(
         api: featureConfigsAPI,
-        store: featureConfigsLocalStore
+        store: featureConfigsLocalStore,
+        repository: featureConfigRepository
     )
 
     private lazy var pullConversationLabelsSync = PullConversationLabelsSync(
@@ -419,6 +420,11 @@ public final class ClientSessionComponent {
         mlsService: mlsService
     )
 
+    private lazy var proteusSessionRepairScheduler = ProteusSessionRepairScheduler(
+        journal: journal,
+        context: syncContext
+    )
+
     public private(set) lazy var incrementalSync = IncrementalSync(
         selfClientID: selfClientID,
         pushChannelAPI: pushChannelAPI,
@@ -432,6 +438,7 @@ public final class ClientSessionComponent {
         liveBrokenGroupSubject: liveBrokenGroupSubject,
         journal: journal,
         mlsGroupRepairAgent: mlsGroupRepairAgent,
+        pendingProteusSessionRepairScheduler: proteusSessionRepairScheduler,
         earService: earService,
         backgroundTaskExecuter: backgroundTaskExecuter,
         beforeProcessingLiveEvent: { [weak self] event in
@@ -454,6 +461,7 @@ public final class ClientSessionComponent {
             coreCryptoProvider: coreCryptoProvider,
             journal: journal,
             mlsGroupRepairAgent: mlsGroupRepairAgent,
+            pendingProteusSessionRepairScheduler: proteusSessionRepairScheduler,
             earService: earService,
             backgroundTaskExecuter: backgroundTaskExecuter,
             createPushChannelState: { [selfClientID] in
@@ -548,7 +556,7 @@ public final class ClientSessionComponent {
         userLocalStore: userLocalStore,
         conversationLocalStore: conversationLocalStore,
         bufferedMessageRecoveryTracker: BufferedMLSMessageRecoveryTracker(journal: journal),
-        proteusSessionRepairScheduler: ProteusSessionRepairScheduler(journal: journal, context: syncContext)
+        proteusSessionRepairScheduler: proteusSessionRepairScheduler
     )
 
     private lazy var conversationAccessUpdateEventProcessor = ConversationAccessUpdateEventProcessor(

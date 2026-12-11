@@ -71,18 +71,30 @@ public struct LabeledTextField: View {
                 .font(for: .h4)
             }
             HStack(spacing: 0) {
-                ContextMenuControllableTextField(
-                    text: $string,
-                    placeholder: placeholder ?? "",
-                    isContextMenuAllowed: isClipboardEnabled,
-                    keyboardType: keyboardType,
-                    textContentType: textContentType,
-                    autocapitalizationType: autocapitalizationType,
-                    textColor: UIColor(labelColor)
-                )
-                .font(for: .body1)
-                .focused($isFocused)
-                .frame(height: fieldHeight)
+                if isEnabled {
+                    ContextMenuControllableTextField(
+                        text: $string,
+                        placeholder: placeholder ?? "",
+                        isContextMenuAllowed: isClipboardEnabled,
+                        keyboardType: keyboardType,
+                        textContentType: textContentType,
+                        autocapitalizationType: autocapitalizationType,
+                        textColor: UIColor(labelColor)
+                    )
+                    .font(for: .body1)
+                    .focused($isFocused)
+                    .frame(height: fieldHeight)
+                } else {
+                    // AutoFill can modify a disabled UITextField, so use a non-input view instead.
+                    Text(verbatim: string.isEmpty ? placeholder ?? "" : string)
+                        .font(for: .body1)
+                        .foregroundStyle(labelColor)
+                        .lineLimit(1)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityLabel(Text(title ?? placeholder ?? ""))
+                        .accessibilityValue(Text(verbatim: string.isEmpty ? placeholder ?? "" : string))
+                        .accessibilityIdentifier("LabeledTextField.disabledText")
+                }
                 if !string.isEmpty, isEnabled {
                     Button(action: {
                         string = ""

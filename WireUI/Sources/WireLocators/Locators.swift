@@ -40,6 +40,7 @@ public enum Locators {
 
         case emailTextField
         case passwordSecureTextField
+        case invalidCredentialsError
         case nextButton
         case createAccountLink
     }
@@ -418,6 +419,7 @@ public enum Locators {
 
         case onMyiPhoneLabel = "On My iPhone"
         case onMyiPhoneActionsMenu = "On My iPhone, Actions Menu"
+        case onMyiPhoneLocation = "DOC.sidebar.item.On My iPhone"
         case save = "Save"
         case search = "Search"
 

@@ -32,7 +32,7 @@ package struct ConversationGroupIcon: View {
     package var body: some View {
         groupIcon.image
             .resizable()
-            .aspectRatio(contentMode: .fit)
+            .scaledToFit()
             .frame(width: iconSize, height: iconSize)
     }
 }

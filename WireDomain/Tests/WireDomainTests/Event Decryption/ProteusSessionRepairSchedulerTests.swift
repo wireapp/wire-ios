@@ -220,4 +220,62 @@ final class ProteusSessionRepairSchedulerTests: XCTestCase {
         XCTAssertNil(journal[.proteusSessionRepairAttempts])
     }
 
+    // MARK: - Repairs pending from the extension
+
+    private var pendingRepairKey: String {
+        ProteusSessionRepairScheduler.attemptKey(senderUserID: senderUserID, senderClientID: senderClientID)
+    }
+
+    func testItSchedulesPendingRepairs() async {
+        // Given: the extension recorded a broken session
+        journal[.proteusSessionsPendingRepair] = [pendingRepairKey]
+
+        // When
+        await makeSUT().schedulePendingRepairs()
+
+        // Then
+        let isScheduled = await isRepairScheduled()
+        XCTAssertTrue(isScheduled)
+        XCTAssertTrue(journal[.proteusSessionsPendingRepair].isEmpty)
+        let hasUnsavedChanges = await context.perform { [self] in context.hasChanges }
+        XCTAssertFalse(hasUnsavedChanges)
+    }
+
+    func testItLimitsPendingRepairs_WhenARepairWasScheduledRecently() async {
+        // Given: the app scheduled a repair, then the extension recorded the session as broken again
+        await makeSUT().scheduleRepairIfNeeded(
+            for: brokenSessionError,
+            senderUserID: senderUserID,
+            senderClientID: senderClientID
+        )
+        await clearRepairFlag()
+        journal[.proteusSessionsPendingRepair] = [pendingRepairKey]
+
+        // When
+        currentDate += 59
+        await makeSUT().schedulePendingRepairs()
+
+        // Then
+        let isScheduled = await isRepairScheduled()
+        XCTAssertFalse(isScheduled)
+        XCTAssertTrue(journal[.proteusSessionsPendingRepair].isEmpty)
+    }
+
+    func testItDropsInvalidPendingRepairs() async {
+        // Given
+        journal[.proteusSessionsPendingRepair] = [
+            "invalid",
+            "\(UUID().uuidString)/",
+            ProteusSessionRepairScheduler.attemptKey(senderUserID: UUID(), senderClientID: senderClientID)
+        ]
+
+        // When
+        await makeSUT().schedulePendingRepairs()
+
+        // Then
+        let isScheduled = await isRepairScheduled()
+        XCTAssertFalse(isScheduled)
+        XCTAssertTrue(journal[.proteusSessionsPendingRepair].isEmpty)
+    }
+
 }

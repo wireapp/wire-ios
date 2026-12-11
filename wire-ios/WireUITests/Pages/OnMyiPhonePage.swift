@@ -51,12 +51,23 @@ class OnMyiPhonePage: PageModel {
     }
 
     func tapSaveButtonOnMyiPhonePage() throws -> BackupOrRestorePage {
-        saveButton.tap()
+        try save()
         return try BackupOrRestorePage()
     }
 
-    func save() {
-        saveButton.tap()
+    func save() throws {
+        if saveButton.waitAndTap(requireEnabled: true) {
+            return
+        }
+
+        let location = app.cells[Locators.OnMyiPhonePage.onMyiPhoneLocation.rawValue]
+        let tappedLocation = location.waitAndTap(timeout: 10)
+
+        guard saveButton.waitAndTap(requireEnabled: true) else {
+            throw RuntimeError(
+                "Files picker Save did not become enabled and tappable (On My iPhone tapped: \(tappedLocation))"
+            )
+        }
     }
 
     func selectBackupFileWithPassword(withName name: String) throws -> SetPasswordPage {

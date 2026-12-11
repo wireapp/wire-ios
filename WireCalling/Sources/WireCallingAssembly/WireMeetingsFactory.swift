@@ -19,12 +19,11 @@
 public import Foundation
 public import SwiftUI
 public import UIKit
-public import WireCallingDomain
-public import WireFoundation
-
 import WireCallingData
+public import WireCallingDomain
 import WireCallingUI
 import WireDesign
+public import WireFoundation
 
 public struct WireMeetingsFactory {
 
@@ -52,7 +51,7 @@ public struct WireMeetingsFactory {
         memberRepository: any MeetingMemberRepositoryProtocol,
         conversationRepository: any MeetingConversationRepositoryProtocol,
         callRepository: any MeetingCallRepositoryProtocol,
-        accentColorState: WireMeetingsAccentColorState
+        presentationState: WireMeetingsPresentationState
     ) -> UIViewController {
         let currentDateProvider = makeCurrentDateProvider()
 
@@ -82,6 +81,7 @@ public struct WireMeetingsFactory {
         let refreshMeetingLink: @Sendable (QualifiedID, String?) async throws -> MeetingLink? = {
             try await meetingRepository.refreshMeetingLink(id: $0, password: $1)
         }
+        let isMeetingsPremiumEnabled: @MainActor () -> Bool = { presentationState.canManageMeetingLinks }
         let meetingsViewModel = AllMeetingsViewModel(
             currentDateProvider: currentDateProvider,
             upcomingMeetingsUseCase: fetchUpcomingMeetingsUseCase,
@@ -92,6 +92,7 @@ public struct WireMeetingsFactory {
             joinMeetingCallUseCase: joinMeetingCallUseCase,
             fetchMeetingLink: supportsMeetingLinks ? fetchMeetingLink : nil,
             refreshMeetingLink: supportsMeetingLinks ? refreshMeetingLink : nil,
+            isMeetingsPremiumEnabled: isMeetingsPremiumEnabled,
             makeFormViewModel: { mode, onSuccess in
                 MeetingFormViewModel(
                     mode: mode,
@@ -102,6 +103,7 @@ public struct WireMeetingsFactory {
                     supportsMeetingLinks: supportsMeetingLinks,
                     fetchMeetingLink: supportsMeetingLinks ? fetchMeetingLink : nil,
                     refreshMeetingLink: supportsMeetingLinks ? refreshMeetingLink : nil,
+                    isMeetingsPremiumEnabled: isMeetingsPremiumEnabled,
                     onSuccess: onSuccess
                 )
             }
@@ -110,7 +112,7 @@ public struct WireMeetingsFactory {
             rootView: AnyView(
                 WireMeetingsRootView(
                     viewModel: meetingsViewModel,
-                    accentColorState: accentColorState
+                    presentationState: presentationState
                 )
                 .environment(\.isClipboardEnabled, isClipboardEnabled)
                 .environment(\.supportsMeetingEmailInvitations, supportsMeetingLinks)

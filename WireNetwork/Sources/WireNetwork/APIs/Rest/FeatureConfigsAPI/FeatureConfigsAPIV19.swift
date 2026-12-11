@@ -22,4 +22,30 @@ final class FeatureConfigsAPIV19: FeatureConfigsAPIV18 {
         .v19
     }
 
+    override func getFeatureConfigs() async throws -> [FeatureConfig] {
+        try await getFeatureConfigs(responseType: FeatureConfigsResponseAPIV19.self)
+    }
+
+}
+
+private struct FeatureConfigsResponseAPIV19: Decodable, ToAPIModelConvertible {
+
+    private enum CodingKeys: String, CodingKey {
+        case meetingsPremium
+    }
+
+    private let previousResponse: FeatureConfigsResponseAPIV18
+    private let meetingsPremium: FeatureWithoutConfig?
+
+    init(from decoder: any Decoder) throws {
+        self.previousResponse = try FeatureConfigsResponseAPIV18(from: decoder)
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.meetingsPremium = try container.decodeIfPresent(FeatureWithoutConfig.self, forKey: .meetingsPremium)
+    }
+
+    func toAPIModel() -> [FeatureConfig] {
+        let status = meetingsPremium?.status.toAPIModel() ?? .disabled
+        return previousResponse.toAPIModel() + [.meetingsPremium(MeetingsFeatureConfig(status: status))]
+    }
+
 }

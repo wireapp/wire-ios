@@ -44,6 +44,7 @@ final class IncrementalSyncV2Tests: XCTestCase {
     var coreCryptoProvider: MockCoreCryptoProviderProtocol!
     var pushChannelState: MockPushChannelStateProtocol!
     var mlsGroupRepairAgent: MockMLSGroupRepairAgentProtocol!
+    var pendingProteusSessionRepairScheduler: MockPendingProteusSessionRepairScheduling!
     var journal: Journal!
     var cancellables: Set<AnyCancellable>!
     var earService: MockEARServiceInterface!
@@ -73,6 +74,8 @@ final class IncrementalSyncV2Tests: XCTestCase {
         )
         pushChannelState = MockPushChannelStateProtocol()
         mlsGroupRepairAgent = MockMLSGroupRepairAgentProtocol()
+        pendingProteusSessionRepairScheduler = MockPendingProteusSessionRepairScheduling()
+        pendingProteusSessionRepairScheduler.schedulePendingRepairs_MockMethod = {}
         liveBrokenGroupSubject = .init()
         cancellables = .init()
         earService = MockEARServiceInterface()
@@ -92,6 +95,7 @@ final class IncrementalSyncV2Tests: XCTestCase {
             coreCryptoProvider: coreCryptoProvider,
             journal: journal,
             mlsGroupRepairAgent: mlsGroupRepairAgent,
+            pendingProteusSessionRepairScheduler: pendingProteusSessionRepairScheduler,
             earService: earService,
             backgroundTaskExecuter: PassthroughTaskExecuter(),
             createPushChannelState: {
@@ -118,6 +122,7 @@ final class IncrementalSyncV2Tests: XCTestCase {
         sut = nil
         pushChannelAPI = nil
         mlsGroupRepairAgent = nil
+        pendingProteusSessionRepairScheduler = nil
         pullServerTimeSync = nil
         decryptor = nil
         updateEventsStore = nil
@@ -240,6 +245,9 @@ final class IncrementalSyncV2Tests: XCTestCase {
 
         // Broken conversation IDs are stored
         XCTAssertEqual(journal[.brokenMLSGroupIDs].first, Scaffolding.mlsGroupID)
+
+        // Then repairs of broken Proteus sessions detected in the extension were scheduled.
+        XCTAssertEqual(pendingProteusSessionRepairScheduler.schedulePendingRepairs_Invocations.count, 1)
 
         // Then all events were processed once.
         XCTAssertEqual(

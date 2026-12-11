@@ -66,8 +66,9 @@ class SharedDriveFilesPage: PageModel {
     }
 
     var moreButton: XCUIElement {
-        app.buttons
+        app.descendants(matching: .any)
             .matching(identifier: Locators.WireDrive.FilesContentPage.fileItem(0))
+            .matching(NSPredicate(format: "label == %@", Locators.WireDrive.FilesPage.moreOptions.rawValue))
             .firstMatch
     }
 
@@ -150,15 +151,14 @@ class SharedDriveFilesPage: PageModel {
     }
 
     @discardableResult
-    func verifyFileTypeAndMetadata(
-        name: String,
-        file: StaticString = #filePath,
-        line: UInt = #line
-    ) throws -> SharedDriveFilesPage {
-        XCTAssertTrue(fileIcon.waitForExistence(timeout: 3))
-        XCTAssertTrue(fileIcon.exists, file: file, line: line)
-        XCTAssertTrue(fileMetadataText.label.contains(".png"), file: file, line: line)
-        XCTAssertTrue(fileMetadataText.label.contains(name), file: file, line: line)
+    func verifyFileTypeAndMetadata(name: String) throws -> SharedDriveFilesPage {
+        guard fileMetadataText.waitForExistence(timeout: 15) else {
+            throw RuntimeError("The uploaded sketch did not appear in Shared Drive")
+        }
+        XCTAssertTrue(fileIcon.waitForExistence(timeout: 10), "The uploaded sketch icon did not appear")
+        let metadata = fileMetadataText.label
+        XCTAssertTrue(metadata.contains(".png"), "Expected a PNG in Shared Drive. Found: \(metadata)")
+        XCTAssertTrue(metadata.contains(name), "Expected metadata for \(name). Found: \(metadata)")
         return try SharedDriveFilesPage()
     }
 
@@ -166,10 +166,13 @@ class SharedDriveFilesPage: PageModel {
         fileMetadataText.label
     }
 
-    func openMoreOptionsOnFileAndDelete()  throws -> SharedDriveFilesPage {
-        moreButton.tap()
-        deleteOnMenuContext.tap()
-        deleteOptionOnBottomSheet.tap()
+    func openMoreOptionsOnFileAndDelete() throws -> SharedDriveFilesPage {
+        guard moreButton.waitAndTap(timeout: 15) else {
+            throw RuntimeError("The Shared Drive file menu did not become tappable")
+        }
+        guard deleteOnMenuContext.waitAndTap(), deleteOptionOnBottomSheet.waitAndTap() else {
+            throw RuntimeError("Could not confirm moving the file to the recycle bin")
+        }
         return try SharedDriveFilesPage()
     }
 
@@ -220,10 +223,7 @@ class SharedDriveFilesPage: PageModel {
     }
 
     func verifyFileIsCreated(fileName: String, fileExtension: String) -> Bool {
-        app.staticTexts
-            .matching(NSPredicate(format: "label CONTAINS %@", "\(fileName).\(fileExtension)"))
-            .firstMatch
-            .waitForExistence(timeout: 5)
+        fileRow(named: "\(fileName).\(fileExtension)").waitForExistence(timeout: 15)
     }
 
     func verifyFolderIsCreated(folderName: String) -> Bool {

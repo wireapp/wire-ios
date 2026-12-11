@@ -1,4 +1,4 @@
-// Generated using Sourcery 2.3.0 — https://github.com/krzysztofzablocki/Sourcery
+// Generated using Sourcery 2.4.1 — https://github.com/krzysztofzablocki/Sourcery
 // DO NOT EDIT
 //
 // Wire
@@ -3395,6 +3395,30 @@ public class MockOneOnOneResolverProtocol: OneOnOneResolverProtocol {
         }
 
         try await mock()
+    }
+
+}
+
+public class MockPendingProteusSessionRepairScheduling: PendingProteusSessionRepairScheduling {
+
+    // MARK: - Life cycle
+
+    public init() {}
+
+
+    // MARK: - schedulePendingRepairs
+
+    public var schedulePendingRepairs_Invocations: [Void] = []
+    public var schedulePendingRepairs_MockMethod: (() async -> Void)?
+
+    public func schedulePendingRepairs() async {
+        schedulePendingRepairs_Invocations.append(())
+
+        guard let mock = schedulePendingRepairs_MockMethod else {
+            fatalError("no mock for `schedulePendingRepairs`")
+        }
+
+        await mock()
     }
 
 }

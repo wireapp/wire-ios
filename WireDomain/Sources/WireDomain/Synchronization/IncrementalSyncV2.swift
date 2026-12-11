@@ -51,6 +51,7 @@ public struct IncrementalSyncV2: LiveSyncProtocol {
     private let syncMarkerGenerator: SyncMarkerGenerator
     private let createPushChannelState: CreatePushChannelStateClosure
     private let mlsGroupRepairAgent: MLSGroupRepairAgentProtocol
+    private let pendingProteusSessionRepairScheduler: any PendingProteusSessionRepairScheduling
     private let earService: EARServiceInterface
     private let backgroundTaskExecuter: any BackgroundTaskExecuter
     private let beforeProcessingLiveEvent: (UpdateEvent) async -> Void
@@ -71,6 +72,7 @@ public struct IncrementalSyncV2: LiveSyncProtocol {
         coreCryptoProvider: any CoreCryptoProviderProtocol,
         journal: Journal,
         mlsGroupRepairAgent: MLSGroupRepairAgentProtocol,
+        pendingProteusSessionRepairScheduler: any PendingProteusSessionRepairScheduling,
         earService: EARServiceInterface,
         backgroundTaskExecuter: any BackgroundTaskExecuter,
         createPushChannelState: @escaping CreatePushChannelStateClosure,
@@ -90,6 +92,7 @@ public struct IncrementalSyncV2: LiveSyncProtocol {
         self.coreCryptoProvider = coreCryptoProvider
         self.journal = journal
         self.mlsGroupRepairAgent = mlsGroupRepairAgent
+        self.pendingProteusSessionRepairScheduler = pendingProteusSessionRepairScheduler
         self.earService = earService
         self.backgroundTaskExecuter = backgroundTaskExecuter
         self.syncMarkerGenerator = syncMarkerGenerator
@@ -157,6 +160,7 @@ public struct IncrementalSyncV2: LiveSyncProtocol {
         }
 
         await mlsGroupRepairAgent.repairConversations()
+        await pendingProteusSessionRepairScheduler.schedulePendingRepairs()
 
         let task = Task { @Sendable [self] in
             logger.info("handling live event stream", attributes: logAttributes)

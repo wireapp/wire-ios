@@ -16,13 +16,12 @@
 // along with this program. If not, see http://www.gnu.org/licenses/.
 //
 
-public import WireFoundation
-
 import Combine
 import Foundation
 import WireCoreCrypto
 import WireDataModel
 import WireDomain
+public import WireFoundation
 import WireLogging
 import WireNetwork
 import WireRequestStrategy
@@ -184,6 +183,11 @@ public final class ZMUserSession: NSObject {
 
     public var isMeetingsEnabled: Bool {
         let feature = Feature.fetch(name: .meetings, context: coreDataStack.viewContext)
+        return feature?.status == .enabled
+    }
+
+    public var isMeetingsPremiumEnabled: Bool {
+        let feature = Feature.fetch(name: .meetingsPremium, context: coreDataStack.viewContext)
         return feature?.status == .enabled
     }
 
@@ -793,7 +797,7 @@ public final class ZMUserSession: NSObject {
         do {
             try await migrator.migrate()
         } catch ConsumableNotificationsMigrator.Failure.apiVersionTooLow,
-            ConsumableNotificationsMigrator.Failure.featureConfigNotEnabled {
+              ConsumableNotificationsMigrator.Failure.featureConfigNotEnabled {
             // ignore error
             WireLogger.session.info("skipping migration to consumable-notifications")
         } catch {
@@ -912,7 +916,7 @@ public final class ZMUserSession: NSObject {
                 eventProcessor: conversationEventProcessor,
                 metadata: resolvedBackendMetadata,
                 joinMeeting: { [weak self] domain, key, code, password in
-                    guard let self, isMeetingsEnabled, let clientSessionComponent else {
+                    guard let self, let clientSessionComponent else {
                         throw ConversationJoinError.unknown
                     }
                     return try await clientSessionComponent.joinMeeting(

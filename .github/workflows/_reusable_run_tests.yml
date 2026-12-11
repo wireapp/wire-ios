@@ -51,7 +51,7 @@ on:
         type: boolean
         required: false
         default: false
-      testiny_run_name:
+      testiny_testplan_id:
         type: string
         required: false
         default: ''
@@ -202,7 +202,7 @@ jobs:
           cache_enabled: ${{ inputs.mac_runner == 'github' }}
 
       - name: Setup Ruby
-        uses: ruby/setup-ruby@afeafc3d1ab54a631816aba4c914a0081c12ff2f # v1.310.0
+        uses: ruby/setup-ruby@7eaac3fe3108dfb746bef3a3c1a21344d57923c7 # v1.348.0
         with:
           bundler-cache: true
 
@@ -222,6 +222,57 @@ jobs:
       - name: Install 1Password
         if: ${{ inputs.run_critical_flows }}
         uses: 1password/install-cli-action@1a3160d5e9de1ae0803eaa08a88746f5ae3daa50 # v4.1.0
+
+      - name: Create Testiny regression run
+        id: testiny-regression-run
+        if: ${{ inputs.run_critical_flows && inputs.testiny_testplan_id != '' && steps.previous-failed-ui-tests.outputs.ui_test_cases == '' }}
+        shell: bash
+        env:
+          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+          TESTINY_TESTPLAN_ID: ${{ inputs.testiny_testplan_id }}
+          UI_TEST_CASES: ${{ inputs.ui_test_cases }}
+          UI_TEST_TAGS: ${{ inputs.ui_test_tags }}
+          UI_TEST_SKIP_CASES: ${{ inputs.ui_test_skip_cases }}
+          TEST_BRANCH: ${{ inputs.branch || github.ref_name }}
+        run: |
+          set -euo pipefail
+
+          if [[ "$TEST_BRANCH" == release/cycle-* ]]; then
+            RUN_TITLE="Regression RC ${TEST_BRANCH#release/cycle-}"
+          else
+            RUN_TITLE="Regression CI $TEST_BRANCH"
+          fi
+
+          RUN_DATE="$(TZ=Europe/Berlin date '+%d/%m/%Y %H:%M')"
+          RUN_NAME="$RUN_TITLE $RUN_DATE"
+          API_KEY="$(op read 'op://Test Automation/TESTINY_API_KEY_IOS/password')"
+          echo "::add-mask::$API_KEY"
+
+          PLAN_CASES=""
+          CREATE_RUN_ARGS=(--create-run-only --run-name "$RUN_NAME")
+          if [[ -z "$UI_TEST_CASES" && -z "$UI_TEST_TAGS" ]]; then
+            PLAN_CASES="$(TESTINY_API_KEY="$API_KEY" python3 ./scripts/send_xcresult_to_testiny.py \
+              --list-plan-cases --test-plan-id "$TESTINY_TESTPLAN_ID")"
+            CREATE_RUN_ARGS+=(--test-plan-id "$TESTINY_TESTPLAN_ID")
+          fi
+
+          SELECTION_FILE="$(mktemp)"
+          trap 'rm -f "$SELECTION_FILE"' EXIT
+          bundle exec fastlane resolve_regression_tests plan_cases:"$PLAN_CASES" \
+            selectors:"$UI_TEST_CASES" scope:"$UI_TEST_TAGS" skip_testing:"$UI_TEST_SKIP_CASES" output:"$SELECTION_FILE"
+          CASE_IDS="$(jq -er '.case_ids | join(",")' "$SELECTION_FILE")"
+          RUN_CASE_IDS="$(jq -er '.run_case_ids | join(",")' "$SELECTION_FILE")"
+          TEST_IDENTIFIERS="$(jq -er '.tests | join(",")' "$SELECTION_FILE")"
+
+          RUN_ID="$(TESTINY_API_KEY="$API_KEY" python3 ./scripts/send_xcresult_to_testiny.py \
+            "${CREATE_RUN_ARGS[@]}" \
+            --case-ids "$RUN_CASE_IDS")"
+          echo "run_id=$RUN_ID" >> "$GITHUB_OUTPUT"
+          echo "run_name=$RUN_NAME" >> "$GITHUB_OUTPUT"
+          echo "run_url=https://app.testiny.io/IOS/testruns/tr/$RUN_ID" >> "$GITHUB_OUTPUT"
+          echo "case_ids=$CASE_IDS" >> "$GITHUB_OUTPUT"
+          echo "test_identifiers=$TEST_IDENTIFIERS" >> "$GITHUB_OUTPUT"
+          echo "Created Testiny run: $RUN_NAME (ID $RUN_ID)"
 
       - name: Generate env file
         if: ${{ inputs.run_critical_flows }}
@@ -283,10 +334,13 @@ jobs:
           UI_TEST_TAGS: ${{ inputs.ui_test_tags }}
           UI_TEST_CASES: ${{ inputs.ui_test_cases }}
           UI_TEST_SKIP_CASES: ${{ inputs.ui_test_skip_cases }}
+          REGRESSION_TESTS: ${{ steps.testiny-regression-run.outputs.test_identifiers }}
           PREVIOUS_FAILED_UI_TEST_CASES: ${{ steps.previous-failed-ui-tests.outputs.ui_test_cases }}
           UITEST_PARALLEL_WORKERS: ${{ inputs.uitest_parallel_workers }}
         run: |
-          if [ -n "$UI_TEST_CASES" ]; then
+          if [ -n "$REGRESSION_TESTS" ]; then
+            bundle exec fastlane run_uitests only_testing:"$REGRESSION_TESTS" skip_testing:"$UI_TEST_SKIP_CASES" parallel_workers:"$UITEST_PARALLEL_WORKERS"
+          elif [ -n "$UI_TEST_CASES" ]; then
             bundle exec fastlane run_uitests testiny_cases:"$UI_TEST_CASES" skip_testing:"$UI_TEST_SKIP_CASES" parallel_workers:"$UITEST_PARALLEL_WORKERS"
           elif [ -n "$PREVIOUS_FAILED_UI_TEST_CASES" ]; then
             bundle exec fastlane run_uitests testiny_cases:"$PREVIOUS_FAILED_UI_TEST_CASES" skip_testing:"$UI_TEST_SKIP_CASES" parallel_workers:"$UITEST_PARALLEL_WORKERS"
@@ -303,10 +357,13 @@ jobs:
           print_logs_on_failure: ${{ job.status != 'success' }}
 
       - name: Upload XCResult results to Testiny
-        if: ${{ always() && inputs.run_critical_flows && inputs.testiny_run_name }}
+        if: ${{ always() && inputs.run_critical_flows && (steps.testiny-regression-run.outputs.run_id != '' || steps.previous-failed-ui-tests.outputs.testiny_run_id != '') }}
         shell: bash
         env:
-          TESTINY_RUN_NAME: ${{ inputs.testiny_run_name }}
+          TESTINY_RUN_NAME: ${{ steps.testiny-regression-run.outputs.run_name || steps.previous-failed-ui-tests.outputs.testiny_run_name }}
+          TESTINY_RUN_ID: ${{ steps.testiny-regression-run.outputs.run_id || steps.previous-failed-ui-tests.outputs.testiny_run_id }}
+          TESTINY_CASE_IDS: ${{ steps.testiny-regression-run.outputs.case_ids || steps.previous-failed-ui-tests.outputs.ui_test_cases }}
+          TESTINY_RERUN: ${{ steps.previous-failed-ui-tests.outputs.testiny_run_id != '' }}
           XCRESULT_DIRECTORY: ${{ steps.critical_flows.outputs.xcresult_directory }}
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
         run: |
@@ -332,8 +389,9 @@ jobs:
 
           python3 ./scripts/send_xcresult_to_testiny.py \
             --xcresult "${XCRESULTS[@]}" \
-            --run-name "$TESTINY_RUN_NAME" \
-            --require-existing-run
+            --run-id "$TESTINY_RUN_ID" \
+            --case-ids "$TESTINY_CASE_IDS" \
+            --run-name "$TESTINY_RUN_NAME"
 
       - name: "Test all selected frameworks"
         if: ${{ inputs.test_dependencies || inputs.all }}
@@ -424,12 +482,29 @@ jobs:
         with:
           xcresult_search_path: ${{ steps.report-paths.outputs.xcresult_search_path }}
 
+      - name: Record Testiny run for failed-test reruns
+        id: testiny-run-record
+        if: ${{ always() && steps.critical_flows.outputs.xcresult_directory != '' && (steps.testiny-regression-run.outputs.run_id != '' || steps.previous-failed-ui-tests.outputs.testiny_run_id != '') }}
+        env:
+          TESTINY_RUN_NAME: ${{ steps.testiny-regression-run.outputs.run_name || steps.previous-failed-ui-tests.outputs.testiny_run_name }}
+          TESTINY_RUN_ID: ${{ steps.testiny-regression-run.outputs.run_id || steps.previous-failed-ui-tests.outputs.testiny_run_id }}
+          TESTINY_CASE_IDS: ${{ steps.testiny-regression-run.outputs.case_ids || steps.previous-failed-ui-tests.outputs.ui_test_cases }}
+          XCRESULT_DIRECTORY: ${{ steps.critical_flows.outputs.xcresult_directory }}
+        run: |
+          set -euo pipefail
+          RECORD="$XCRESULT_DIRECTORY/testiny-run.json"
+          jq -n --argjson run_id "$TESTINY_RUN_ID" --arg run_name "$TESTINY_RUN_NAME" \
+            --arg case_ids "$TESTINY_CASE_IDS" '{run_id: $run_id, run_name: $run_name, case_ids: $case_ids}' > "$RECORD"
+          echo "path=$RECORD" >> "$GITHUB_OUTPUT"
+
       - name: Upload .xcresult files as artifact
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: XCResults for ${{ env.SANITIZED_BRANCH }} (${{ github.run_id }} - ${{ github.run_attempt}}) - ${{ inputs.test_name }}
-          path: artifacts/**/*.xcresult
+          path: |
+            artifacts/**/*.xcresult
+            ${{ steps.testiny-run-record.outputs.path }}
 
       # Scripts
       - name: Test Scripts
@@ -564,6 +639,7 @@ jobs:
             **Triggered by:** ${{ github.triggering_actor }}
             **Build log:** ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
             ${{ steps.html-report-link.outputs.html_report_url != '' && format('**HTML report:** [download zip]({0})', steps.html-report-link.outputs.html_report_url) || '' }}
+            ${{ steps.testiny-regression-run.outputs.run_url != '' && format('**Testiny run:** {0}', steps.testiny-regression-run.outputs.run_url) || '' }}
 
             ${{ steps.test-summary.outputs.report_message }}
 
@@ -585,6 +661,7 @@ jobs:
             **Triggered by:** ${{ github.triggering_actor }}
             **Build log:** ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
             ${{ steps.html-report-link.outputs.html_report_url != '' && format('**HTML report:** [download zip]({0})', steps.html-report-link.outputs.html_report_url) || '' }}
+            ${{ steps.testiny-regression-run.outputs.run_url != '' && format('**Testiny run:** {0}', steps.testiny-regression-run.outputs.run_url) || '' }}
 
             ${{ steps.test-summary.outputs.report_message }}
   upload-test-results-datadadog:
