@@ -17,11 +17,10 @@
 //
 
 public import Foundation
-public import WireLogging
-public import WireFoundation
-public import WireUtilitiesPackage
-
 @preconcurrency import KaliumBackup
+public import WireFoundation
+public import WireLogging
+public import WireUtilitiesPackage
 
 public struct ImportBackupUseCase: ImportBackupUseCaseProtocol {
 

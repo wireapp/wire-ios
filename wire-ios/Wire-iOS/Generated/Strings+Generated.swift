@@ -638,33 +638,7 @@ internal enum L10n {
     internal enum ConversationSearch {
       internal enum AudioMessage {
         /// Audio message
-        internal static let description = L10n.tr("Accessibility", "conversationSearch.audioMessage.description", fallback: "Audio message")
-      }
-      internal enum BackButton {
-        /// Go back to search
-        internal static let description = L10n.tr("Accessibility", "conversationSearch.backButton.description", fallback: "Go back to search")
-      }
-      internal enum CloseButton {
-        /// Close search
-        internal static let description = L10n.tr("Accessibility", "conversationSearch.closeButton.description", fallback: "Close search")
-      }
-      internal enum EmptyResult {
-        /// No results
-        internal static let description = L10n.tr("Accessibility", "conversationSearch.emptyResult.description", fallback: "No results")
-      }
-      internal enum FileName {
-        /// File name
-        internal static let description = L10n.tr("Accessibility", "conversationSearch.fileName.description", fallback: "File name")
-      }
-      internal enum FileSize {
-        /// Size
-        internal static let description = L10n.tr("Accessibility", "conversationSearch.fileSize.description", fallback: "Size")
-      }
-      internal enum FileType {
-        /// Type
-        internal static let description = L10n.tr("Accessibility", "conversationSearch.fileType.description", fallback: "Type")
-      }
-      internal enum FilesSection {
+        internal static let description = L10n.tr("Accessibility", "conversation {
         /// Files in this conversation
         internal static let description = L10n.tr("Accessibility", "conversationSearch.filesSection.description", fallback: "Files in this conversation")
       }
@@ -1461,6 +1435,12 @@ internal enum L10n {
       }
     }
     internal enum Call {
+      /// You were muted by %@
+      internal static func remoteMutedBy(_ p1: Any) -> String {
+        return L10n.tr("Localizable", "call.remote_muted_by", String(describing: p1), fallback: "You were muted by %@")
+      }
+      /// You were muted by an admin
+      internal static let remoteMutedByAdmin = L10n.tr("Localizable", "call.remote_muted_by_admin", fallback: "You were muted by an admin")
       internal enum Actions {
         internal enum Label {
           /// Accept call

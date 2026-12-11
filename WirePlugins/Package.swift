@@ -11,8 +11,8 @@ let package = Package(
     targets: [
         .binaryTarget(
             name: "sourcery",
-            url: "https://github.com/krzysztofzablocki/Sourcery/releases/download/2.3.0/sourcery-2.3.0.artifactbundle.zip",
-            checksum: "2fb2ae820c4d12f77232bacba5ee719fff9d61c71c3e8c6067691b2e90aa4ba7"
+            url: "https://github.com/krzysztofzablocki/Sourcery/releases/download/2.4.1/sourcery-2.4.1.artifactbundle.zip",
+            checksum: "9644a315cf88fa5b1a2ad5c0401a7ec4fe12f43f24b50867be507ca42d9fad9f"
         ),
 
         .plugin(

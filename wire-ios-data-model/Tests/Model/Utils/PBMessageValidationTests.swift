@@ -23,6 +23,7 @@ import XCTest
 @testable import WireDataModel
 
 final class PBMessageValidationTests: XCTestCase {
+
     // MARK: Generic Message
 
     func testThatItCreatesGenericMessageWithValidFields() {
