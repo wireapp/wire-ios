@@ -81,22 +81,47 @@ struct RequestLog: Codable {
 public extension URL {
 
     var endpointRemoteLogDescription: String {
-        guard var components = URLComponents(string: absoluteString) else { return "<redacted>" }
-        let isContactSearch = components.path.contains("/search/contacts")
+        var components = URLComponents(string: absoluteString)
+        let searchContactPath = "/search/contacts"
 
-        // Self-conversation paths contain the account UUID.
-        components.path = components.path.split(separator: "/", omittingEmptySubsequences: false)
-            .map { UUID(uuidString: String($0)) == nil ? String($0) : "***" }
-            .joined(separator: "/")
+        let path = components?.path ?? ""
+        let keyPairIdName = "Key-Pair-Id"
 
-        if var items = components.queryItems {
-            for index in items.indices where items[index].name == "Key-Pair-Id" ||
-                (isContactSearch && items[index].name == "q") {
+        guard path.contains(searchContactPath) else {
+            // redact the CloudFront key pair id of asset URLs
+            guard var items = components?.queryItems,
+                  items.contains(where: { $0.name == keyPairIdName }) else {
+                return absoluteString
+            }
+            for index in items.indices where items[index].name == keyPairIdName {
                 items[index].value = "***"
             }
-            components.queryItems = items
+            components?.queryItems = items
+            return components?.string ?? absoluteString
         }
-        return components.string ?? "<redacted>"
+
+        // redact query param
+        var queryComponents = components?.queryItems ?? []
+        queryComponents.enumerated().forEach { item in
+            var redactedItem = item.element
+            if redactedItem.name == "q" || redactedItem.name == keyPairIdName {
+                redactedItem.value = "***"
+            }
+            queryComponents[item.offset] = redactedItem
+        }
+
+        components?.queryItems = queryComponents
+
+        var endpoint = [
+            "\(components?.scheme ?? ""):/",
+            components?.host,
+            path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        ]
+        .compactMap(\.self)
+        .filter { !$0.isEmpty }
+        .joined(separator: "/")
+        endpoint.append(components?.query?.isEmpty == false ? "?\(components!.query!)" : "")
+        return endpoint
     }
 }
 

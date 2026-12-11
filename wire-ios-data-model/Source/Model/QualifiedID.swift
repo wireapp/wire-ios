@@ -57,7 +57,7 @@ public struct QualifiedID: Codable, Equatable, Hashable, CustomDebugStringConver
 
 extension QualifiedID: SafeForLoggingStringConvertible {
     public var safeForLoggingDescription: String {
-        "\(uuid.safeForLoggingDescription) - \(domain)"
+        "\(uuid.uuidString.lowercased()) - \(domain)"
     }
 }
 

@@ -22,7 +22,7 @@ import XCTest
 
 class RequestLogTests: XCTestCase {
 
-    func testRedactsAccountUUIDInRequestAndResponsePaths() throws {
+    func testPreservesUUIDInRequestAndResponsePaths() throws {
         let accountID = "BD1DAF67-A953-4C6C-A00D-3D87B739DE99"
         for id in [accountID, accountID.lowercased()] {
             let url =
@@ -31,7 +31,7 @@ class RequestLogTests: XCTestCase {
                         string: "https://example.com/v18/conversations/anta.wire.link/\(id)/proteus/messages?persist=true"
                     )
                 )
-            let expected = "https://example.com/v18/conversations/anta.wire.link/***/proteus/messages?persist=true"
+            let expected = url.absoluteString
             XCTAssertEqual(RequestLog(NSURLRequest(url: url))?.endpoint, expected)
             let response = try XCTUnwrap(HTTPURLResponse(
                 url: url,
@@ -104,7 +104,7 @@ class RequestLogTests: XCTestCase {
 
         XCTAssertEqual(
             sut.endpoint,
-            "https://staging-assets.zinfra.io/v3/eternal/***?Expires=1790583928&Signature=abc-DEF~_123&Key-Pair-Id=***"
+            "https://staging-assets.zinfra.io/v3/eternal/d26947ea-3e8f-493e-b743-0f1c005beb20?Expires=1790583928&Signature=abc-DEF~_123&Key-Pair-Id=***"
         )
     }
 
