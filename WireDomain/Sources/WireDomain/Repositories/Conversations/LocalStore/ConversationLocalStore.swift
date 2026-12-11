@@ -189,26 +189,26 @@ public final class ConversationLocalStore: ConversationLocalStoreProtocol {
         archivedStatusInfo: (status: Bool?, referenceDate: Date?),
         for localConversation: ZMConversation
     ) async {
-        await context.perform {
-            let mutedStatus = mutedStatusInfo.status
-            let mutedReference = mutedStatusInfo.referenceDate
+        await context.perform { [self] in
+            applyMemberStatus(
+                mutedStatusInfo: mutedStatusInfo,
+                archivedStatusInfo: archivedStatusInfo,
+                to: localConversation
+            )
+        }
+    }
 
-            if let mutedStatus, let mutedReference {
-                localConversation.updateMutedStatus(
-                    status: Int32(mutedStatus),
-                    referenceDate: mutedReference
-                )
-            }
+    private func applyMemberStatus(
+        mutedStatusInfo: (status: Int?, referenceDate: Date?),
+        archivedStatusInfo: (status: Bool?, referenceDate: Date?),
+        to conversation: ZMConversation
+    ) {
+        if let status = mutedStatusInfo.status, let reference = mutedStatusInfo.referenceDate {
+            conversation.updateMutedStatus(status: Int32(status), referenceDate: reference)
+        }
 
-            let archivedStatus = archivedStatusInfo.status
-            let archivedReference = archivedStatusInfo.referenceDate
-
-            if let archivedStatus, let archivedReference {
-                localConversation.updateArchivedStatus(
-                    archived: archivedStatus,
-                    referenceDate: archivedReference
-                )
-            }
+        if let status = archivedStatusInfo.status, let reference = archivedStatusInfo.referenceDate {
+            conversation.updateArchivedStatus(archived: status, referenceDate: reference)
         }
     }
 
@@ -574,6 +574,90 @@ public final class ConversationLocalStore: ConversationLocalStoreProtocol {
             markAsRead: false,
             shouldApply: shouldApply
         )
+    }
+
+    /// An MLS welcome can establish decryption before the app has the metadata to accept a call.
+    public func storePendingMLSGroupForIncomingCall(
+        _ conversation: Conversation,
+        selfUserID: UUID
+    ) async throws -> Bool {
+        guard let id = conversation.qualifiedID,
+              conversation.id == nil || conversation.id == id.uuid,
+              conversation.type == .group,
+              conversation.groupType == .group,
+              conversation.messageProtocol == .mls,
+              let groupID = conversation.mlsGroupID.flatMap(MLSGroupID.init(base64Encoded:)),
+              let member = conversation.members?.selfMember,
+              (member.qualifiedID?.uuid ?? member.id) == selfUserID,
+              member.id == nil || member.id == selfUserID else {
+            return false
+        }
+
+        if let status = member.mutedStatus {
+            guard let rawValue = Int32(exactly: status),
+                  let mute = MutedMessageOptionValue(rawValue: rawValue),
+                  mute == .none || member.mutedReference != nil else { return false }
+        }
+
+        return try await context.perform { [self] in
+            guard let localConversation = ZMConversation.fetch(with: id, in: context),
+                  localConversation.needsToBeUpdatedFromBackend,
+                  localConversation.isPendingInitialFetch,
+                  !localConversation.isDeletedRemotely,
+                  !localConversation.isForcedReadOnly,
+                  localConversation.mlsStatus == .ready,
+                  localConversation.mlsGroupID == groupID else {
+                return false
+            }
+
+            let selfUser = ZMUser.selfUser(in: context)
+            guard selfUser.remoteIdentifier == selfUserID,
+                  member.qualifiedID?.domain == nil || member.qualifiedID?.domain == (selfUser.domain ?? localDomain)
+            else { return false }
+
+            let mergePolicy = context.mergePolicy
+            let conflictPolicy = NSMergePolicy(merge: .errorMergePolicyType)
+            defer { context.mergePolicy = mergePolicy }
+
+            // Save earlier changes separately. If they include this row, protect the same placeholder version.
+            if localConversation.hasPersistentChangedValues { context.mergePolicy = conflictPolicy }
+            if context.hasChanges { try context.save() }
+
+            // A concurrent sync can win the update while the extension is fetching metadata.
+            context.mergePolicy = conflictPolicy
+
+            applyGroupMetadata(
+                from: conversation,
+                to: localConversation,
+                id: id.uuid,
+                serverTimestamp: .now,
+                isFederationEnabled: isFederationEnabled,
+                isInitialFetch: true
+            )
+            applyMemberStatus(
+                mutedStatusInfo: (member.mutedStatus, member.mutedReference),
+                archivedStatusInfo: (member.archived, member.archivedReference),
+                to: localConversation
+            )
+            guard localConversation.isRegularGroup, localConversation.isSelfAnActiveMember else {
+                context.rollback()
+                return false
+            }
+            localConversation.appendNewConversationSystemMessage(
+                at: .distantPast,
+                users: localConversation.localParticipants
+            )
+            // Adding self can set the refresh flag again during the metadata update.
+            localConversation.needsToBeUpdatedFromBackend = false
+
+            do {
+                try context.save()
+            } catch {
+                context.rollback()
+                throw error
+            }
+            return true
+        }
     }
 
     public func storeFailedConversation(
@@ -1161,64 +1245,21 @@ public final class ConversationLocalStore: ConversationLocalStoreProtocol {
             localConversation = conversation
         }
 
-        let isInitialFetch: Bool? = await context.perform { [self] in
-            guard shouldApply?(localConversation, context) ?? true else { return nil }
+        let fetchState: (isInitial: Bool, isMLSWelcome: Bool)? = await context.perform { [self] in
+            guard localConversation.isInserted || localConversation.refreshedForIncomingCall() != nil,
+                  shouldApply?(localConversation, context) ?? true else { return nil }
             let isInitialFetch = localConversation.isPendingInitialFetch
+            let isMLSWelcome = isInitialMLSWelcome(localConversation, from: conversation)
             let canRestoreVisibility = localConversation.isDeletedRemotely && localConversation.supportsRejoinRecovery
 
-            localConversation.conversationType = .group
-            localConversation.remoteIdentifier = id
-            localConversation.isPendingMetadataRefresh = false
-            localConversation.isPendingInitialFetch = false
-            localConversation.groupType = conversation.groupType.map { groupType in
-                switch groupType {
-                case .group:
-                    .group
-                case .channel:
-                    .channel
-                case .meeting:
-                    .meeting
-                }
-            } ?? .none
-
-            localConversation.privateChannelPermission = conversation
-                .addPermission.map { PrivateChannelPermission($0) } ?? .unset
-
-            localConversation.cellsState = conversation.cellsState.map { cellsState in
-                switch cellsState {
-                case .ready:
-                    .ready
-                case .pending:
-                    .pending
-                case .disabled:
-                    .disabled
-                }
-            } ?? .disabled
-
-            commonUpdate(
+            applyGroupMetadata(
                 from: conversation,
-                for: localConversation,
+                to: localConversation,
+                id: id,
                 serverTimestamp: serverTimestamp,
                 isFederationEnabled: isFederationEnabled,
-                shouldRemoveParticipants: false
+                isInitialFetch: isInitialFetch
             )
-
-            updateConversationStatus(
-                from: conversation,
-                for: localConversation
-            )
-
-            if isInitialFetch {
-                assignMessageProtocol(
-                    from: conversation,
-                    for: localConversation
-                )
-            } else {
-                updateMessageProtocol(
-                    from: conversation,
-                    for: localConversation
-                )
-            }
 
             Flow.createGroup.checkpoint(
                 description: "conversation created remote id: \(localConversation.remoteIdentifier?.safeForLoggingDescription ?? "<nil>")"
@@ -1230,9 +1271,9 @@ public final class ConversationLocalStore: ConversationLocalStoreProtocol {
                 localConversation.needsToBeUpdatedFromBackend = false
                 context.enqueueDelayedSave()
             }
-            return isInitialFetch
+            return (isInitialFetch, isMLSWelcome)
         }
-        guard let isInitialFetch else { return }
+        guard let fetchState else { return }
 
         if let selfMember = conversation.members?.selfMember {
             let mutedStatusInfo = (selfMember.mutedStatus, selfMember.mutedReference)
@@ -1252,12 +1293,24 @@ public final class ConversationLocalStore: ConversationLocalStoreProtocol {
         )
 
         await context.perform { [self] in
-            if isInitialFetch {
-                // we just got a new conversation, we display new conversation header
-                localConversation.appendNewConversationSystemMessage(
-                    at: .distantPast,
-                    users: localConversation.localParticipants
-                )
+            if fetchState.isInitial {
+                guard !fetchState.isMLSWelcome || persistMLSInitialFetch(localConversation) else { return }
+
+                if fetchState.isMLSWelcome, hasPersistedSystemMessage(.newConversation, in: localConversation) {
+                    // The app may have fetched a newer receipt mode than the extension did.
+                    if localConversation.hasReadReceiptsEnabled,
+                       !hasPersistedSystemMessage(.readReceiptsOn, in: localConversation) {
+                        localConversation.appendMessageReceiptModeIsOnMessage(timestamp: .now)
+                    }
+                } else {
+                    localConversation.appendNewConversationSystemMessage(
+                        at: .distantPast,
+                        users: localConversation.localParticipants
+                    )
+                    Flow.createGroup.checkpoint(
+                        description: "new system message for conversation inserted"
+                    )
+                }
 
                 // Slow synced conversations should be considered read from the start,
                 // but only when called from the slow sync path (not from UpdateConversationItem,
@@ -1265,10 +1318,6 @@ public final class ConversationLocalStore: ConversationLocalStoreProtocol {
                 if markAsRead {
                     localConversation.lastReadServerTimeStamp = localConversation.lastModifiedDate
                 }
-
-                Flow.createGroup.checkpoint(
-                    description: "new system message for conversation inserted"
-                )
             }
 
             // If we discover this group is actually a fake one on one,
@@ -1279,6 +1328,102 @@ public final class ConversationLocalStore: ConversationLocalStoreProtocol {
             if shouldApply == nil {
                 localConversation.needsToBeUpdatedFromBackend = false
             }
+        }
+    }
+
+    private func isInitialMLSWelcome(_ conversation: ZMConversation, from remote: Conversation) -> Bool {
+        conversation.isPendingInitialFetch && conversation.mlsStatus == .ready && conversation.mlsGroupID != nil
+            && remote.groupType == .group && remote.messageProtocol == .mls
+    }
+
+    private func persistMLSInitialFetch(_ conversation: ZMConversation) -> Bool {
+        guard !conversation.isPendingInitialFetch else { return false }
+
+        // The MLS status update usually saves this flag. Save it here if that update skipped the save,
+        // so an extension still holding the placeholder cannot commit a header after the app checks.
+        if conversation.isInserted || conversation
+            .changedValues()[#keyPath(ZMConversation.isPendingInitialFetch)] != nil {
+            return context.saveOrRollback()
+        }
+        return true
+    }
+
+    private func hasPersistedSystemMessage(_ type: ZMSystemMessageType, in conversation: ZMConversation) -> Bool {
+        let request = NSFetchRequest<ZMSystemMessage>(entityName: ZMSystemMessage.entityName())
+        request.predicate = NSPredicate(
+            format: "%K == %d AND %K == %@",
+            #keyPath(ZMSystemMessage.systemMessageType), type.rawValue,
+            #keyPath(ZMSystemMessage.visibleInConversation), conversation
+        )
+        request.includesPendingChanges = false
+        request.fetchLimit = 1
+        return context.countOrAssert(request: request) > 0
+    }
+
+    private func applyGroupMetadata(
+        from conversation: Conversation,
+        to localConversation: ZMConversation,
+        id: UUID,
+        serverTimestamp: Date,
+        isFederationEnabled: Bool,
+        isInitialFetch: Bool
+    ) {
+        if isInitialMLSWelcome(localConversation, from: conversation), let receiptMode = conversation.readReceiptMode {
+            // The initial header already includes the receipt-mode message.
+            localConversation.hasReadReceiptsEnabled = receiptMode > 0
+        }
+        localConversation.conversationType = .group
+        localConversation.remoteIdentifier = id
+        localConversation.isPendingMetadataRefresh = false
+        localConversation.isPendingInitialFetch = false
+        localConversation.groupType = conversation.groupType.map { groupType in
+            switch groupType {
+            case .group:
+                .group
+            case .channel:
+                .channel
+            case .meeting:
+                .meeting
+            }
+        } ?? .none
+
+        localConversation.privateChannelPermission = conversation
+            .addPermission.map { PrivateChannelPermission($0) } ?? .unset
+
+        localConversation.cellsState = conversation.cellsState.map { cellsState in
+            switch cellsState {
+            case .ready:
+                .ready
+            case .pending:
+                .pending
+            case .disabled:
+                .disabled
+            }
+        } ?? .disabled
+
+        commonUpdate(
+            from: conversation,
+            for: localConversation,
+            serverTimestamp: serverTimestamp,
+            isFederationEnabled: isFederationEnabled,
+            shouldRemoveParticipants: false
+        )
+
+        updateConversationStatus(
+            from: conversation,
+            for: localConversation
+        )
+
+        if isInitialFetch {
+            assignMessageProtocol(
+                from: conversation,
+                for: localConversation
+            )
+        } else {
+            updateMessageProtocol(
+                from: conversation,
+                for: localConversation
+            )
         }
     }
 

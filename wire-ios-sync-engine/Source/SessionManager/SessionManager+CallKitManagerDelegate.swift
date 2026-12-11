@@ -143,7 +143,8 @@ extension SessionManager: CallKitManagerDelegate {
     @MainActor
     private func fetchConversation(id: UUID, account: Account) async throws -> ZMConversation {
         let userSession = try await withSession(for: account)
-        guard let conversation = ZMConversation.fetch(with: id, in: userSession.managedObjectContext) else {
+        guard let conversation = ZMConversation.fetch(with: id, in: userSession.managedObjectContext)?
+            .refreshedForIncomingCall() else {
             throw ConversationLookupError.conversationDoesNotExist
         }
 

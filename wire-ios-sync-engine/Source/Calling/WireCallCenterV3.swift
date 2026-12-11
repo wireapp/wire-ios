@@ -1230,7 +1230,7 @@ extension WireCallCenterV3 {
                     with: conversationId.identifier,
                     domain: conversationId.domain ?? fallbackDomain,
                     in: context
-                ),
+                )?.refreshedForIncomingCall(),
                 let conversationType = getAVSConversationType(for: conversation)
             else {
                 return

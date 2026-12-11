@@ -102,6 +102,170 @@ final class ConversationLocalStoreTests: XCTestCase {
         }
     }
 
+    func testStoreRefreshedGroupKeepsOneHeaderWhenExtensionSavesBeforeAppUpdate() async throws {
+        try await checkExtensionAndAppGroupHeader(extensionSave: .beforeAppUpdate)
+    }
+
+    func testStoreConversationKeepsOneHeaderWhenExtensionSavesDuringMLSUpdate() async throws {
+        try await checkExtensionAndAppGroupHeader(extensionSave: .duringMLSUpdate(receiptMode: 1))
+    }
+
+    func testStoreConversationAddsReceiptMessageWhenExtensionSavesWithReceiptsOffDuringMLSUpdate() async throws {
+        try await checkExtensionAndAppGroupHeader(extensionSave: .duringMLSUpdate(receiptMode: 0))
+    }
+
+    func testStoreConversationCommitsPendingFlagWhenMLSStatusSaveIsSkipped() async throws {
+        try await checkExtensionAndAppGroupHeader(extensionSave: .afterAppUpdateWithoutMLSSave)
+    }
+
+    private enum ExtensionSave {
+        case beforeAppUpdate
+        case duringMLSUpdate(receiptMode: Int)
+        case afterAppUpdateWithoutMLSSave
+    }
+
+    private func checkExtensionAndAppGroupHeader(extensionSave: ExtensionSave) async throws {
+        let id = WireNetwork.QualifiedID(id: Scaffolding.conversationID, domain: Scaffolding.domain)
+        let groupID = MLSGroupID(Data([1, 2, 3]))
+        let selfUser = UserID(id: Scaffolding.selfUserId, domain: id.domain)
+        let remoteConversation = WireNetwork.Conversation(
+            qualifiedID: id,
+            type: .group,
+            messageProtocol: .mls,
+            mlsGroupID: groupID.description,
+            members: .init(
+                others: [],
+                selfMember: .init(qualifiedID: selfUser, conversationRole: "wire_member")
+            ),
+            name: "MLS group",
+            readReceiptMode: 1,
+            groupType: .group
+        )
+
+        coreDataStackHelper = CoreDataStackHelper(localDomain: id.domain, isFederationEnabled: true)
+        stack = try await coreDataStackHelper.createStack(inMemoryStore: false)
+        let appContext = context
+        sut = ConversationLocalStore(
+            context: appContext,
+            mlsService: mlsService,
+            messageLocalStore: messageLocalStore,
+            localDomain: id.domain,
+            isFederationEnabled: true
+        )
+
+        await appContext.perform { [self] in
+            modelHelper.createSelfUser(id: selfUser.id, domain: id.domain, in: appContext)
+        }
+        await sut.createMLSConversation(conversationID: id.id, conversationDomain: id.domain, mlsGroupID: groupID)
+        let placeholder = try await appContext.perform {
+            let conversation = try XCTUnwrap(ZMConversation.fetch(with: id.id, domain: id.domain, in: appContext))
+            XCTAssertTrue(conversation.isPendingInitialFetch)
+            XCTAssertTrue(conversation.needsToBeUpdatedFromBackend)
+            XCTAssertEqual(conversation.conversationType, .invalid)
+            return conversation
+        }
+        defer { withExtendedLifetime(placeholder) {} }
+
+        let extensionStack = try await reopenGroupStore()
+        let extensionStore = ConversationLocalStore(
+            context: extensionStack.syncContext,
+            mlsService: nil,
+            messageLocalStore: messageLocalStore,
+            localDomain: id.domain,
+            isFederationEnabled: true
+        )
+        switch extensionSave {
+        case let .duringMLSUpdate(receiptMode):
+            // This call occurs after the app reads the pending flag and before its MLS update saves the metadata.
+            mlsService.conversationExistsGroupID_MockMethod = { _ in
+                do {
+                    var extensionConversation = remoteConversation
+                    extensionConversation.readReceiptMode = receiptMode
+                    let stored = try await extensionStore.storePendingMLSGroupForIncomingCall(
+                        extensionConversation.toDomainModel(),
+                        selfUserID: selfUser.id
+                    )
+                    XCTAssertTrue(stored)
+                    return true
+                } catch {
+                    XCTFail("Extension metadata save failed: \(error)")
+                    throw error
+                }
+            }
+            await sut.storeConversation(
+                remoteConversation.toDomainModel(),
+                timestamp: .now,
+                isFederationEnabled: true,
+                isMLSEnabled: true,
+                markAsRead: false
+            )
+            XCTAssertEqual(mlsService.conversationExistsGroupID_Invocations, [groupID])
+        case .beforeAppUpdate:
+            let stored = try await extensionStore.storePendingMLSGroupForIncomingCall(
+                remoteConversation.toDomainModel(),
+                selfUserID: selfUser.id
+            )
+            XCTAssertTrue(stored)
+            await appContext.perform {
+                XCTAssertTrue(placeholder.isPendingInitialFetch)
+            }
+
+            mlsService.conversationExistsGroupID_MockValue = true
+            await sut.storeRefreshedGroup(
+                remoteConversation.toDomainModel(),
+                id: .init(uuid: id.id, domain: id.domain),
+                isFederationEnabled: true,
+                isMLSEnabled: true,
+                shouldApply: { conversation, _ in conversation.needsToBeUpdatedFromBackend }
+            )
+        case .afterAppUpdateWithoutMLSSave:
+            await sut.storeConversation(
+                remoteConversation.toDomainModel(),
+                timestamp: .now,
+                isFederationEnabled: true,
+                isMLSEnabled: false,
+                markAsRead: false
+            )
+            // The extension sees the app's committed state before the app saves its header.
+            let stored = try await extensionStore.storePendingMLSGroupForIncomingCall(
+                remoteConversation.toDomainModel(),
+                selfUserID: selfUser.id
+            )
+            XCTAssertFalse(stored)
+            XCTAssertTrue(mlsService.conversationExistsGroupID_Invocations.isEmpty)
+        }
+
+        try await appContext.perform {
+            if appContext.hasChanges {
+                try appContext.save()
+            }
+        }
+
+        let reader = try await reopenGroupStore()
+        let readerContext = reader.syncContext
+        try await readerContext.perform {
+            let conversation = try XCTUnwrap(ZMConversation.fetch(with: id.id, domain: id.domain, in: readerContext))
+            XCTAssertFalse(conversation.isPendingInitialFetch)
+            XCTAssertFalse(conversation.needsToBeUpdatedFromBackend)
+            XCTAssertTrue(conversation.isSelfAnActiveMember)
+            XCTAssertTrue(conversation.hasReadReceiptsEnabled)
+            let messageTypes = conversation.allMessages.compactMap { ($0 as? ZMSystemMessage)?.systemMessageType }
+            XCTAssertEqual(messageTypes.filter { $0 == .newConversation }.count, 1)
+            XCTAssertEqual(messageTypes.filter { $0 == .readReceiptsOn }.count, 1)
+        }
+    }
+
+    private func reopenGroupStore() async throws -> CoreDataStack {
+        let store = CoreDataStack(
+            account: stack.account,
+            applicationContainer: stack.applicationContainer,
+            localDomain: Scaffolding.domain,
+            isFederationEnabled: true
+        )
+        try await store.load()
+        return store
+    }
+
     func testStoreFailedConversation_It_Sets_Pending_Metadata_Refresh_And_Backend_Update_Flags_To_True() async throws {
         // Given
 
