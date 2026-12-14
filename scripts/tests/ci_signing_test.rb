@@ -44,56 +44,57 @@ class CISigningTest < Minitest::Test
     a = signer('a')
     b = signer('b')
     refute_equal a.path, b.path
+    refute_equal File.basename(a.path), File.basename(b.path)
     refute_equal a.password, b.password
     assert_equal 0o700, File.stat(File.dirname(a.path)).mode & 0o777
     refute_includes File.read(File.join(@root, 'a.json')), a.password
     assert_equal({ keychain_name: a.path, keychain_password: a.password }, a.match_options)
   end
 
-def test_prepare_configures_and_unlocks_only_the_owned_keychain
-  a = signer('a')
-  CISigning.stub(:security, @security) { a.prepare_for_signing }
-  assert_equal [
-    ['set-key-partition-list', '-S', 'apple-tool:,apple:,codesign:', '-s', '-k', a.password, a.path],
-    ['unlock-keychain', '-p', a.password, a.path]
-  ], @commands
-end
-
-def test_partition_failure_stops_signing_preparation
-  a = signer('a')
-  calls = []
-  CISigning.stub(:security, lambda { |*args| calls << args.first; raise 'partition failed' }) do
-    assert_raises(RuntimeError) { a.prepare_for_signing }
+  def test_prepare_configures_and_unlocks_only_the_owned_keychain
+    a = signer('a')
+    CISigning.stub(:security, @security) { a.prepare_for_signing }
+    assert_equal [
+      ['set-key-partition-list', '-S', 'apple-tool:,apple:,codesign:', '-s', '-k', a.password, a.path],
+      ['unlock-keychain', '-p', a.password, a.path]
+    ], @commands
   end
-  assert_equal ['set-key-partition-list'], calls
-end
 
-def test_probe_uses_own_identity_and_removes_its_copy
-  a = signer('a')
-  probe = nil
-  capture = lambda do |*args|
-    probe = args.last
-    assert File.file?(probe)
-    assert_equal ['/usr/bin/codesign', '--force', '--sign', 'A' * 40, '--keychain', a.path,
-                  '--timestamp=none', probe], args
-    ['', Struct.new(:success?).new(true)]
-  end
-  CISigning.stub(:security, @security) do
-    Open3.stub(:capture2e, capture) { a.verify_signing_access }
-  end
-  refute File.exist?(probe)
-end
-
-def test_probe_rejects_an_identity_whose_private_key_cannot_sign
-  a = signer('a')
-  CISigning.stub(:security, @security) do
-    Open3.stub(:capture2e, ['errSecInternalComponent', Struct.new(:success?).new(false)]) do
-      error = assert_raises(RuntimeError) { a.verify_signing_access }
-      assert_includes error.message, 'Signing preflight failed: errSecInternalComponent'
+  def test_partition_failure_stops_signing_preparation
+    a = signer('a')
+    calls = []
+    CISigning.stub(:security, lambda { |*args| calls << args.first; raise 'partition failed' }) do
+      assert_raises(RuntimeError) { a.prepare_for_signing }
     end
+    assert_equal ['set-key-partition-list'], calls
   end
-  assert_empty Dir[File.join(File.dirname(a.path), 'signing-probe-*')]
-end
+
+  def test_probe_uses_own_identity_and_removes_its_copy
+    a = signer('a')
+    probe = nil
+    capture = lambda do |*args|
+      probe = args.last
+      assert File.file?(probe)
+      assert_equal ['/usr/bin/codesign', '--force', '--sign', 'A' * 40, '--keychain', a.path,
+                    '--timestamp=none', probe], args
+      ['', Struct.new(:success?).new(true)]
+    end
+    CISigning.stub(:security, @security) do
+      Open3.stub(:capture2e, capture) { a.verify_signing_access }
+    end
+    refute File.exist?(probe)
+  end
+
+  def test_probe_rejects_an_identity_whose_private_key_cannot_sign
+    a = signer('a')
+    CISigning.stub(:security, @security) do
+      Open3.stub(:capture2e, ['errSecInternalComponent', Struct.new(:success?).new(false)]) do
+        error = assert_raises(RuntimeError) { a.verify_signing_access }
+        assert_includes error.message, 'Signing preflight failed: errSecInternalComponent'
+      end
+    end
+    assert_empty Dir[File.join(File.dirname(a.path), 'signing-probe-*')]
+  end
 
   def test_cleanup_preserves_peer_and_new_unrelated_keychains
     a = signer('a')

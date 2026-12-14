@@ -19,7 +19,7 @@ class CISigning
     raise "Signing state already exists: #{state_file}; run signing cleanup first" if File.exist?(state_file)
 
     @directory = File.realpath(Dir.mktmpdir(PREFIX, temp_root))
-    @path = File.join(@directory, 'distribution.keychain-db')
+    @path = self.class.keychain_path(@directory)
     @password = SecureRandom.hex(32)
     puts "::add-mask::#{password}" if ENV['GITHUB_ACTIONS'] == 'true'
     FileUtils.mkdir_p(File.dirname(state_file))
@@ -83,7 +83,10 @@ class CISigning
         stat.uid == Process.uid && (stat.mode & 0o077).zero?
       raise 'Signing directory contains a symlink' unless File.realpath(directory) == File.expand_path(directory)
     end
-    path = File.join(directory, 'distribution.keychain-db')
+    path = keychain_path(directory)
+    # Clean up state left by earlier revisions of this branch as well.
+    legacy_path = File.join(directory, 'distribution.keychain-db')
+    path = legacy_path if !File.exist?(path) && File.exist?(legacy_path)
     with_lock do
       current = search_list
       security('list-keychains', '-d', 'user', '-s', *(current - [path])) if current.include?(path)
@@ -93,7 +96,12 @@ class CISigning
     File.delete(state_file)
   end
 
+  def self.keychain_path(directory)
+    File.join(directory, "#{File.basename(directory)}.keychain-db")
+  end
+
   def self.search_list
+
     Shellwords.split(security('list-keychains', '-d', 'user'))
   end
 
