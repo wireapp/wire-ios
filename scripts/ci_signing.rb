@@ -46,7 +46,15 @@ class CISigning
     self.class.security('unlock-keychain', '-p', password, path)
   end
 
+  def signing_diagnostics
+    output, status = Open3.capture2e('/usr/bin/xcrun', 'swift', File.join(__dir__, 'signing_diagnostics.swift'), path)
+    puts output.lines.grep(/^Signing diagnostic:/) if status.success?
+    acl, acl_status = Open3.capture2e('/usr/bin/security', 'dump-keychain', '-a', path)
+    puts "Signing diagnostic: acl_read=#{acl_status.success?}, codesign_acl=#{acl.include?('/usr/bin/codesign')}, apple_partition=#{acl.include?('apple:')}"
+  end
+
   def verify_signing_access
+
     identity = identities.first
     raise 'No signing identity in this job’s keychain' unless identity
 
