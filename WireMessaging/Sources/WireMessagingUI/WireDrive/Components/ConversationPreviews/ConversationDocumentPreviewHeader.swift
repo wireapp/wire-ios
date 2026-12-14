@@ -56,7 +56,7 @@ public struct ConversationDocumentPreviewHeader: View {
             HStack(spacing: 4) {
                 headerIcon
                     .resizable()
-                    .aspectRatio(contentMode: .fit)
+                    .scaledToFit()
                     .frame(width: headerLineHeight)
                     .foregroundStyle(ColorTheme.Base.secondaryText.color)
                 Text(headerText)

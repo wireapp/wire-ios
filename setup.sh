@@ -24,8 +24,8 @@ set -Eeuo pipefail
 # This scripts checks that the necessary tools are installed on the local machine
 # and sets up the project so that it can be built with Xcode.
 #
-# Pass --test-only to skip steps not required for running unit tests (codegen,
-# licenses, AWS CLI, submodules, build-tool Swift packages).
+# Pass --test-only to skip steps not required for running unit tests (Homebrew,
+# licenses, AWS CLI, submodules, and on CI also the build-tool Swift packages).
 #
 
 function die { ( >&2 echo "$*"); exit 1; }
@@ -92,12 +92,15 @@ else
 fi
 echo ""
 
-if [[ "$TEST_ONLY" == "false" ]]; then
+# Build phases need the Sourcery and SwiftGen binaries locally; on CI they are skipped
+if [[ "$TEST_ONLY" == "false" || -z "${CI-}" ]]; then
     echo "ℹ️ Resolve Swift Packages for Scripts..."
     xcrun --sdk macosx swift package --package-path scripts resolve
     xcrun --sdk macosx swift package --package-path WirePlugins resolve
     echo ""
+fi
 
+if [[ "$TEST_ONLY" == "false" ]]; then
     echo "ℹ️ Installing AWS CLI..."
     if [[ -n "${CI-}" ]]; then
         which aws || (curl "https://awscli.amazonaws.com/AWSCLIV2.pkg" -o "AWSCLIV2.pkg" && sudo installer -pkg AWSCLIV2.pkg -target /)

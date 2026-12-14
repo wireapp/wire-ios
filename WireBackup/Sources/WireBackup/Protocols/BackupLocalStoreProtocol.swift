@@ -16,8 +16,8 @@
 // along with this program. If not, see http://www.gnu.org/licenses/.
 //
 
-public import WireFoundation
 public import Foundation
+public import WireFoundation
 
 // sourcery: AutoMockable
 public protocol BackupLocalStoreProtocol: Sendable {

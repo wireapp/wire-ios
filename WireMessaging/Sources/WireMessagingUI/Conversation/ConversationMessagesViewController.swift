@@ -18,6 +18,7 @@
 
 import Combine
 package import SwiftUI
+import WireMessagingDomainSupport
 
 package final class ConversationMessagesViewController: UIViewController {
 
@@ -157,8 +158,6 @@ package final class ConversationMessagesViewController: UIViewController {
         collectionView.scrollToItem(at: indexPath, at: .bottom, animated: animated)
     }
 }
-
-import WireMessagingDomainSupport
 
 private struct ConversationMessagesViewControllerPreview: UIViewControllerRepresentable {
     func makeUIViewController(context: Context) -> ConversationMessagesViewController {

@@ -28,10 +28,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: ${{ steps.changes.outputs.swift == 'true' }}
 
-      - name: Install SwiftFormat 0.58.3
+      - name: Install SwiftFormat 0.64.7
         if: ${{ steps.changes.outputs.swift == 'true' }}
         run: |
-          curl -L -o swiftformat.zip https://github.com/nicklockwood/SwiftFormat/releases/download/0.58.3/swiftformat_linux.zip
+          curl -fL -o swiftformat.zip https://github.com/nicklockwood/SwiftFormat/releases/download/0.64.7/swiftformat_linux.zip
+          echo "819aea026e1c630f46b234ed84481e56d9eb3cfe7024cd51b1af55169c8e13bb  swiftformat.zip" | sha256sum --check --strict
           unzip swiftformat.zip -d swiftformat_bin
           sudo mv swiftformat_bin/swiftformat_linux /usr/local/bin/swiftformat
           chmod +x /usr/local/bin/swiftformat

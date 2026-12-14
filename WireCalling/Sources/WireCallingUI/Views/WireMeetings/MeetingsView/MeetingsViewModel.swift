@@ -17,10 +17,9 @@
 //
 
 package import Foundation
+import UIKit
 package import WireCallingDomain
 package import WireFoundation
-
-import UIKit
 import WireLogging
 
 @Observable

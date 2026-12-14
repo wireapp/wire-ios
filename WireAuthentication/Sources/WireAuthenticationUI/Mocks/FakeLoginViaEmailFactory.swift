@@ -25,6 +25,8 @@ struct FakeLoginViaEmailFactory: LoginViaEmailFactory, CreateAuthenticationResul
     LoginViaEmailUseCaseFactory, SubmitProxyCredentialsUseCaseFactory, ValidateEmailUseCaseFactory {
 
     var mockDependencies = MockDependencies()
+    var mockViewModel: LoginViaEmailViewModel?
+    var mockLoginViaEmailUseCase: (any LoginViaEmailUseCaseProtocol)?
 
     var email: String?
     var environment: BackendEnvironment2
@@ -32,7 +34,7 @@ struct FakeLoginViaEmailFactory: LoginViaEmailFactory, CreateAuthenticationResul
     var didDetectDomainConflict: Bool
 
     var viewModel: LoginViaEmailViewModel {
-        .init(
+        mockViewModel ?? .init(
             factory: self,
             router: FakeRootFactory().viewModel,
             email: email,
@@ -60,7 +62,10 @@ struct FakeLoginViaEmailFactory: LoginViaEmailFactory, CreateAuthenticationResul
     }
 
     func loginViaEmailUseCase() async throws -> any LoginViaEmailUseCaseProtocol {
-        try await mockDependencies.loginViaEmailUseCase()
+        if let mockLoginViaEmailUseCase {
+            return mockLoginViaEmailUseCase
+        }
+        return try await mockDependencies.loginViaEmailUseCase()
     }
 
     @MainActor
