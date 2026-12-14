@@ -456,6 +456,14 @@ internal enum L10n {
         /// Double tap to open profile
         internal static let hint = L10n.tr("Accessibility", "conversation.profileImage.hint", fallback: "Double tap to open profile")
       }
+      internal enum Reply {
+        /// In reply to %@
+        internal static func description(_ p1: Any) -> String {
+          return L10n.tr("Accessibility", "conversation.reply.description", String(describing: p1), fallback: "In reply to %@")
+        }
+        /// Open original message
+        internal static let openOriginal = L10n.tr("Accessibility", "conversation.reply.openOriginal", fallback: "Open original message")
+      }
       internal enum ScrollToBottomButton {
         /// Scroll to the bottom of the conversation
         internal static let description = L10n.tr("Accessibility", "conversation.scrollToBottomButton.description", fallback: "Scroll to the bottom of the conversation")

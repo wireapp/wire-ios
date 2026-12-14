@@ -32,8 +32,9 @@ final class LinkInteractionTextView: UITextView {
         accessibilityLinkGeneration = UUID()
     }
 
-    /// Only attributed links can use the app's normal link interaction route.
-    /// System data detectors require UITextView's native interaction instead.
+    /// Creates one action per link, using the app's normal link interaction route.
+    /// Phone numbers, email addresses and other system data detector results require UITextView's native
+    /// interaction instead and get no action.
     func makeAccessibilityLinkActions(
         isAvailable: @escaping (URL) -> Bool
     ) -> [UIAccessibilityCustomAction] {
@@ -43,18 +44,18 @@ final class LinkInteractionTextView: UITextView {
         var destinations: Set<String> = []
         var names: [String: Int] = [:]
 
-        attributedText.enumerateAttribute(.link, in: NSRange(location: 0, length: attributedText.length)) {
-            value, range, _ in
-            guard let url = value as? URL,
-                  !self.dataDetectedURLSchemes.contains(url.scheme ?? ""),
+        for link in accessibilityLinks(in: attributedText) {
+            let url = link.url
+            let range = link.range
+            guard !dataDetectedURLSchemes.contains(url.scheme ?? ""),
                   isAvailable(url)
-            else { return }
+            else { continue }
 
             let text = attributedText.attributedSubstring(from: range).string
                 .trimmingCharacters(in: .whitespacesAndNewlines)
             guard !text.isEmpty,
                   destinations.insert("\(url.absoluteString)\n\(text)").inserted
-            else { return }
+            else { continue }
 
             let title = url.isMention
                 ? L10n.Localizable.Meta.Menu.openSelfProfile
@@ -71,17 +72,9 @@ final class LinkInteractionTextView: UITextView {
                       NSMaxRange(range) <= currentText.length,
                       currentText.attributedSubstring(from: range).string
                       .trimmingCharacters(in: .whitespacesAndNewlines) == text,
-                      isAvailable(url)
+                      isAvailable(url),
+                      accessibilityLinks(in: currentText).contains(link)
                 else { return false }
-
-                var currentRange = NSRange()
-                let currentURL = currentText.attribute(
-                    .link,
-                    at: range.location,
-                    longestEffectiveRange: &currentRange,
-                    in: NSRange(location: 0, length: currentText.length)
-                ) as? URL
-                guard currentURL == url, currentRange == range else { return false }
 
                 switch performDefaultLinkInteraction(for: url, in: range) {
                 case .handled, .confirmationPresented: return true
@@ -90,6 +83,38 @@ final class LinkInteractionTextView: UITextView {
             })
         }
         return actions
+    }
+
+    private struct AccessibilityLink: Equatable {
+        let url: URL
+        let range: NSRange
+    }
+
+    private static let webLinkDetector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue)
+
+    /// Returns the attributed links, plus links that only UITextView's data detection would turn into links.
+    ///
+    /// Plain URLs in message text don't carry a `.link` attribute: the text view detects them asynchronously
+    /// after the text is set, which is usually after the actions were created. Detecting them here makes the
+    /// actions independent of that timing.
+    private func accessibilityLinks(in text: NSAttributedString) -> [AccessibilityLink] {
+        let fullRange = NSRange(location: 0, length: text.length)
+        var links: [AccessibilityLink] = []
+        text.enumerateAttribute(.link, in: fullRange) { value, range, _ in
+            guard let url = value as? URL else { return }
+            links.append(AccessibilityLink(url: url, range: range))
+        }
+
+        let attributedRanges = links.map(\.range)
+        let detectedLinks = (Self.webLinkDetector?.matches(in: text.string, range: fullRange) ?? [])
+            .compactMap { match -> AccessibilityLink? in
+                guard let url = match.url,
+                      !attributedRanges.contains(where: { NSIntersectionRange($0, match.range).length > 0 })
+                else { return nil }
+                return AccessibilityLink(url: url, range: match.range)
+            }
+
+        return (links + detectedLinks).sorted { $0.range.location < $1.range.location }
     }
 
     override var selectedTextRange: UITextRange? {

@@ -84,7 +84,9 @@ protocol ConversationMessageCell: UIView {
 
     var actionController: ConversationMessageActionController? { get set }
 
-    var inlineLinkAccessibilityActions: [UIAccessibilityCustomAction] { get }
+    /// VoiceOver actions for interactive content inside the cell, such as links, mentions or a quoted message.
+    /// They are added after the message actions.
+    var contentAccessibilityActions: [UIAccessibilityCustomAction] { get }
 
     /// Creates an alert controller for available message actions.
     var menuPresenter: ConversationMessageCellMenuPresenter? { get }
@@ -106,7 +108,7 @@ protocol ConversationMessageCell: UIView {
 
 extension ConversationMessageCell {
 
-    var inlineLinkAccessibilityActions: [UIAccessibilityCustomAction] { [] }
+    var contentAccessibilityActions: [UIAccessibilityCustomAction] { [] }
 
     var selectionView: UIView? {
         nil
@@ -263,8 +265,10 @@ extension ConversationMessageCellDescription {
         }
         cell.accessibilityIdentifier = accessibilityIdentifier
         let messageActions = actionController?.makeAccessibilityActions()
-        let linkActions = cell.cellView.inlineLinkAccessibilityActions
-        cell.accessibilityCustomActions = linkActions.isEmpty ? messageActions : (messageActions ?? []) + linkActions
+        let contentActions = cell.cellView.contentAccessibilityActions
+        cell.accessibilityCustomActions = contentActions.isEmpty
+            ? messageActions
+            : (messageActions ?? []) + contentActions
         return cell
     }
 
@@ -272,8 +276,10 @@ extension ConversationMessageCellDescription {
         guard let adapterCell = cell as? ConversationMessageCellTableViewAdapter<Self> else { return }
         configureContentView(adapterCell.cellView)
         let messageActions = actionController?.makeAccessibilityActions()
-        let linkActions = adapterCell.cellView.inlineLinkAccessibilityActions
-        cell.accessibilityCustomActions = linkActions.isEmpty ? messageActions : (messageActions ?? []) + linkActions
+        let contentActions = adapterCell.cellView.contentAccessibilityActions
+        cell.accessibilityCustomActions = contentActions.isEmpty
+            ? messageActions
+            : (messageActions ?? []) + contentActions
     }
 
     func configureContentView(_ cellView: any UIView & ConversationMessageCell, animated: Bool = false) {

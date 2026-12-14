@@ -56,6 +56,41 @@ final class LinkInteractionTextViewTests: XCTestCase {
         XCTAssertEqual(recorder.openedURLs, [firstURL, secondURL])
     }
 
+    func testAccessibilityActionsIncludePlainURLsWithoutLinkAttribute() throws {
+        let recorder = InteractionRecorder()
+        sut.interactionDelegate = recorder
+        let mentionURL = URL(string: "https://example.com/attributed")!
+        let text = NSMutableAttributedString(
+            string: "@Bob see https://wire.com for details or mail test@example.com"
+        )
+        text.addAttribute(.link, value: mentionURL, range: NSRange(location: 0, length: 4))
+        sut.attributedText = text
+
+        let actions = sut.makeAccessibilityLinkActions { _ in true }
+
+        XCTAssertEqual(actions.count, 2)
+        XCTAssertEqual(
+            actions.last?.name,
+            "\(L10n.Localizable.Content.Message.OpenLinkAlert.title): https://wire.com"
+        )
+        for action in actions {
+            XCTAssertTrue(try XCTUnwrap(action.actionHandler)(action))
+        }
+        XCTAssertEqual(recorder.openedURLs, [mentionURL, URL(string: "https://wire.com")!])
+    }
+
+    func testAccessibilityActionForPlainURLIsRejectedAfterTextChanged() throws {
+        let recorder = InteractionRecorder()
+        sut.interactionDelegate = recorder
+        sut.attributedText = NSAttributedString(string: "see https://wire.com")
+        let action = try XCTUnwrap(sut.makeAccessibilityLinkActions { _ in true }.first)
+
+        sut.attributedText = NSAttributedString(string: "see https://wire.de!")
+
+        XCTAssertFalse(try XCTUnwrap(action.actionHandler)(action))
+        XCTAssertTrue(recorder.openedURLs.isEmpty)
+    }
+
     func testAccessibilityActionsRejectChangedLinksAndInvalidatedConfigurations() throws {
         let recorder = InteractionRecorder()
         sut.interactionDelegate = recorder

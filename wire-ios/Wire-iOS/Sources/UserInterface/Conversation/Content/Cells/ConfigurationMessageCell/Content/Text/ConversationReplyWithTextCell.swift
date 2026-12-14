@@ -101,20 +101,41 @@ final class ConversationReplyWithTextCell: UIView, ConversationMessageCell, Text
     weak var actionController: ConversationMessageActionController?
     private var accentColorChangeHandler: AccentColorChangeHandler?
     private var isObfuscated = true
+    private var canOpenQuotedMessage = false
+    private var replyAccessibilityLabel: String?
 
-    var inlineLinkAccessibilityActions: [UIAccessibilityCustomAction] {
+    var contentAccessibilityActions: [UIAccessibilityCustomAction] {
         guard !isObfuscated else { return [] }
-        return messageTextView.makeAccessibilityLinkActions { [weak self] url in
+        let linkActions = messageTextView.makeAccessibilityLinkActions { [weak self] url in
             guard let self, !isObfuscated else { return false }
             return !url.isMention || message?.textMessageData?.mentions.contains {
                 $0.location == url.mentionLocation
             } == true
         }
+        guard canOpenQuotedMessage else { return linkActions }
+
+        // The whole bubble is one VoiceOver element, so a double tap can't reach the quote box.
+        let openQuotedMessage = UIAccessibilityCustomAction(
+            name: L10n.Accessibility.Conversation.Reply.openOriginal
+        ) { [weak self] _ in
+            guard let self, canOpenQuotedMessage, message != nil else { return false }
+            onReplyTap()
+            return true
+        }
+        return [openQuotedMessage] + linkActions
     }
 
     func prepareForReuse() {
         isObfuscated = true
+        canOpenQuotedMessage = false
+        replyAccessibilityLabel = nil
         messageTextView.invalidateAccessibilityLinkActions()
+    }
+
+    /// The cell description resets the label to `nil`, so the reply's own label is used as a fallback.
+    override var accessibilityLabel: String? {
+        get { super.accessibilityLabel ?? replyAccessibilityLabel }
+        set { super.accessibilityLabel = newValue }
     }
 
     var selectionView: UIView? { self }
@@ -171,6 +192,7 @@ final class ConversationReplyWithTextCell: UIView, ConversationMessageCell, Text
 
     func configure(with object: Configuration, animated: Bool) {
         isObfuscated = object.isObfuscated
+        canOpenQuotedMessage = object.quotedMessage != nil && !object.quotedMessageWasDeleted
         messageTextView.invalidateAccessibilityLinkActions()
         var replyConfig = ConversationReplyContentView.Configuration(
             quotedMessage: object.quotedMessage,
@@ -195,7 +217,7 @@ final class ConversationReplyWithTextCell: UIView, ConversationMessageCell, Text
         applyStyle(isSentBySelfUser: object.isSentBySelfUser, accentColor: object.senderAccentColor)
         configureTextColor(forOwnMessage: object.isSentBySelfUser)
         addAccentColorChangeObserver(userSession: object.userSession)
-        setupAccessibility(accessibilityLabel: messageTextView.attributedText.string)
+        setupAccessibility(object: object)
     }
 
     // MARK: - Styling
@@ -278,9 +300,24 @@ final class ConversationReplyWithTextCell: UIView, ConversationMessageCell, Text
             }
     }
 
-    private func setupAccessibility(accessibilityLabel: String) {
-        isAccessibilityElement = false
-        self.accessibilityLabel = accessibilityLabel
+    /// Exposes the whole bubble as one element, like `ConversationTextMessageCell`, so VoiceOver reads the quote
+    /// and the reply together and offers the cell's actions only once.
+    private func setupAccessibility(object: Configuration) {
+        let senderName = object.quotedMessage?.senderName
+        let quote = [
+            senderName.map { L10n.Accessibility.Conversation.Reply.description($0) }
+                ?? L10n.Localizable.Content.Message.originalLabel,
+            replyContentView.contentTextView.isHidden ? nil : replyContentView.contentTextView.attributedText?.string,
+            replyContentView.restrictionLabel.isHidden ? nil : replyContentView.restrictionLabel.text,
+            replyContentView.timestampLabel.isHidden ? nil : replyContentView.timestampLabel.text
+        ]
+        let parts = quote + [messageTextView.attributedText.string]
+
+        isAccessibilityElement = true
+        replyAccessibilityLabel = parts
+            .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+            .joined(separator: ", ")
         accessibilityHint = nil
     }
 

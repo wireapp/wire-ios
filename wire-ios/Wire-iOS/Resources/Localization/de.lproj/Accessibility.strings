@@ -34,6 +34,9 @@
 "conversation.verifiedIcon.description" = "Überprüft";
 "conversation.linkPreviewImage.description" = "Vorschau-Bild zum Link-Ziel %@";
 "conversation.linkPreviewImage.fallbackDescription" = "Link-Vorschaubild";
+// Accessibility label prefix for a reply. %@ is the name of the quoted message's sender.
+"conversation.reply.description" = "Antwort auf %@";
+"conversation.reply.openOriginal" = "Originalnachricht öffnen";
 
 "conversation.messageStatus.sending" = "Wird gesendet";
 "conversation.messageStatus.sent" = "Gesendet";
