@@ -31,10 +31,17 @@ package struct MeetingCreationConfirmationView: View {
     let link: URL
     let hasEmailInvitees: Bool
     let onClose: () -> Void
+    private let canManageMeetingLinks: @MainActor () -> Bool
 
-    package init(link: URL, hasEmailInvitees: Bool, onClose: @escaping () -> Void) {
+    package init(
+        link: URL,
+        hasEmailInvitees: Bool,
+        canManageMeetingLinks: @escaping @MainActor () -> Bool,
+        onClose: @escaping () -> Void
+    ) {
         self.link = link
         self.hasEmailInvitees = hasEmailInvitees
+        self.canManageMeetingLinks = canManageMeetingLinks
         self.onClose = onClose
     }
 
@@ -76,13 +83,12 @@ package struct MeetingCreationConfirmationView: View {
             }
 
             Button(Strings.copy) {
-                guard isClipboardEnabled else { return }
-                UIPasteboard.general.string = link.absoluteString
+                guard copyLink(isClipboardEnabled: isClipboardEnabled, to: .general) else { return }
                 copyConfirmation = UUID()
                 UIAccessibility.post(notification: .announcement, argument: Strings.copied)
             }
             .buttonStyle(MeetingCreationCopyButtonStyle())
-            .disabled(!isClipboardEnabled)
+            .disabled(!isClipboardEnabled || !canManageMeetingLinks())
             .accessibilityIdentifier(Locators.WireMeetings.MeetingLink.copy)
             .padding([.horizontal, .bottom], 16)
         }
@@ -99,6 +105,12 @@ package struct MeetingCreationConfirmationView: View {
                     .allowsHitTesting(false)
             }
         }
+    }
+
+    func copyLink(isClipboardEnabled: Bool, to pasteboard: UIPasteboard) -> Bool {
+        guard isClipboardEnabled, canManageMeetingLinks() else { return false }
+        pasteboard.string = link.absoluteString
+        return true
     }
 
     private var linkView: some View {

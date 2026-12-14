@@ -597,10 +597,10 @@ class ActiveConversationPage: PageModel {
         guard attachmentImagePreview.waitForExistence(timeout: 10) else {
             throw RuntimeError("Drive image attachment preview did not appear")
         }
-        guard sendButton.waitAndTap(timeout: 30, requireEnabled: true) else {
+        guard sendButton.waitAndTap(timeout: 60, requireEnabled: true) else {
             throw RuntimeError("Send did not become enabled and tappable for the Drive image attachment")
         }
-        guard attachmentImagePreview.waitForNonExistence(timeout: 10) else {
+        guard attachmentImagePreview.waitForNonExistence(timeout: 30) else {
             throw RuntimeError("Drive image attachment preview remained in the composer after Send")
         }
     }

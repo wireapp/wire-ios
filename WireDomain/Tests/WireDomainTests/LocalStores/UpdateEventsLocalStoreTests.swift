@@ -96,6 +96,18 @@ final class UpdateEventsLocalStoreTests: XCTestCase {
         }
     }
 
+    func testStoredMeetingsPremiumUpdatePreservesStatus() throws {
+        let event = FeatureConfigUpdateEvent(featureConfig: .meetingsPremium(.init(status: .disabled)))
+        let envelope = UpdateEventEnvelope(
+            id: UUID(),
+            events: [.featureConfig(.update(event))],
+            isTransient: false
+        )
+        let coder = StorableUpdateEventCoder()
+
+        XCTAssertEqual(try coder.decode(coder.encode(envelope)), envelope)
+    }
+
     func testFetchStoredEventEnvelopePayloads_It_Fetches_No_Envelopes_If_There_Are_None() async throws {
         // Given no stored events.
 

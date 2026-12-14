@@ -16,7 +16,9 @@
 // along with this program. If not, see http://www.gnu.org/licenses/.
 //
 
+import Combine
 import WireDataModel
+import WireDataModelSupport
 import WireNetworkSupport
 import XCTest
 
@@ -33,7 +35,8 @@ final class PullAllFeatureConfigsSyncTests: XCTestCase {
     override func setUp() async throws {
         api = MockFeatureConfigsAPI()
         store = MockFeatureConfigLocalStoreProtocol()
-        sut = PullAllFeatureConfigsSync(api: api, store: store)
+        let repository = FeatureConfigRepository(featureConfigsAPI: api, featureConfigLocalStore: store)
+        sut = PullAllFeatureConfigsSync(api: api, store: store, repository: repository)
     }
 
     override func tearDown() async throws {
@@ -145,6 +148,46 @@ final class PullAllFeatureConfigsSyncTests: XCTestCase {
         XCTAssertEqual(storeInvocations[16].name, .meetings)
         XCTAssertTrue(storeInvocations[16].isEnabled)
         XCTAssertNil(storeInvocations[16].config)
+    }
+
+    func testPullStoresFeatureConfigsAndPublishesOnlyMeetingPermissions() async throws {
+        let stackHelper = CoreDataStackHelper()
+        addTeardownBlock { try stackHelper.cleanupDirectory() }
+        let stack = try await stackHelper.createStack()
+        let localStore = FeatureConfigLocalStore(context: stack.syncContext)
+        let repository = FeatureConfigRepository(featureConfigsAPI: api, featureConfigLocalStore: localStore)
+        let sync = PullAllFeatureConfigsSync(api: api, store: localStore, repository: repository)
+        var featureStates: [FeatureState] = []
+        let subscription = repository.observeFeatureStates().sink { featureStates.append($0) }
+        defer { subscription.cancel() }
+
+        api.getFeatureConfigs_MockValue = [
+            .apps(.init(status: .enabled)),
+            .meetings(.init(status: .enabled)),
+            .meetingsPremium(.init(status: .enabled))
+        ]
+        try await sync.pull()
+
+        let appsEnabled = await repository.isFeatureEnabled(.apps)
+        let meetingsEnabled = await repository.isFeatureEnabled(.meetings)
+        let meetingsPremiumEnabled = await repository.isFeatureEnabled(.meetingsPremium)
+        XCTAssertTrue(appsEnabled)
+        XCTAssertTrue(meetingsEnabled)
+        XCTAssertTrue(meetingsPremiumEnabled)
+
+        api.getFeatureConfigs_MockValue = [
+            .meetings(.init(status: .disabled)),
+            .meetingsPremium(.init(status: .disabled))
+        ]
+        try await sync.pull()
+
+        let updatedMeetingsEnabled = await repository.isFeatureEnabled(.meetings)
+        let updatedMeetingsPremiumEnabled = await repository.isFeatureEnabled(.meetingsPremium)
+        XCTAssertFalse(updatedMeetingsEnabled)
+        XCTAssertFalse(updatedMeetingsPremiumEnabled)
+        XCTAssertEqual(api.getFeatureConfigs_Invocations.count, 2)
+        XCTAssertEqual(featureStates.map(\.name), [.meetings, .meetingsPremium, .meetings, .meetingsPremium])
+        XCTAssertEqual(featureStates.map(\.isEnabled), [true, true, false, false])
     }
 
 }

@@ -106,6 +106,10 @@ public enum FeatureConfig: Equatable, Sendable, Hashable {
 
     case meetings(MeetingsFeatureConfig)
 
+    /// Config for the premium controls of the *Meetings* feature.
+
+    case meetingsPremium(MeetingsFeatureConfig)
+
     /// Config for the *Self Deleting Messages* feature.
     ///
     /// *Self Deleting Messages* enables team admins

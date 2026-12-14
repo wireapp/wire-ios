@@ -165,16 +165,30 @@ final class SSOHelper {
         let accessToken = try await userHelper.fetchAccessToken(email: user.email, password: user.password)
         let url = try identityProvidersV2URL()
 
-        let (data, response) = try await httpClient.send(
-            url: url,
-            method: .post,
-            body: Data(metadata.utf8),
-            headers: [
-                HttpClient.HeaderKey.accept: HttpClient.ContentType.json,
-                HttpClient.HeaderKey.contentType: Self.applicationXML,
-                HttpClient.HeaderKey.authorization: "Bearer \(accessToken.token)"
-            ]
-        )
+        func send() async throws -> (Data, HTTPURLResponse) {
+            try await httpClient.send(
+                url: url,
+                method: .post,
+                body: Data(metadata.utf8),
+                headers: [
+                    HttpClient.HeaderKey.accept: HttpClient.ContentType.json,
+                    HttpClient.HeaderKey.contentType: Self.applicationXML,
+                    HttpClient.HeaderKey.authorization: "Bearer \(accessToken.token)"
+                ]
+            )
+        }
+
+        // A nightly run failed once with this 404 and passed on retry, so retry only that response.
+        func isIdPNotFound(_ data: Data, _ response: HTTPURLResponse) -> Bool {
+            response.statusCode == 404 && String(data: data, encoding: .utf8)?.contains("Could not find IdP") == true
+        }
+
+        var (data, response) = try await send()
+        for attempt in 1 ... 3 where isIdPNotFound(data, response) {
+            print("createIdentityProviderV2 \(url) returned 404 Could not find IdP, retry \(attempt) of 3")
+            try await Task.sleep(for: .seconds(3))
+            (data, response) = try await send()
+        }
 
         guard response.statusCode == 200 || response.statusCode == 201 else {
             throw RuntimeError(

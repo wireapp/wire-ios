@@ -103,6 +103,27 @@ final class FeatureConfigEventDecodingTests: XCTestCase {
         )
     }
 
+    func testDecodingFeatureConfigUpdateMeetingsPremiumEvent() throws {
+        let data = Data("""
+        {
+            "type": "feature-config.update",
+            "name": "meetingsPremium",
+            "data": {
+                "lockStatus": "locked",
+                "status": "disabled",
+                "ttl": "unlimited"
+            }
+        }
+        """.utf8)
+
+        let event = try decoder.decode(UpdateEventDecodingProxy.self, from: data).updateEvent
+
+        XCTAssertEqual(
+            event,
+            .featureConfig(.update(FeatureConfigUpdateEvent(featureConfig: .meetingsPremium(.init(status: .disabled)))))
+        )
+    }
+
     func testDecodingFeatureConfigUpdateSelfDeletingMessagesEvent() throws {
         expectEqualDecoding(
             mockJSONFile: "FeatureConfigUpdateSelfDeletingMessages",

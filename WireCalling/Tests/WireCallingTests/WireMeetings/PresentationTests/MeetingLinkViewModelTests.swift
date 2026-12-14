@@ -30,17 +30,20 @@ final class MeetingLinkViewModelTests: XCTestCase {
         let url = try XCTUnwrap(URL(string: "https://wire.example/meeting-join/?key=key&code=code&domain=wire.example"))
         for hasPassword in [true, false] {
             let link = MeetingLink(url: url, hasPassword: hasPassword)
-            let viewModel = MeetingLinkViewModel { link }
+            let viewModel = MeetingLinkViewModel(isEnabled: { true }, fetchLink: { link })
             XCTAssertEqual(viewModel.state, .loading)
             await viewModel.load()
             XCTAssertEqual(viewModel.state, .loaded(link))
         }
 
-        let unavailable = MeetingLinkViewModel { nil }
+        let unavailable = MeetingLinkViewModel(isEnabled: { true }, fetchLink: { nil })
         await unavailable.load()
         XCTAssertEqual(unavailable.state, .unavailable)
 
-        let failed = MeetingLinkViewModel { throw URLError(.notConnectedToInternet) }
+        let failed = MeetingLinkViewModel(
+            isEnabled: { true },
+            fetchLink: { throw URLError(.notConnectedToInternet) }
+        )
         await failed.load()
         XCTAssertEqual(failed.state, .failed)
     }
@@ -51,7 +54,10 @@ final class MeetingLinkViewModelTests: XCTestCase {
         pasteboard.string = "unchanged"
         let url =
             try XCTUnwrap(URL(string: "https://wire.example/meeting-join/?key=key&code=a%2Bb&domain=wire.example"))
-        let viewModel = MeetingLinkViewModel { MeetingLink(url: url, hasPassword: true) }
+        let viewModel = MeetingLinkViewModel(
+            isEnabled: { true },
+            fetchLink: { MeetingLink(url: url, hasPassword: true) }
+        )
 
         viewModel.copyLink(isClipboardEnabled: true, to: pasteboard)
         XCTAssertEqual(pasteboard.string, "unchanged")
@@ -67,12 +73,85 @@ final class MeetingLinkViewModelTests: XCTestCase {
         XCTAssertNotNil(viewModel.copyConfirmation)
     }
 
+    func testDisabledPermissionBlocksLinkAndPasswordActions() async throws {
+        let link = MeetingLink(url: try XCTUnwrap(URL(string: "https://wire.example/link")), hasPassword: false)
+        let permission = LinkPermission()
+        let viewModel = MeetingLinkViewModel(
+            isEnabled: { permission.isEnabled },
+            fetchLink: {
+                await MainActor.run { XCTAssertTrue(permission.isEnabled) }
+                return link
+            },
+            refreshLink: { _ in
+                XCTFail("Disabled rotation must not refresh the link")
+                return link
+            }
+        )
+        let pasteboard = UIPasteboard.withUniqueName()
+        defer { UIPasteboard.remove(withName: pasteboard.name) }
+        pasteboard.string = "unchanged"
+        await viewModel.load()
+        permission.isEnabled = false
+        let password = "Abcdef1!"
+        viewModel.password = password
+        viewModel.confirmPassword = password
+
+        await viewModel.load()
+        viewModel.beginRotation()
+        viewModel.generatePassword()
+        await viewModel.createLink()
+        viewModel.copyLink(isClipboardEnabled: true, to: pasteboard)
+        viewModel.copyPassword(isClipboardEnabled: true, to: pasteboard)
+
+        XCTAssertEqual(viewModel.state, .loaded(link))
+        XCTAssertFalse(viewModel.canRotate)
+        XCTAssertFalse(viewModel.isGeneratingLink)
+        XCTAssertFalse(viewModel.didCreateLink)
+        XCTAssertEqual(viewModel.password, password)
+        XCTAssertEqual(viewModel.confirmPassword, password)
+        XCTAssertNil(viewModel.copyConfirmation)
+        XCTAssertEqual(pasteboard.string, "unchanged")
+    }
+
+    func testRevokingPermissionDuringRequestDiscardsFetchAndRotationResults() async throws {
+        let link = MeetingLink(url: try XCTUnwrap(URL(string: "https://wire.example/link")), hasPassword: false)
+        let permission = LinkPermission()
+        for succeeds in [true, false] {
+            let request: @Sendable () async throws -> MeetingLink? = {
+                await MainActor.run { permission.isEnabled = false }
+                guard succeeds else { throw URLError(.notConnectedToInternet) }
+                return link
+            }
+            permission.isEnabled = true
+            let viewModel = MeetingLinkViewModel(
+                isEnabled: { permission.isEnabled },
+                fetchLink: request,
+                refreshLink: { _ in try await request() }
+            )
+
+            await viewModel.load()
+            XCTAssertFalse(permission.isEnabled)
+            XCTAssertEqual(viewModel.state, .loading)
+
+            permission.isEnabled = true
+            viewModel.beginRotation()
+            await viewModel.createLink()
+            XCTAssertFalse(permission.isEnabled)
+            XCTAssertEqual(viewModel.state, .loading)
+            XCTAssertFalse(viewModel.isCreating)
+            XCTAssertFalse(viewModel.didCreateLink)
+            XCTAssertFalse(viewModel.hasRotationError)
+        }
+    }
+
     func testCreateLinkSendsNilOrManualPassword() async throws {
         let url = try XCTUnwrap(URL(string: "https://wire.example/meeting-join/?key=key&code=code&domain=wire.example"))
         let recorder = MeetingLinkRefreshRecorder(link: MeetingLink(url: url, hasPassword: false))
-        let viewModel = MeetingLinkViewModel(fetchLink: { nil }, refreshLink: { password in
-            try await recorder.refresh(password)
-        })
+        let viewModel = MeetingLinkViewModel(
+            isEnabled: { true },
+            fetchLink: { nil },
+            refreshLink: { try await recorder.refresh($0) }
+        )
 
         viewModel.beginRotation()
         let pasteboard = UIPasteboard.withUniqueName()
@@ -115,9 +194,11 @@ final class MeetingLinkViewModelTests: XCTestCase {
             URL(string: "https://wire.example/meeting-join/?key=key&code=a%2Bb&domain=wire.example")
         )
         let recorder = MeetingLinkRefreshRecorder(link: MeetingLink(url: url, hasPassword: true), failsFirst: true)
-        let viewModel = MeetingLinkViewModel(fetchLink: { nil }, refreshLink: { password in
-            try await recorder.refresh(password)
-        })
+        let viewModel = MeetingLinkViewModel(
+            isEnabled: { true },
+            fetchLink: { nil },
+            refreshLink: { try await recorder.refresh($0) }
+        )
         viewModel.beginRotation()
         viewModel.password = "Abcdef1!"
         viewModel.confirmPassword = viewModel.password
@@ -156,6 +237,7 @@ final class MeetingLinkViewModelTests: XCTestCase {
         let newLink = MeetingLink(url: try XCTUnwrap(URL(string: "https://wire.example/new")), hasPassword: true)
         let recorder = MeetingLinkRefreshRecorder(link: newLink)
         let viewModel = MeetingLinkViewModel(
+            isEnabled: { true },
             fetchLink: { await recorder.fetch() },
             refreshLink: { try await recorder.refresh($0) }
         )
@@ -172,6 +254,11 @@ final class MeetingLinkViewModelTests: XCTestCase {
         await viewModel.load()
         XCTAssertEqual(viewModel.state, .loaded(newLink))
     }
+}
+
+@MainActor
+private final class LinkPermission {
+    var isEnabled = true
 }
 
 private actor MeetingLinkRefreshRecorder {

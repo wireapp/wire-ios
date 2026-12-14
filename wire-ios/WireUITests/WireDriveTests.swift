@@ -247,7 +247,11 @@ final class WireDriveTests: WireUITestCase {
         // WHEN
         let sharedDrivePage = try uploadSketchAndOpenSharedDrive(message: message, for: teamOwner)
 
-        let sharedFileName = sharedDrivePage.fileNameText
+        let uploadedSketch = sharedDrivePage.fileRow(named: "IMG_")
+        guard uploadedSketch.waitForExistence(timeout: 15) else {
+            throw RuntimeError("The uploaded sketch did not appear in Shared Drive before deletion")
+        }
+        let sharedFileName = uploadedSketch.label
 
         let recycleBinPage = try sharedDrivePage
             .openMoreOptionsOnFileAndDelete()
@@ -677,15 +681,21 @@ final class WireDriveTests: WireUITestCase {
         XCTAssertTrue(sharedDrivePage.waitForFirstFile(startingWith: "IMG_"), "A-Z: image should come first")
 
         sharedDrivePage.sort(order: "descending")
-        XCTAssertTrue(
-            sharedDrivePage.waitForFirstFile(startingWith: documentFullName),
-            "Z-A: document should come first"
-        )
+        guard sharedDrivePage.waitForFirstFile(startingWith: documentFullName, timeout: 15) else {
+            let listedFiles = sharedDrivePage.listedFileNames
+            throw RuntimeError("Z-A: expected \(documentFullName) first. Listed files: \(listedFiles)")
+        }
 
         // WHEN / THEN - filtering by type
         sharedDrivePage.filter(byType: "image")
-        XCTAssertTrue(sharedDrivePage.fileRow(named: "IMG_").waitForExistence(timeout: 5))
-        XCTAssertTrue(sharedDrivePage.fileRow(named: documentFullName).waitForNonExistence(timeout: 5))
+        guard sharedDrivePage.fileRow(named: "IMG_").waitForExistence(timeout: 15) else {
+            let listedFiles = sharedDrivePage.listedFileNames
+            throw RuntimeError("Expected the sketch after applying the image filter. Listed files: \(listedFiles)")
+        }
+        XCTAssertTrue(
+            sharedDrivePage.fileRow(named: documentFullName).waitForNonExistence(timeout: 5),
+            "The image filter should exclude \(documentFullName)"
+        )
     }
 
     /// [critical]

@@ -211,7 +211,7 @@ def prepare_simulator(udid, stopped: -> { false })
     run!("xcrun", "simctl", "bootstatus", udid, "-b", timeout: 600, stopped: stopped)
     return false if stopped.call
     booted = Time.now
-    output, seeded = run("bash", File.join(ROOT, "scripts/seed-simulator-media.sh"), env: { "IOS_SIM_ID" => udid }, timeout: 120, stopped: stopped)
+    output, seeded = run("bash", File.join(ROOT, "scripts/seed-simulator-media.sh"), env: { "IOS_SIM_ID" => udid }, timeout: 150, stopped: stopped)
     unless seeded
         load_average = `uptime`.strip[/load averages?: .*/]
         raise "seeding #{udid} failed after #{(Time.now - booted).round}s (#{load_average}):\n#{output.lines.last(10).join}"

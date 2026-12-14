@@ -121,7 +121,8 @@ final class EditMeetingFormViewSnapshotTests: XCTestCase {
             searchMembersUseCase: SearchMembersUseCaseProtocolMock(),
             createMeetingUseCase: CreateMeetingUseCaseProtocolMock(),
             updateMeetingUseCase: UpdateMeetingUseCaseProtocolMock(),
-            currentDateProvider: dateProviderMock
+            currentDateProvider: dateProviderMock,
+            isMeetingsPremiumEnabled: { false }
         )
     }
 

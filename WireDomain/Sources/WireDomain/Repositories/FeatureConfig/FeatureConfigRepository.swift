@@ -194,6 +194,9 @@ public final class FeatureConfigRepository: FeatureConfigRepositoryProtocol {
         case let .meetings(config):
             return (name: .meetings, isEnabled: config.status == .enabled)
 
+        case let .meetingsPremium(config):
+            return (name: .meetingsPremium, isEnabled: config.status == .enabled)
+
         case let .selfDeletingMessages(selfDeletingMessagesFeatureConfig):
 
             return (name: .selfDeletingMessages, isEnabled: selfDeletingMessagesFeatureConfig.status == .enabled)

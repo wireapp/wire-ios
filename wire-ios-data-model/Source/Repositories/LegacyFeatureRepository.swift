@@ -639,6 +639,7 @@ public class LegacyFeatureRepository: LegacyFeatureRepositoryInterface {
             case .assetAuditLog,
                  .cellsInternal,
                  .meetings,
+                 .meetingsPremium,
                  .simplifiedUserConnectionRequestQRCode,
                  .preventAdminlessGroups:
                 // No op: not supported in legacy repository.

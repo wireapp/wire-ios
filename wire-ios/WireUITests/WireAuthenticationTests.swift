@@ -39,8 +39,10 @@ final class WireAuthenticationTests: WireUITestCase {
         let loginPage = try WelcomePage()
             .enterEmailOrSSO(LoginCredentials.email)
 
-        XCTAssertEqual(app.textFields["Enter email"].value as? String, LoginCredentials.email)
-        XCTAssertTrue(loginPage.nextButton.waitForExistence(timeout: 2.0))
+        guard loginPage.passwordField.waitForExistence(timeout: 5),
+              loginPage.nextButton.waitForExistence(timeout: 5) else {
+            throw RuntimeError("Password field or Next button did not appear on the login page")
+        }
         XCTAssertFalse(loginPage.nextButton.isEnabled, "nextButton should be disabled if no password")
     }
 

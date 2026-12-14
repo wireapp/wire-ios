@@ -90,6 +90,11 @@ extension UpdateEventDecodingProxy {
                 let event = FeatureConfigUpdateEvent(featureConfig: .meetings(config))
                 updateEvent = .featureConfig(.update(event))
 
+            case "meetingsPremium":
+                let config = try MeetingsFeatureConfigDecoder().decode(from: container)
+                let event = FeatureConfigUpdateEvent(featureConfig: .meetingsPremium(config))
+                updateEvent = .featureConfig(.update(event))
+
             case "selfDeletingMessages":
                 let config = try SelfDeletingMessagesFeatureConfigDecoder().decode(from: container)
                 let event = FeatureConfigUpdateEvent(featureConfig: .selfDeletingMessages(config))
