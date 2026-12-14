@@ -411,35 +411,11 @@ platform :ios do
             prepare_for_release(options)
             identities = @ci_signing.identities
             UI.user_error!('No signing identity was imported') if identities.empty?
-
+            @ci_signing.verify_signing_access
             validation.checkpoint('prepared')
             validation.record('ready', 'keychain' => @ci_signing.path)
             peer = validation.wait_for_peer('ready')
             UI.user_error!('Runners share a signing keychain') if peer.fetch('keychain') == @ci_signing.path
-            probe_passed = begin
-                @ci_signing.verify_signing_access
-                true
-            rescue RuntimeError
-                false
-            end
-            validation.record('probe-finished', 'success' => probe_passed)
-            peer_probe = validation.wait_for_peer('probe-finished')
-            if probe_passed && !peer_probe.fetch('success')
-                delete_keychain_if_needed
-                validation.record('probe-keychain-removed')
-                validation.wait_for_peer('probe-retried')
-            elsif !probe_passed && peer_probe.fetch('success')
-                validation.wait_for_peer('probe-keychain-removed')
-                retried = begin
-                    @ci_signing.verify_signing_access
-                    true
-                rescue RuntimeError
-                    false
-                end
-                UI.message("Signing diagnostic: success_after_peer_cleanup=#{retried}")
-                validation.record('probe-retried', 'success' => retried)
-            end
-            UI.user_error!('Signing interference diagnostic completed; archive validation not run')
             validation.record('archive-started')
             validation.wait_for_peer('archive-started')
 
