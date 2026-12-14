@@ -360,6 +360,14 @@ internal enum L10n {
         /// Use code format
         internal static let description = L10n.tr("Accessibility", "conversation.codeButton.description", fallback: "Use code format")
       }
+      internal enum ContentAction {
+        /// Call
+        internal static let call = L10n.tr("Accessibility", "conversation.contentAction.call", fallback: "Call")
+        /// Send email
+        internal static let sendEmail = L10n.tr("Accessibility", "conversation.contentAction.sendEmail", fallback: "Send email")
+        /// Show in Maps
+        internal static let showInMaps = L10n.tr("Accessibility", "conversation.contentAction.showInMaps", fallback: "Show in Maps")
+      }
       internal enum Create {
         internal enum Channel {
           /// Go back to new conversation overview
