@@ -218,6 +218,29 @@ class AssetRequestFactoryTests: MessagingTestBase {
         }
     }
 
+    func test_AssetMultipartBodyOmitsMD5Header() throws {
+        // Given
+        let data = Data([1, 2, 3])
+
+        // When
+        let multipartData = try AssetRequestFactory().dataForMultipartAssetUploadRequest(
+            data,
+            shareable: false,
+            retention: .eternal,
+            assetAuditLogMetaData: nil
+        )
+        let items = try XCTUnwrap(
+            (multipartData as NSData).multipartDataItemsSeparated(withBoundary: "frontier") as? [ZMMultipartBodyItem]
+        )
+
+        // Then
+        XCTAssertEqual(items.count, 2)
+        let asset = try XCTUnwrap(items.last)
+        XCTAssertEqual(asset.contentType, "application/octet-stream")
+        XCTAssertEqual(asset.data as Data, data)
+        XCTAssertEqual(asset.headers?.count, 0)
+    }
+
     func test_AssetAuditLogMetaData() throws {
         // Given
         let sut = AssetRequestFactory()

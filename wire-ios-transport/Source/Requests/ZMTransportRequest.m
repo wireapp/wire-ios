@@ -812,11 +812,9 @@ typedef NS_ENUM(NSUInteger, ZMTransportRequestSessionType) {
                                                                           contentType:metaDataContentType
                                                                               headers:nil];
 
-    NSString *md5Digest = [[MD5DigestHelper md5DigestFor:imageData] base64EncodedStringWithOptions:0];
-    
     ZMMultipartBodyItem *imageBodyItem = [[ZMMultipartBodyItem alloc] initWithData:imageData
                                                                        contentType:mediaType
-                                                                           headers:@{@"Content-MD5": md5Digest}];
+                                                                           headers:nil];
     
     return [NSData multipartDataWithItems:@[metaDataBodyItem, imageBodyItem] boundary:boundary];
 }
