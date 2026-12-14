@@ -411,6 +411,7 @@ platform :ios do
             prepare_for_release(options)
             identities = @ci_signing.identities
             UI.user_error!('No signing identity was imported') if identities.empty?
+            @ci_signing.verify_signing_access
             validation.checkpoint('prepared')
             validation.record('ready', 'keychain' => @ci_signing.path)
             peer = validation.wait_for_peer('ready')
@@ -649,6 +650,8 @@ platform :ios do
                 app_identifier: []
             )
         end
+
+        @ci_signing&.prepare_for_signing
 
         app_bundle_id = get_xcconfig_value(
             path: './wire-ios/Configuration/Release.xcconfig',

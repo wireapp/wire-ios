@@ -40,6 +40,25 @@ class CISigning
     { keychain_name: path, keychain_password: password }
   end
 
+  def prepare_for_signing
+    # Match can log partition-list errors without failing. Configure the imported private key explicitly.
+    self.class.security('set-key-partition-list', '-S', 'apple-tool:,apple:,codesign:', '-s', '-k', password, path)
+    self.class.security('unlock-keychain', '-p', password, path)
+  end
+
+  def verify_signing_access
+    identity = identities.first
+    raise 'No signing identity in this job’s keychain' unless identity
+
+    Dir.mktmpdir('signing-probe-', @directory) do |directory|
+      executable = File.join(directory, 'probe')
+      FileUtils.cp('/usr/bin/true', executable)
+      output, status = Open3.capture2e('/usr/bin/codesign', '--force', '--sign', identity,
+                                      '--keychain', path, '--timestamp=none', executable)
+      raise "Signing preflight failed: #{output.strip}" unless status.success?
+    end
+  end
+
   def xcargs
     "OTHER_CODE_SIGN_FLAGS=#{Shellwords.escape("--keychain #{Shellwords.escape(path)}")}"
   end
