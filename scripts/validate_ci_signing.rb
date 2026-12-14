@@ -76,7 +76,7 @@ class SigningValidation
   end
 
   def verify_ipa(ipa, identities)
-    raise 'No signing identities in this job’s keychain' if identities.empty?
+    raise 'No signing identities in the shared keychain' if identities.empty?
     raise "IPA not found: #{ipa}" unless File.file?(ipa)
 
     bundles = []
@@ -89,7 +89,7 @@ class SigningValidation
       bundles.each_with_index do |bundle, index|
         run('/usr/bin/codesign', '--verify', '--deep', '--strict', bundle)
         prefix = File.join(directory, "certificate-#{index}-")
-        run('/usr/bin/codesign', '--display', '--extract-certificates', prefix, bundle)
+        run('/usr/bin/codesign', '--display', "--extract-certificates=#{prefix}", bundle)
         certificate = OpenSSL::X509::Certificate.new(File.binread("#{prefix}0"))
         fingerprint = OpenSSL::Digest::SHA1.hexdigest(certificate.to_der).upcase
         raise "Unexpected signing identity: #{File.basename(bundle)}" unless identities.include?(fingerprint)
@@ -99,8 +99,8 @@ class SigningValidation
   end
 
   def run(*command)
-    _output, status = Open3.capture2e(*command)
-    raise "#{File.basename(command.first)} failed (#{status.exitstatus})" unless status.success?
+    output, status = Open3.capture2e(*command)
+    raise "#{File.basename(command.first)} failed (#{status.exitstatus}): #{output.strip}" unless status.success?
   end
 end
 
