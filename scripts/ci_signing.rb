@@ -63,7 +63,22 @@ class CISigning
       FileUtils.cp('/usr/bin/true', executable)
       output, status = Open3.capture2e('/usr/bin/codesign', '--force', '--sign', identity,
                                       '--keychain', path, '--timestamp=none', executable)
-      raise "Signing preflight failed: #{output.strip}" unless status.success?
+      unless status.success?
+        logs, log_status = Open3.capture2e('/usr/bin/log', 'show', '--last', '1m', '--style', 'json',
+                                         '--predicate', 'process == "codesign" OR process == "securityd"')
+        if log_status.success?
+          events = JSON.parse(logs)
+          messages = events.filter_map { |event| event['eventMessage'] }.join("\n")
+          codes = messages.scan(/CSSMERR_[A-Z_]+|errSec[A-Za-z]+|(?<!\d)-\d{4,}/).uniq.sort
+          puts "Signing diagnostic: error_codes=#{codes.join(',')}"
+        end
+        self.class.security('unlock-keychain', '-p', password, path)
+        retry_output, retry_status = Open3.capture2e('/usr/bin/codesign', '--force', '--sign', identity,
+                                                    '--keychain', path, '--timestamp=none', executable)
+        puts "Signing diagnostic: immediate_unlock_retry=#{retry_status.success?}"
+        raise "Signing preflight failed: #{output.strip}" unless retry_status.success?
+      end
+
     end
   end
 
