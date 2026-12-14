@@ -1,12 +1,15 @@
 # Concurrent delivery signing
 
-CI creates a private, randomly named keychain for each Fastlane invocation. Match
-imports into that keychain and archive signing receives its explicit path. The
-keychain stays in the user search list so Xcode can discover the identity during
-IPA export. A per-user host lock serializes only registration and deletion;
-imports, archives and exports remain concurrent. Cleanup removes only the owned
-keychain from the current search list, never restores a saved list, and does not
-change the default keychain. Local Fastlane signing is unchanged.
+CI jobs sharing a macOS account use one signing keychain and independent usage
+registrations. Registration, certificate import and final deletion use a short
+host lock; archives and exports run concurrently. Every job unlocks the keychain
+in its own session. The last registration removes the keychain from the current
+search list and deletes it. Cleanup never restores an old search list or changes
+the default keychain. Local Fastlane signing is unchanged.
+
+All participating jobs must use the same `KEYCHAIN_PASSWORD` secret. The password
+is not written to registration files. Registrations are released immediately
+after the final archive/export, before uploads, or through failure cleanup.
 
 ## Run the validation
 
@@ -40,16 +43,16 @@ standalone validation workflow remains available for future checks after merging
 4. Require **both** jobs to pass. Download `signing-validation-a-*` and
    `signing-validation-b-*` to inspect host, UID, runner, commit, keychain paths
    and stage timestamps. Both jobs must share a host, UID and commit, have
-   different runner names/keychain paths, and reach `passed`.
+   different runner names/registrations, the same keychain path, and reach `passed`.
 
-Both participants announce readiness before archiving. A archives, exports,
-verifies its IPA, then deletes its keychain. B archives concurrently, waits for
-A's cleanup, then exports and verifies its IPA. Verification checks the app and
-extensions with `codesign` and compares their signing certificates against the
-identities imported into that job's keychain. Each checkpoint checks the default
-keychain and unrelated search-list entries. Both owned keychains must be absent
-before either job reports success. This makes cleanup interference observable,
-even when the two builds run at different speeds.
+Both participants announce readiness before archiving. A archives and exports,
+then releases its registration and verifies its IPA. B archives concurrently,
+waits for A's release, checks that signing still works, then exports, releases
+its registration and verifies its IPA. Verification checks the app and extensions
+with `codesign` and compares their signing certificates against the shared
+identity. Each checkpoint checks the default keychain and unrelated search-list
+entries. Both registrations must be gone before success; the keychain must also
+be gone unless another delivery job still has a registration.
 
 The only uploaded validation artifacts are diagnostic JSON and failure logs;
 no IPA is distributed. Small rendezvous JSON files remain under
@@ -62,11 +65,13 @@ Playground exposes the optional `runner_label` input. Other delivery callers can
 pass the same input to `_reusable_app_release.yml`. Empty preserves normal runner
 selection; a nonempty label overrides `mac_runner` and selects an in-house runner.
 
-Success/error hooks and an `always()` workflow step clean up the job's keychain.
+Success/error hooks and an `always()` workflow step release the job's registration.
 After a runner crash or forced termination, run `ruby scripts/ci_signing.rb cleanup`
 in the affected checkout **after confirming its job has stopped**. The private
 state file is `fastlane/.post_build/signing-keychain.json`; it contains only the
-owned directory path. Do not delete all keychains or restore a saved search list.
+shared directory path and its registration ID. Do not delete all keychains or restore a saved search list. Registrations never
+expire automatically: a crashed job retains its registration until this cleanup
+runs, avoiding deletion during a slow but active build.
 
 Roll out the change to all delivery branches before lifting the single-runner
 restriction. Old workflow revisions do not participate in the registration lock.

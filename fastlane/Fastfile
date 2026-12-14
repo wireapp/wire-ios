@@ -413,9 +413,10 @@ platform :ios do
             UI.user_error!('No signing identity was imported') if identities.empty?
             @ci_signing.verify_signing_access
             validation.checkpoint('prepared')
-            validation.record('ready', 'keychain' => @ci_signing.path)
+            validation.record('ready', 'keychain' => @ci_signing.path, 'registration' => @ci_signing.registration_path)
             peer = validation.wait_for_peer('ready')
-            UI.user_error!('Runners share a signing keychain') if peer.fetch('keychain') == @ci_signing.path
+            UI.user_error!('Runners must share a keychain with distinct registrations') unless
+                peer.fetch('keychain') == @ci_signing.path && peer.fetch('registration') != @ci_signing.registration_path
             validation.record('archive-started')
             validation.wait_for_peer('archive-started')
 
@@ -423,19 +424,25 @@ platform :ios do
                 build_for_release(options.merge(skip_package_ipa: true))
                 validation.record('archived')
                 validation.wait_for_peer('cleaned')
+                UI.user_error!('Peer cleanup removed the active keychain') unless File.file?(@ci_signing.path)
+                @ci_signing.verify_signing_access
                 validation.checkpoint('export-after-peer-cleanup')
                 ipa = build_for_release(options.merge(skip_build_archive: true))
             else
                 ipa = build_for_release(options)
             end
-            validation.verify_ipa(ipa, identities)
             delete_keychain_if_needed
             validation.checkpoint('cleaned')
+            validation.verify_ipa(ipa, identities)
             validation.wait_for_peer('cleaned')
             CISigning.with_lock do
-                remaining = CISigning.search_list
-                [@ci_signing.path, peer.fetch('keychain')].each do |path|
-                    UI.user_error!("Signing keychain was not removed: #{path}") if File.exist?(path) || remaining.include?(path)
+                [@ci_signing.registration_path, peer.fetch('registration')].each do |registration|
+                    UI.user_error!('Signing registration was not released') if File.exist?(registration)
+                end
+                # Other delivery jobs may still be using the same keychain.
+                if Dir[File.join(File.dirname(@ci_signing.path), 'registration-*')].empty?
+                    UI.user_error!('Unused signing keychain was not removed') if
+                        File.exist?(@ci_signing.path) || CISigning.search_list.include?(@ci_signing.path)
                 end
             end
             validation.checkpoint('passed')
@@ -612,6 +619,8 @@ platform :ios do
             build_for_release(options)
         end
 
+        delete_keychain_if_needed
+
         UI.message "🤖 Upload"
         if options[:upload_app_store] || false
             upload_app_store(options)
@@ -634,14 +643,16 @@ platform :ios do
 
     def download_distribution_certificate_and_profiles(build, options)
         if is_running_on_ci 
-            match(
-                **@ci_signing.match_options,
-                git_url: "https://#{ENV['WIRE_INTERNAL_GITHUB_USER']}:#{ENV['WIRE_INTERNAL_GITHUB_TOKEN']}@github.com/wireapp/wire-ios-certificates.git",
-                readonly: true,
-                type: "appstore",
-                skip_provisioning_profiles: true,
-                app_identifier: []
-            )
+            @ci_signing.install do
+                match(
+                    **@ci_signing.match_options,
+                    git_url: "https://#{ENV['WIRE_INTERNAL_GITHUB_USER']}:#{ENV['WIRE_INTERNAL_GITHUB_TOKEN']}@github.com/wireapp/wire-ios-certificates.git",
+                    readonly: true,
+                    type: "appstore",
+                    skip_provisioning_profiles: true,
+                    app_identifier: []
+                )
+            end
         else
             match(
                 readonly: true,
@@ -650,8 +661,6 @@ platform :ios do
                 app_identifier: []
             )
         end
-
-        @ci_signing&.prepare_for_signing
 
         app_bundle_id = get_xcconfig_value(
             path: './wire-ios/Configuration/Release.xcconfig',
