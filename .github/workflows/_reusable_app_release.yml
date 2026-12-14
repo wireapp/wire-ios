@@ -140,6 +140,9 @@ jobs:
       SKIP_SECURITY_TESTS: ${{ inputs.skip_security_tests }}
       DEBUG_BUILDS: ${{ inputs.produce_debug_builds == true }}
       SIGNING_VALIDATION_ROLE: ${{ inputs.signing_validation_role }}
+      # Bundler installation must not rewrite the Ruby installation shared by other runners.
+      GEM_HOME: ${{ runner.temp }}/wire-delivery-gems
+      GEM_PATH: ${{ runner.temp }}/wire-delivery-gems
 
     steps:
       - name: Add Masks

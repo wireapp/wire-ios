@@ -406,7 +406,7 @@ platform :ios do
             xcodes(select_for_current_build_only: true)
             options = {
                 build_type: 'Playground',
-                build_number: ENV.fetch('GITHUB_RUN_NUMBER').to_i * 2 + (validation.role == 'a' ? 0 : 1)
+                build_number: (ENV.fetch('GITHUB_RUN_NUMBER').to_i * 2 + (validation.role == 'a' ? 0 : 1)).to_s
             }
             prepare_for_release(options)
             identities = @ci_signing.identities
