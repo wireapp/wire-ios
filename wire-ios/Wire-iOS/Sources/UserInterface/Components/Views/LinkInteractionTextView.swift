@@ -70,7 +70,7 @@ final class LinkInteractionTextView: UITextView {
                       let currentText = self.attributedText,
                       NSMaxRange(range) <= currentText.length,
                       currentText.attributedSubstring(from: range).string
-                      .trimmingCharacters(in: .whitespacesAndNewlines) == text,
+                          .trimmingCharacters(in: .whitespacesAndNewlines) == text,
                       isAvailable(url)
                 else { return false }
 
