@@ -107,7 +107,6 @@ final class EpochObserverRegistrationTests: XCTestCase {
         XCTAssertEqual(registrar.registeredObservers.count, 1)
     }
 
-<<<<<<< HEAD
     func testItRegistersTheObserverWithFreshRegistrars_WithoutChangingBaseRegistration() async throws {
         // Given
         sut.setObserver(observer)
@@ -131,8 +130,6 @@ final class EpochObserverRegistrationTests: XCTestCase {
         XCTAssertTrue(secondFreshRegistrar.registeredObservers.first === observer)
     }
 
-=======
->>>>>>> dd0663bb67 (fix: restore MLS epoch updates after fresh login - WPB-30593 🍒 (#5667))
     func testItRegistersOnlyOnce_WhenCalledConcurrently() async throws {
         // Given
         registrar.delay = .milliseconds(50)
