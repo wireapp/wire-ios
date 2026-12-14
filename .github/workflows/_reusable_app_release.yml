@@ -116,7 +116,7 @@ jobs:
       JIRA_TOKEN: ${{ secrets.JIRA_TOKEN }}
 
   build_and_release:
-    if: always()
+    if: ${{ !cancelled() }}
     # GitHub-hosted jobs use the default six-hour limit; other runners keep the one-hour timeout.
     timeout-minutes: ${{ inputs.fastlane_action == 'validate_signing' && 120 || inputs.mac_runner == 'github' && 360 || 60 }}
     needs: changelog
