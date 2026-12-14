@@ -23,13 +23,12 @@ enum UserGenerator {
     static func generateUniqueUserInfo(preferredName: String? = nil) -> UserInfo {
         let password = generateRandomPassword()
 
-        let time = Int(Date().timeIntervalSince1970 * 1000)
-        let random = Int.random(in: 100 ... 999)
+        let identifier = UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased()
 
-        let username = "smoketester\(time)\(random)"
+        let username = "smoketester\(identifier)"
         let domain = "wire.engineering"
-        let name = "\(preferredName ?? "Smoke Tester") \(time)\(random)"
-        let teamName = "Team-Smoke \(time)\(random)"
+        let name = "\(preferredName ?? "Smoke Tester") \(identifier)"
+        let teamName = "Team-Smoke \(identifier)"
         return UserInfo(
             name: name,
             username: username,

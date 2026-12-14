@@ -38,7 +38,7 @@ final class OnPremLoginRedirectTests: WireUITestCase {
 
         // GIVEN - on-prem redirect is configured for a claimed domain on staging
         let environmentVariables = try EnvironmentVariables()
-        let domain = "redirect-\(UUID().uuidString.prefix(8).lowercased()).com"
+        let domain = "redirect-\(UUID().uuidString.lowercased()).com"
         let email = "redirect-user@\(domain)"
         let targetBackend = BackendTarget.qaFederationA
         let targetBackendURL = environmentVariables.backendURL(for: targetBackend)

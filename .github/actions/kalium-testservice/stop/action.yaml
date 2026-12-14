@@ -16,8 +16,9 @@ runs:
       run: |
         set -euo pipefail
 
-        PID_FILE="$RUNNER_TEMP/testservice.pid"
-        LOG_FILE="$RUNNER_TEMP/testservice.log"
+        [[ -n "${TESTSERVICE_STATE_DIR:-}" ]] || exit 0
+        PID_FILE="$TESTSERVICE_STATE_DIR/testservice.pid"
+        LOG_FILE="$TESTSERVICE_STATE_DIR/testservice.log"
 
         if [[ -f "$PID_FILE" ]]; then
           PID="$(cat "$PID_FILE" || true)"

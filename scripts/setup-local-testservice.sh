@@ -29,10 +29,10 @@ if [[ ! -f "$CONFIG_PATH" ]]; then
   exit 1
 fi
 
-STATE_DIR="${TMPDIR:-/tmp}/wire-local-testservice"
+STATE_DIR="$(mktemp -d "${TMPDIR:-/tmp}/wire-local-testservice.XXXXXX")"
 KALIUM_DIR="$STATE_DIR/kalium"
 LOG_FILE="$STATE_DIR/testservice.log"
-PID_FILE="$STATE_DIR/testservice.pid"
+export GRADLE_USER_HOME="$STATE_DIR/gradle"
 JAR_FILE="$STATE_DIR/testservice.jar"
 
 mkdir -p "$STATE_DIR"
@@ -62,18 +62,6 @@ java -version
 
 echo "== Seeding simulator media =="
 "$REPO_ROOT/scripts/seed-simulator-media.sh" || echo "WARNING: Failed to seed simulator media"
-
-echo "== Cleaning previous local state =="
-if [[ -f "$PID_FILE" ]]; then
-  OLD_PID="$(cat "$PID_FILE" || true)"
-  if [[ -n "${OLD_PID:-}" ]]; then
-    kill "$OLD_PID" 2>/dev/null || true
-  fi
-  rm -f "$PID_FILE"
-fi
-
-rm -f "$LOG_FILE" "$JAR_FILE"
-rm -rf "$KALIUM_DIR"
 
 echo "== Resolving Kalium testservice ref =="
 DEFAULT_KALIUM_REF="5ec1c95b75daa7241e38c97f2916a06a2e40ce1b"
@@ -121,29 +109,13 @@ cp "$BUILT_JAR" "$JAR_FILE"
 echo "Using jar: $JAR_FILE"
 
 echo "== Starting Kalium Testservice =="
-echo "👉 Service will run at: http://localhost:8080"
-echo "👉 Press Ctrl+C to stop"
+SERVICE_URL=$(ruby "$REPO_ROOT/scripts/start_testservice.rb" "$JAR_FILE" "$CONFIG_PATH" "$STATE_DIR")
+SERVICE_PID=$(cat "$STATE_DIR/testservice.pid")
+trap 'kill "$SERVICE_PID" 2>/dev/null || true' EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+echo "Kalium Testservice reachable at $SERVICE_URL"
+echo "Set TEST_SERVICE_URL in WireUITests/env.xcconfig to ${SERVICE_URL/\/\//\/\$()\/}"
 echo "Log file: $LOG_FILE"
-
-(
-  for i in {1..90}; do
-    if curl -fsS "http://localhost:8080/api/v1/instances" >/dev/null 2>&1; then
-      echo "✅ Kalium Testservice reachable (after ${i}s)"
-      exit 0
-    fi
-    sleep 1
-  done
-
-  echo "ERROR: Testservice not reachable after 90s" >&2
-  exit 1
-) &
-READY_PID=$!
-
-cd "$REPO_ROOT"
-java -jar "$JAR_FILE" server "$CONFIG_PATH" 2>&1 | tee "$LOG_FILE"
-
-if ! wait "$READY_PID"; then
-  READINESS_STATUS=$?
-  echo "ERROR: Kalium Testservice readiness check failed (exit code: $READINESS_STATUS)" >&2
-  exit "$READINESS_STATUS"
-fi
+echo "Press Ctrl+C to stop"
+while kill -0 "$SERVICE_PID" 2>/dev/null; do sleep 1; done
