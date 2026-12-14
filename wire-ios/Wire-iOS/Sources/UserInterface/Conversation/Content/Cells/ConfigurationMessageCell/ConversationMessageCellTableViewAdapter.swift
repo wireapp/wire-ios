@@ -277,6 +277,13 @@ final class ConversationMessageCellTableViewAdapter<
         cellView.prepareForReuse()
     }
 
+    /// Without accessible subviews, UIKit exposes the cell itself as an empty element,
+    /// so a cell view that hides its accessibility elements must hide the whole cell.
+    override var accessibilityElementsHidden: Bool {
+        get { super.accessibilityElementsHidden || cellView.accessibilityElementsHidden }
+        set { super.accessibilityElementsHidden = newValue }
+    }
+
     override func systemLayoutSizeFitting(
         _ targetSize: CGSize,
         withHorizontalFittingPriority horizontalFittingPriority: UILayoutPriority,
