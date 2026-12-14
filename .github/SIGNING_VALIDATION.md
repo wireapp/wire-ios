@@ -13,21 +13,6 @@ after the final archive/export, before uploads, or through failure cleanup.
 
 ## Run the validation
 
-During pre-merge testing, this branch temporarily routes the existing
-`playground.yml` workflow to the same validation jobs. Dispatch **Playground** on
-this branch with `runner_a` and `runner_b`; no default-branch merge is needed for
-that existing workflow. If the web form shows the old inputs, use the CLI:
-
-```sh
-gh workflow run playground.yml --ref chore/WPB-28942-isolate-delivery-signing \
-  -f runner_a=FIRST_UNIQUE_LABEL -f runner_b=SECOND_UNIQUE_LABEL
-```
-
-After both jobs pass, revert the separate `chore: validate signing through
-Playground - WPB-28942` commit. This restores Playground's delivery configuration,
-retains its new `runner_label` input, and removes this temporary section. The
-standalone validation workflow remains available for future checks after merging.
-
 1. Assign a unique custom label to each of two in-house runners on the **same Mac
    and macOS account**. Both must have the `self-hosted` and `in-house` labels;
    the validation override intentionally does not require the `delivery` label.
