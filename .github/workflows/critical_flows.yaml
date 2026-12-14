@@ -93,17 +93,10 @@ jobs:
       WIRE_WEBHOOK_TOKEN: ${{ secrets.WIRE_IOS_CRITICAL_FLOWS_TOKEN }}
 
   critical_flows_manual:
-    name: Critical flows copy ${{ matrix.copy }}
-    strategy:
-      fail-fast: false
-      max-parallel: 2
-      matrix:
-        copy: [1, 2]
     # Manual runs keep tag selection configurable for targeted reruns or full UI runs.
     if: ${{ github.event_name == 'workflow_dispatch' }}
     uses: ./.github/workflows/_reusable_run_tests.yml
     with:
-      test_name: concurrent-critical-${{ matrix.copy }}
       all: false
       mac_runner: ${{ inputs.mac_runner }}
       test_service_url: ${{ inputs.test_service_url == 'http://192.168.2.18:8080' && inputs.test_service_url || '' }}
@@ -115,7 +108,7 @@ jobs:
       uitest_parallel_workers: ${{ inputs.uitest_parallel_workers }}
       rerun_failed_from_previous: ${{ inputs.rerun_failed_from_previous }}
       testiny_testplan_id: ${{ inputs.run_regression && '113' || '' }}
-      notify: never
+      notify: always
       timeout_minutes: 180
     secrets:
       ZENKINS_USERNAME: ${{ secrets.ZENKINS_USERNAME }}

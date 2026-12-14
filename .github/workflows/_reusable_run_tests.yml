@@ -92,7 +92,7 @@ jobs:
     runs-on: >-
       ${{
         inputs.mac_runner == 'github' && 'macos-26' ||
-        fromJSON('["self-hosted", "in-house", "tests", "critical-isolation-01a26072"]')
+        fromJSON('["self-hosted", "in-house", "tests"]')
       }}
     # GitHub-hosted jobs use the default six-hour limit; other runners keep the configured timeout.
     timeout-minutes: ${{ inputs.mac_runner == 'github' && 360 || inputs.timeout_minutes }}
@@ -109,10 +109,6 @@ jobs:
       KALIUM_TEST_SERVICE_ENABLED: ${{ inputs.run_critical_flows && inputs.mac_runner != 'in-house' }}
 
     steps:
-      - name: Record verification host
-        shell: bash
-        run: |
-          printf 'Runner: %s\nHost: %s\nStarted (UTC): %s\n' "$RUNNER_NAME" "$(hostname -s)" "$(date -u +%FT%TZ)" >> "$GITHUB_STEP_SUMMARY"
       - name: Validate UITest workers
         if: ${{ inputs.run_critical_flows }}
         shell: bash
