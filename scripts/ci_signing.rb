@@ -46,15 +46,7 @@ class CISigning
     self.class.security('unlock-keychain', '-p', password, path)
   end
 
-  def signing_diagnostics
-    output, status = Open3.capture2e('/usr/bin/xcrun', 'swift', File.join(__dir__, 'signing_diagnostics.swift'), path)
-    puts output.lines.grep(/^Signing diagnostic:/) if status.success?
-    acl, acl_status = Open3.capture2e('/usr/bin/security', 'dump-keychain', '-a', path)
-    puts "Signing diagnostic: acl_read=#{acl_status.success?}, codesign_acl=#{acl.include?('/usr/bin/codesign')}, apple_partition=#{acl.include?('apple:')}"
-  end
-
   def verify_signing_access
-
     identity = identities.first
     raise 'No signing identity in this job’s keychain' unless identity
 
@@ -63,22 +55,7 @@ class CISigning
       FileUtils.cp('/usr/bin/true', executable)
       output, status = Open3.capture2e('/usr/bin/codesign', '--force', '--sign', identity,
                                       '--keychain', path, '--timestamp=none', executable)
-      unless status.success?
-        logs, log_status = Open3.capture2e('/usr/bin/log', 'show', '--last', '1m', '--style', 'json',
-                                         '--predicate', 'process == "codesign" OR process == "securityd"')
-        if log_status.success?
-          events = JSON.parse(logs)
-          messages = events.filter_map { |event| event['eventMessage'] }.join("\n")
-          codes = messages.scan(/CSSMERR_[A-Z_]+|errSec[A-Za-z]+|(?<!\d)-\d{4,}/).uniq.sort
-          puts "Signing diagnostic: error_codes=#{codes.join(',')}"
-        end
-        self.class.security('unlock-keychain', '-p', password, path)
-        retry_output, retry_status = Open3.capture2e('/usr/bin/codesign', '--force', '--sign', identity,
-                                                    '--keychain', path, '--timestamp=none', executable)
-        puts "Signing diagnostic: immediate_unlock_retry=#{retry_status.success?}"
-        raise "Signing preflight failed: #{output.strip}" unless retry_status.success?
-      end
-
+      raise "Signing preflight failed: #{output.strip}" unless status.success?
     end
   end
 
