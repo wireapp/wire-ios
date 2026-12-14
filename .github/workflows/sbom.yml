@@ -1,9 +1,11 @@
 name: SBOM Generation
+run-name: SBOM Generation — ${{ inputs.ref || github.ref_name }}
 # Triggers and project version used in Dependency Track:
 #
 #   Merge to develop     → runs when dependency files change; version = commit SHA
 #   Tag creation         → runs on every tag; version = WIRE_SHORT_VERSION from xcconfig
 #   Manual (workflow_dispatch):
+#     ref                           → optional branch/tag override; defaults to selected ref
 #     use_commit_ref=true (default)  → version = commit SHA of the checked-out ref
 #     use_commit_ref=false           → version = WIRE_SHORT_VERSION from xcconfig
 
@@ -23,9 +25,9 @@ on:
   workflow_dispatch:
     inputs:
       ref:
-        description: 'Branch or tag to check out'
-        required: true
-        default: 'develop'
+        description: 'Branch or tag to scan (leave empty to use the selected workflow ref)'
+        type: string
+        required: false
       use_commit_ref:
         description: 'Use the commit SHA as the project version'
         type: boolean
@@ -59,8 +61,8 @@ jobs:
       - name: Install Trivy
         run: |
           sudo apt-get install -y wget apt-transport-https gnupg
-          wget -qO - https://aquasecurity.github.io/trivy-repo/deb/public.key | sudo apt-key add -
-          echo "deb https://aquasecurity.github.io/trivy-repo/deb generic main" | sudo tee /etc/apt/sources.list.d/trivy.list
+          wget -qO - https://aquasecurity.github.io/trivy-repo/deb/public.key | gpg --dearmor | sudo tee /usr/share/keyrings/trivy.gpg > /dev/null
+          echo "deb [signed-by=/usr/share/keyrings/trivy.gpg] https://aquasecurity.github.io/trivy-repo/deb generic main" | sudo tee /etc/apt/sources.list.d/trivy.list
           sudo apt-get update && sudo apt-get install -y trivy
 
       - name: Generate SBOM
