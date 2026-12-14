@@ -260,7 +260,12 @@ final class ZClientViewController: UIViewController {
 
         super.init(nibName: nil, bundle: nil)
 
-        self.mediaPlaybackManager = MediaPlaybackManager(name: "conversationMedia", userSession: userSession)
+        // Account-switch transitions can overlap controllers. AVS unregisters by name, so each
+        // controller must own a distinct registration to release its player and user session.
+        self.mediaPlaybackManager = MediaPlaybackManager(
+            name: "conversationMedia-\(UUID().uuidString)",
+            userSession: userSession
+        )
 
         AVSMediaManager.sharedInstance().register(mediaPlaybackManager, withOptions: ["media": "external "])
 
