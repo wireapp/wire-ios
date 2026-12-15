@@ -7,33 +7,22 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-
-		014F51D32EF347C70037A181 /* (null) in Sources */ = {isa = PBXBuildFile; };
 		016951A42F9001D300D806D1 /* WireUtilitiesPackage in Frameworks */ = {isa = PBXBuildFile; productRef = 016951A32F9001D300D806D1 /* WireUtilitiesPackage */; };
-
 		591B6E3B2C8B09AA009F8A7B /* WireDataModel.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = EE668BB12954A7C700D939E7 /* WireDataModel.framework */; };
 		591B6E3D2C8B09AE009F8A7B /* WireDataModelSupport.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 59D1C3112B1DF3AD0016F6B2 /* WireDataModelSupport.framework */; };
 		591B6E3F2C8B09B3009F8A7B /* WireTesting.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = EE67F72B296F0CE4001D7C88 /* WireTesting.framework */; };
 		591B6E422C8B09B6009F8A7B /* WireRequestStrategy.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1669016A1D707509000FE4AF /* WireRequestStrategy.framework */; };
-
 		59537D852CFF9D1600920B59 /* WireLogging in Frameworks */ = {isa = PBXBuildFile; productRef = 59537D842CFF9D1600920B59 /* WireLogging */; };
 		59537D872CFF9DF600920B59 /* WireLogging in Frameworks */ = {isa = PBXBuildFile; productRef = 59537D862CFF9DF600920B59 /* WireLogging */; };
-
 		598D04302C89C67E00B64D71 /* WireFoundation in Frameworks */ = {isa = PBXBuildFile; productRef = 598D042F2C89C67E00B64D71 /* WireFoundation */; };
 		598D04332C89C6CF00B64D71 /* WireFoundation in Frameworks */ = {isa = PBXBuildFile; productRef = 598D04322C89C6CF00B64D71 /* WireFoundation */; };
 		598E870D2BF4E08100FC5438 /* WireUtilitiesSupport.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 598E870C2BF4E08100FC5438 /* WireUtilitiesSupport.framework */; };
-
 		59D398D22D5525DB001C9C5F /* WireTestingPackage in Frameworks */ = {isa = PBXBuildFile; productRef = 59D398D12D5525DB001C9C5F /* WireTestingPackage */; };
-
 		BF7D9BE11D8C351900949267 /* WireRequestStrategy.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1669016A1D707509000FE4AF /* WireRequestStrategy.framework */; };
-
 		CB5120532C6FD69F000C8FEC /* WireTransportSupport.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = CB5120522C6FD69F000C8FEC /* WireTransportSupport.framework */; };
-
 		CB7979052C73663B006FBA58 /* WireRequestStrategySupport.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = EEA58F192B71179D006DEE32 /* WireRequestStrategySupport.framework */; };
 		CBC41A302EB50DBE000769CE /* WireRequestStrategy.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1669016A1D707509000FE4AF /* WireRequestStrategy.framework */; };
-
 		EE9AEC942BD1597200F7853F /* WireRequestStrategy.docc in Sources */ = {isa = PBXBuildFile; fileRef = EE9AEC932BD1597200F7853F /* WireRequestStrategy.docc */; };
-
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -75,29 +64,70 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
-
 		1669016A1D707509000FE4AF /* WireRequestStrategy.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = WireRequestStrategy.framework; sourceTree = BUILT_PRODUCTS_DIR; };
-
 		166901741D707509000FE4AF /* WireRequestStrategyTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = WireRequestStrategyTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-
 		598E870C2BF4E08100FC5438 /* WireUtilitiesSupport.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; path = WireUtilitiesSupport.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		59D1C3112B1DF3AD0016F6B2 /* WireDataModelSupport.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; path = WireDataModelSupport.framework; sourceTree = BUILT_PRODUCTS_DIR; };
-
 		CB5120522C6FD69F000C8FEC /* WireTransportSupport.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; path = WireTransportSupport.framework; sourceTree = BUILT_PRODUCTS_DIR; };
-
 		EE668BB12954A7C700D939E7 /* WireDataModel.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; path = WireDataModel.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		EE67F72B296F0CE4001D7C88 /* WireTesting.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; path = WireTesting.framework; sourceTree = BUILT_PRODUCTS_DIR; };
-
 		EE9AEC932BD1597200F7853F /* WireRequestStrategy.docc */ = {isa = PBXFileReference; lastKnownFileType = folder.documentationcatalog; path = WireRequestStrategy.docc; sourceTree = "<group>"; };
-
 		EEA58F192B71179D006DEE32 /* WireRequestStrategySupport.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = WireRequestStrategySupport.framework; sourceTree = BUILT_PRODUCTS_DIR; };
-
 		F154EDC41F447B6C00CB8184 /* WireRequestStrategyTestHost.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = WireRequestStrategyTestHost.app; sourceTree = BUILT_PRODUCTS_DIR; };
-
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-		5993EA782DAD088500F08A0E /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
+		00A6CE7648F9D664E803BE73 /* Exceptions for "Tests" folder in "WireRequestStrategyTests" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Helpers/MockEntity.h,
+				Helpers/MockEntity2.h,
+				Helpers/MockModelObjectContextFactory.h,
+				"Helpers/NSManagedObjectContext+TestHelpers.h",
+				Helpers/ZMImagePreprocessingTrackerTests.h,
+				"Resources/Bridging-Header.h",
+				Resources/Info.plist,
+				Sources/Utility/UserNotificationCenterMock.swift,
+				"Test Host/AppDelegate.swift",
+				"Test Host/Default-568h@2x.png",
+				"Test Host/Info.plist",
+				TestPlans/AllTests.xctestplan,
+			);
+			target = 166901731D707509000FE4AF /* WireRequestStrategyTests */;
+		};
+		272E01050EE461CC99F1A6A0 /* Exceptions for "Tests" folder in "WireRequestStrategyTestHost" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				"Test Host/AppDelegate.swift",
+				"Test Host/Default-568h@2x.png",
+			);
+			target = F154EDC31F447B6C00CB8184 /* WireRequestStrategyTestHost */;
+		};
+		40612620F67B160F68A10A2B /* Exceptions for "Resources" folder in "WireRequestStrategy" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Configurations/WireRequestStrategy.xcconfig,
+				Configurations/version.xcconfig,
+				"Configurations/zmc-config/ios-test-host.xcconfig",
+				"Configurations/zmc-config/ios-test-target.xcconfig",
+				"Configurations/zmc-config/project-common.xcconfig",
+				"Configurations/zmc-config/project-debug.xcconfig",
+				"Configurations/zmc-config/project.xcconfig",
+				"Configurations/zmc-config/tests.xcconfig",
+				"Configurations/zmc-config/warnings.xcconfig",
+				Info.plist,
+			);
+			target = 166901691D707509000FE4AF /* WireRequestStrategy */;
+		};
+		4C0938C766E508F9EC0E3121 /* Exceptions for "Tests" folder in "WireRequestStrategy" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				"Resources/Bridging-Header.h",
+				Sources/Utility/UserNotificationCenterMock.swift,
+			);
+			target = 166901691D707509000FE4AF /* WireRequestStrategy */;
+		};
+		5993EA782DAD088500F08A0E /* Exceptions for "Support" folder in "WireRequestStrategySupport" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Sourcery/AutoMockable.stencil,
@@ -108,129 +138,8 @@
 			);
 			target = EEA58F182B71179D006DEE32 /* WireRequestStrategySupport */;
 		};
-
-		EFFF23A2CFC9E069DE9C620B /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
+		EFFF23A2CFC9E069DE9C620B /* Exceptions for "Sources" folder in "WireRequestStrategy" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				E2EIdentity/ACME/AcmeAPITests.swift,
-				E2EIdentity/CRLURLBuilderTests.swift,
-				E2EIdentity/E2EIKeyPackageRotatorTests.swift,
-				"Entity Actions/ActionHandlerTests.swift",
-				Helpers/AssetRequestFactoryTests.swift,
-				Helpers/EventDecoderDecryptionTests.swift,
-				Helpers/FederationTerminationManagerTest.swift,
-				Helpers/MessageExpirationTimerTests.swift,
-				Helpers/ZMSimpleListRequestPaginatorTests.m,
-				"Helpers/ZMTBaseTests+CoreDataStack.swift",
-				"Image Preprocessing/ZMImagePreprocessingTrackerTests.m",
-				"Image Preprocessing/ZMImagePreprocessingTrackerTests.swift",
-				"Message Sending/MessageDependencyResolverTests.swift",
-				"Message Sending/MessageInfoExtractorTests.swift",
-				"Message Sending/MessageSenderTests.swift",
-				"Message Sending/ProteusMessagePayloadBuilderTests.swift",
-				"Message Sending/SessionEstablisherTests.swift",
-				Notifications/CallEventContentTests.swift,
-				"Notifications/Push Notifications/Notification Types/Content/ZMLocalNotification+Events.swift",
-				Notifications/PushNotificationStatus.swift,
-				Notifications/PushNotificationStatusTests.swift,
-				Notifications/VoIPPushHelperTests.swift,
-				"Object Syncs/Downstream/Helpers/ZMSyncOperationSetTests.m",
-				"Object Syncs/Downstream/ZMDownstreamObjectSyncOrderingTests.m",
-				"Object Syncs/Downstream/ZMDownstreamObjectSyncTests.m",
-				"Object Syncs/Downstream/ZMDownstreamObjectSyncWithWhitelistTests.m",
-				"Object Syncs/Helpers/IdentifierObjectSyncTests.swift",
-				"Object Syncs/Helpers/InsertedObjectSyncTests.swift",
-				"Object Syncs/Helpers/KeyPathObjectSyncTests.swift",
-				"Object Syncs/Helpers/ModifiedKeyObjectSyncTests.swift",
-				"Object Syncs/Helpers/ProteusMessageTests.swift",
-				"Object Syncs/Helpers/ZMChangeTrackerBootstrapTests.m",
-				"Object Syncs/Helpers/ZMRemoteIdentifierObjectSyncTests.m",
-				"Object Syncs/Upstream/Helpers/ZMLocallyInsertedObjectSetTests.m",
-				"Object Syncs/Upstream/Helpers/ZMLocallyModifiedObjectSetTests.m",
-				"Object Syncs/Upstream/Helpers/ZMLocallyModifiedObjectSyncStatusTests.m",
-				"Object Syncs/Upstream/ZMUpstreamInsertedObjectSyncTests.m",
-				"Object Syncs/Upstream/ZMUpstreamModifiedObjectSyncTests.m",
-				Protocols/EventConsumer.swift,
-				"Protocols/OTREntityTests+Dependency.swift",
-				Protocols/ZMRequestGeneratorTests.m,
-				"Request Strategies/Assets/AssetClientMessageRequestStrategyTests.swift",
-				"Request Strategies/Assets/AssetV3DownloadRequestStrategyTests.swift",
-				"Request Strategies/Assets/AssetV3PreviewDownloadRequestStrategyTests.swift",
-				"Request Strategies/Assets/AssetV3UploadRequestStrategyTests.swift",
-				"Request Strategies/Assets/Helpers/AssetDownloadRequestFactoryTests.swift",
-				"Request Strategies/Assets/Helpers/AssetsPreprocessorTests.swift",
-				"Request Strategies/Assets/Helpers/LinkAttachmentsPreprocessorTests.swift",
-				"Request Strategies/Assets/Helpers/LinkPreviewPreprocessorTests.swift",
-				"Request Strategies/Assets/Link Preview/LinkPreviewAssetDownloadRequestStrategyTests.swift",
-				"Request Strategies/Assets/Link Preview/LinkPreviewAssetUploadRequestStrategyTests.swift",
-				"Request Strategies/Assets/Link Preview/LinkPreviewUpdateRequestStrategyTests.swift",
-				"Request Strategies/Assets/V2/ImageV2DownloadRequestStrategyTests.swift",
-				"Request Strategies/Availability/AvailabilityRequestStrategyTests.swift",
-				"Request Strategies/Base Strategies/AbstractRequestStrategyTests.swift",
-				"Request Strategies/Base Strategies/MockOTREntity.swift",
-				"Request Strategies/Client Message/ClientMessageRequestFactoryTests.swift",
-				"Request Strategies/Client Message/ClientMessageRequestStrategyTests.swift",
-				"Request Strategies/Connection/Actions/ConnectToUserActionHandlerTests.swift",
-				"Request Strategies/Connection/Actions/UpdateConnectionActionHandlerTests.swift",
-				"Request Strategies/Connection/ConnectionRequestStrategyTests.swift",
-				"Request Strategies/Conversation/Actions/AddParticipantActionHandlerTests.swift",
-				"Request Strategies/Conversation/Actions/CreateConversationGuestLinkActionHandlerTests.swift",
-				"Request Strategies/Conversation/Actions/CreateGroupConversationActionHandlerTests.swift",
-				"Request Strategies/Conversation/Actions/PushSupportedProtocolActionHandlerTests.swift",
-				"Request Strategies/Conversation/Actions/RemoveParticipantActionHandlerTests.swift",
-				"Request Strategies/Conversation/Actions/SyncConversationActionHandlerTests.swift",
-				"Request Strategies/Conversation/Actions/SyncUsersActionHandlerTests.swift",
-				"Request Strategies/Conversation/Actions/UpdateAccessRolesActionHandlerTests.swift",
-				"Request Strategies/Conversation/Actions/UpdateRoleActionHandlerTests.swift",
-				"Request Strategies/Conversation/ConversationEventProcessorTests.swift",
-				"Request Strategies/Conversation/ConversationParticipantsServiceTests.swift",
-				"Request Strategies/Conversation/ConversationRequestStrategyTests.swift",
-				"Request Strategies/Conversation/ConversationServiceTests.swift",
-				"Request Strategies/Conversation/MLSConversationParticipantsServiceTests.swift",
-				"Request Strategies/Conversation/ProteusConversationParticipantsServiceTests.swift",
-				"Request Strategies/Delivery Receipts/DeliveryReceiptRequestStrategy.swift",
-				"Request Strategies/Delivery Receipts/DeliveryReceiptRequestStrategyTests.swift",
-				"Request Strategies/Feature configurations/FeatureConfigRequestStrategyTests.swift",
-				"Request Strategies/Feature configurations/GetFeatureConfigsActionHandlerTests.swift",
-				"Request Strategies/Federation/TerminateFederationRequestStrategy.swift",
-				"Request Strategies/Federation/TerminateFederationRequestStrategyTests.swift",
-				"Request Strategies/MLS/Actions/BaseFetchMLSGroupInfoActionHandlerTests.swift",
-				"Request Strategies/MLS/Actions/ClaimMLSKeyPackageActionHandlerTests.swift",
-				"Request Strategies/MLS/Actions/CountSelfMLSKeyPackagesActionHandlerTests.swift",
-				"Request Strategies/MLS/Actions/DeleteSubgroupActionHandlerTests.swift",
-				"Request Strategies/MLS/Actions/FetchBackendMLSPublicKeysActionHandlerTests.swift",
-				"Request Strategies/MLS/Actions/FetchMLSConversationGroupInfoActionHandlerTests.swift",
-				"Request Strategies/MLS/Actions/FetchMLSSubconversationGroupInfoActionHandlerTests.swift",
-				"Request Strategies/MLS/Actions/FetchSubgroupActionHandlerTests.swift",
-				"Request Strategies/MLS/Actions/LeaveSubconversationActionHandlerTests.swift",
-				"Request Strategies/MLS/Actions/ReplaceSelfMLSKeyPackagesActionHandlerTests.swift",
-				"Request Strategies/MLS/Actions/SyncMLSOneToOneConversationActionHandlerTests.swift",
-				"Request Strategies/MLS/Actions/UpdateConversationProtocolActionHandlerTests.swift",
-				"Request Strategies/MLS/Actions/UploadSelfMLSKeyPackagesActionHandlerTests.swift",
-				"Request Strategies/Push Token/Actions/GetPushTokensActionHandlerTests.swift",
-				"Request Strategies/Push Token/Actions/RegisterPushTokenActionHandlerTests.swift",
-				"Request Strategies/Push Token/Actions/RemovePushTokenActionHandlerTests.swift",
-				"Request Strategies/Push Token/PushTokenStorageTests.swift",
-				"Request Strategies/User Clients/FetchUserClientsActionHandlerTests.swift",
-				"Request Strategies/User Clients/FetchingClientRequestStrategyTests.swift",
-				"Request Strategies/User Clients/ResetSessionRequestStrategyTests.swift",
-				"Request Strategies/User Clients/UserClientByQualifiedUserIDTranscoderTests.swift",
-				"Request Strategies/User Clients/VerifyLegalHoldRequestStrategyTests.swift",
-				"Request Strategies/User/SelfUserRequestStrategyTests.swift",
-				"Request Strategies/User/UserProfileRequestStrategyTests.swift",
-				"Request Strategies/User/UserPropertyRequestStrategyTests.swift",
-				"Request Strategies/User/UserRichProfileRequestStrategyTests.swift",
-				"Request Syncs/ZMSingleRequestSyncTests.m",
-				"Request Syncs/ZMTimedSingleRequestSyncTests.m",
-				"Synchronization/Decoding/EventDecoder+MLS.swift",
-				"Synchronization/Decoding/EventDecoder+Proteus.swift",
-				Synchronization/Decoding/EventDecoder.swift,
-				Synchronization/Decoding/EventDecoderTest.swift,
-				Synchronization/Decoding/StoreUpdateEventTests.swift,
-				Synchronization/Decoding/UpdateEventProcessor.swift,
-				Synchronization/SyncPhase.swift,
-				Synchronization/SyncProgress.swift,
-			);
 			publicHeaders = (
 				Helpers/ZMSimpleListRequestPaginator.h,
 				Helpers/ZMStrategyConfigurationOption.h,
@@ -262,172 +171,13 @@
 			);
 			target = 166901691D707509000FE4AF /* WireRequestStrategy */;
 		};
-		1FB09976D15D226EB582B606 /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
-			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				E2EIdentity/ACME/AcmeAPITests.swift,
-				E2EIdentity/CRLURLBuilderTests.swift,
-				E2EIdentity/E2EIKeyPackageRotatorTests.swift,
-				"Entity Actions/ActionHandlerTests.swift",
-				Helpers/AssetRequestFactoryTests.swift,
-				Helpers/FederationTerminationManagerTest.swift,
-				Helpers/MessageExpirationTimerTests.swift,
-				Helpers/ZMSimpleListRequestPaginatorTests.m,
-				"Helpers/ZMTBaseTests+CoreDataStack.swift",
-				"Image Preprocessing/ZMImagePreprocessingTrackerTests.m",
-				"Image Preprocessing/ZMImagePreprocessingTrackerTests.swift",
-				"Message Sending/MessageDependencyResolverTests.swift",
-				"Message Sending/MessageInfoExtractorTests.swift",
-				"Message Sending/MessageSenderTests.swift",
-				"Message Sending/ProteusMessagePayloadBuilderTests.swift",
-				"Message Sending/SessionEstablisherTests.swift",
-				Notifications/CallEventContentTests.swift,
-				Notifications/VoIPPushHelperTests.swift,
-				"Object Syncs/Downstream/Helpers/ZMSyncOperationSetTests.m",
-				"Object Syncs/Downstream/ZMDownstreamObjectSyncOrderingTests.m",
-				"Object Syncs/Downstream/ZMDownstreamObjectSyncTests.m",
-				"Object Syncs/Downstream/ZMDownstreamObjectSyncWithWhitelistTests.m",
-				"Object Syncs/Helpers/IdentifierObjectSyncTests.swift",
-				"Object Syncs/Helpers/InsertedObjectSyncTests.swift",
-				"Object Syncs/Helpers/KeyPathObjectSyncTests.swift",
-				"Object Syncs/Helpers/ModifiedKeyObjectSyncTests.swift",
-				"Object Syncs/Helpers/ProteusMessageTests.swift",
-				"Object Syncs/Helpers/ZMChangeTrackerBootstrapTests.m",
-				"Object Syncs/Helpers/ZMRemoteIdentifierObjectSyncTests.m",
-				"Object Syncs/Upstream/Helpers/ZMLocallyInsertedObjectSetTests.m",
-				"Object Syncs/Upstream/Helpers/ZMLocallyModifiedObjectSetTests.m",
-				"Object Syncs/Upstream/Helpers/ZMLocallyModifiedObjectSyncStatusTests.m",
-				"Object Syncs/Upstream/ZMUpstreamInsertedObjectSyncTests.m",
-				"Object Syncs/Upstream/ZMUpstreamModifiedObjectSyncTests.m",
-				"Protocols/OTREntityTests+Dependency.swift",
-				Protocols/ZMRequestGeneratorTests.m,
-				"Request Strategies/Assets/AssetClientMessageRequestStrategyTests.swift",
-				"Request Strategies/Assets/AssetV3DownloadRequestStrategyTests.swift",
-				"Request Strategies/Assets/AssetV3PreviewDownloadRequestStrategyTests.swift",
-				"Request Strategies/Assets/AssetV3UploadRequestStrategyTests.swift",
-				"Request Strategies/Assets/Helpers/AssetDownloadRequestFactoryTests.swift",
-				"Request Strategies/Assets/Helpers/AssetsPreprocessorTests.swift",
-				"Request Strategies/Assets/Helpers/LinkAttachmentsPreprocessorTests.swift",
-				"Request Strategies/Assets/Helpers/LinkPreviewPreprocessorTests.swift",
-				"Request Strategies/Assets/Link Preview/LinkPreviewAssetDownloadRequestStrategyTests.swift",
-				"Request Strategies/Assets/Link Preview/LinkPreviewAssetUploadRequestStrategyTests.swift",
-				"Request Strategies/Assets/Link Preview/LinkPreviewUpdateRequestStrategyTests.swift",
-				"Request Strategies/Assets/V2/ImageV2DownloadRequestStrategyTests.swift",
-				"Request Strategies/Availability/AvailabilityRequestStrategyTests.swift",
-				"Request Strategies/Base Strategies/AbstractRequestStrategyTests.swift",
-				"Request Strategies/Base Strategies/MockOTREntity.swift",
-				"Request Strategies/Client Message/ClientMessageRequestFactoryTests.swift",
-				"Request Strategies/Client Message/ClientMessageRequestStrategyTests.swift",
-				"Request Strategies/Connection/Actions/ConnectToUserActionHandlerTests.swift",
-				"Request Strategies/Connection/Actions/UpdateConnectionActionHandlerTests.swift",
-				"Request Strategies/Connection/ConnectionRequestStrategyTests.swift",
-				"Request Strategies/Conversation/Actions/AddParticipantActionHandlerTests.swift",
-				"Request Strategies/Conversation/Actions/CreateConversationGuestLinkActionHandlerTests.swift",
-				"Request Strategies/Conversation/Actions/CreateGroupConversationActionHandlerTests.swift",
-				"Request Strategies/Conversation/Actions/PushSupportedProtocolActionHandlerTests.swift",
-				"Request Strategies/Conversation/Actions/RemoveParticipantActionHandlerTests.swift",
-				"Request Strategies/Conversation/Actions/SyncConversationActionHandlerTests.swift",
-				"Request Strategies/Conversation/Actions/SyncUsersActionHandlerTests.swift",
-				"Request Strategies/Conversation/Actions/UpdateAccessRolesActionHandlerTests.swift",
-				"Request Strategies/Conversation/Actions/UpdateRoleActionHandlerTests.swift",
-				"Request Strategies/Conversation/ConversationParticipantsServiceTests.swift",
-				"Request Strategies/Conversation/ConversationRequestStrategyTests.swift",
-				"Request Strategies/Conversation/ConversationServiceTests.swift",
-				"Request Strategies/Conversation/MLSConversationParticipantsServiceTests.swift",
-				"Request Strategies/Conversation/ProteusConversationParticipantsServiceTests.swift",
-				"Request Strategies/Feature configurations/GetFeatureConfigsActionHandlerTests.swift",
-				"Request Strategies/MLS/Actions/BaseFetchMLSGroupInfoActionHandlerTests.swift",
-				"Request Strategies/MLS/Actions/ClaimMLSKeyPackageActionHandlerTests.swift",
-				"Request Strategies/MLS/Actions/CountSelfMLSKeyPackagesActionHandlerTests.swift",
-				"Request Strategies/MLS/Actions/DeleteSubgroupActionHandlerTests.swift",
-				"Request Strategies/MLS/Actions/FetchBackendMLSPublicKeysActionHandlerTests.swift",
-				"Request Strategies/MLS/Actions/FetchMLSConversationGroupInfoActionHandlerTests.swift",
-				"Request Strategies/MLS/Actions/FetchMLSSubconversationGroupInfoActionHandlerTests.swift",
-				"Request Strategies/MLS/Actions/FetchSubgroupActionHandlerTests.swift",
-				"Request Strategies/MLS/Actions/LeaveSubconversationActionHandlerTests.swift",
-				"Request Strategies/MLS/Actions/ReplaceSelfMLSKeyPackagesActionHandlerTests.swift",
-				"Request Strategies/MLS/Actions/SyncMLSOneToOneConversationActionHandlerTests.swift",
-				"Request Strategies/MLS/Actions/UpdateConversationProtocolActionHandlerTests.swift",
-				"Request Strategies/MLS/Actions/UploadSelfMLSKeyPackagesActionHandlerTests.swift",
-				"Request Strategies/Push Token/Actions/GetPushTokensActionHandlerTests.swift",
-				"Request Strategies/Push Token/Actions/RegisterPushTokenActionHandlerTests.swift",
-				"Request Strategies/Push Token/Actions/RemovePushTokenActionHandlerTests.swift",
-				"Request Strategies/Push Token/PushTokenStorageTests.swift",
-				"Request Strategies/User Clients/FetchUserClientsActionHandlerTests.swift",
-				"Request Strategies/User Clients/FetchingClientRequestStrategyTests.swift",
-				"Request Strategies/User Clients/ResetSessionRequestStrategyTests.swift",
-				"Request Strategies/User Clients/UserClientByQualifiedUserIDTranscoderTests.swift",
-				"Request Strategies/User Clients/VerifyLegalHoldRequestStrategyTests.swift",
-				"Request Strategies/User/SelfUserRequestStrategyTests.swift",
-				"Request Strategies/User/UserProfileRequestStrategyTests.swift",
-				"Request Strategies/User/UserPropertyRequestStrategyTests.swift",
-				"Request Strategies/User/UserRichProfileRequestStrategyTests.swift",
-				"Request Syncs/ZMSingleRequestSyncTests.m",
-				"Request Syncs/ZMTimedSingleRequestSyncTests.m",
-			);
-			target = 166901731D707509000FE4AF /* WireRequestStrategyTests */;
-		};
-		4C0938C766E508F9EC0E3121 /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
-			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				"Resources/Bridging-Header.h",
-				Sources/Utility/UserNotificationCenterMock.swift,
-			);
-			target = 166901691D707509000FE4AF /* WireRequestStrategy */;
-		};
-		00A6CE7648F9D664E803BE73 /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
-			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				Helpers/MockEntity.h,
-				Helpers/MockEntity2.h,
-				Helpers/MockModelObjectContextFactory.h,
-				"Helpers/NSManagedObjectContext+TestHelpers.h",
-				Helpers/ZMImagePreprocessingTrackerTests.h,
-				"Resources/Bridging-Header.h",
-				Resources/Info.plist,
-				Sources/Utility/UserNotificationCenterMock.swift,
-				"Test Host/AppDelegate.swift",
-				"Test Host/Default-568h@2x.png",
-				"Test Host/Info.plist",
-				TestPlans/AllTests.xctestplan,
-			);
-			target = 166901731D707509000FE4AF /* WireRequestStrategyTests */;
-		};
-		272E01050EE461CC99F1A6A0 /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
-			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				"Test Host/AppDelegate.swift",
-				"Test Host/Default-568h@2x.png",
-			);
-			target = F154EDC31F447B6C00CB8184 /* WireRequestStrategyTestHost */;
-		};
-		40612620F67B160F68A10A2B /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
-			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				Configurations/WireRequestStrategy.xcconfig,
-				Configurations/version.xcconfig,
-				"Configurations/zmc-config/ios-test-host.xcconfig",
-				"Configurations/zmc-config/ios-test-target.xcconfig",
-				"Configurations/zmc-config/project-common.xcconfig",
-				"Configurations/zmc-config/project-debug.xcconfig",
-				"Configurations/zmc-config/project.xcconfig",
-				"Configurations/zmc-config/tests.xcconfig",
-				"Configurations/zmc-config/warnings.xcconfig",
-				Info.plist,
-			);
-			target = 166901691D707509000FE4AF /* WireRequestStrategy */;
-		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-
-		5993EA732DAD088500F08A0E /* Support */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (5993EA782DAD088500F08A0E /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = Support; sourceTree = "<group>"; };
-
 		1669016C1D707509000FE4AF /* Sources */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
-				EFFF23A2CFC9E069DE9C620B /* PBXFileSystemSynchronizedBuildFileExceptionSet */,
-				1FB09976D15D226EB582B606 /* PBXFileSystemSynchronizedBuildFileExceptionSet */,
+				EFFF23A2CFC9E069DE9C620B /* Exceptions for "Sources" folder in "WireRequestStrategy" target */,
 			);
 			explicitFileTypes = {
 			};
@@ -439,9 +189,9 @@
 		166901781D707509000FE4AF /* Tests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
-				4C0938C766E508F9EC0E3121 /* PBXFileSystemSynchronizedBuildFileExceptionSet */,
-				00A6CE7648F9D664E803BE73 /* PBXFileSystemSynchronizedBuildFileExceptionSet */,
-				272E01050EE461CC99F1A6A0 /* PBXFileSystemSynchronizedBuildFileExceptionSet */,
+				4C0938C766E508F9EC0E3121 /* Exceptions for "Tests" folder in "WireRequestStrategy" target */,
+				00A6CE7648F9D664E803BE73 /* Exceptions for "Tests" folder in "WireRequestStrategyTests" target */,
+				272E01050EE461CC99F1A6A0 /* Exceptions for "Tests" folder in "WireRequestStrategyTestHost" target */,
 			);
 			explicitFileTypes = {
 			};
@@ -453,13 +203,25 @@
 		166901841D7075D7000FE4AF /* Resources */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
-				40612620F67B160F68A10A2B /* PBXFileSystemSynchronizedBuildFileExceptionSet */,
+				40612620F67B160F68A10A2B /* Exceptions for "Resources" folder in "WireRequestStrategy" target */,
 			);
 			explicitFileTypes = {
 			};
 			explicitFolders = (
 			);
 			path = Resources;
+			sourceTree = "<group>";
+		};
+		5993EA732DAD088500F08A0E /* Support */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				5993EA782DAD088500F08A0E /* Exceptions for "Support" folder in "WireRequestStrategySupport" target */,
+			);
+			explicitFileTypes = {
+			};
+			explicitFolders = (
+			);
+			path = Support;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -511,7 +273,6 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-
 		166901601D707509000FE4AF = {
 			isa = PBXGroup;
 			children = (
@@ -540,7 +301,6 @@
 			name = Products;
 			sourceTree = "<group>";
 		};
-
 		166902041D7082C7000FE4AF /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
@@ -553,7 +313,6 @@
 			name = Frameworks;
 			sourceTree = "<group>";
 		};
-
 /* End PBXGroup section */
 
 /* Begin PBXHeadersBuildPhase section */
@@ -575,22 +334,8 @@
 
 /* Begin PBXNativeTarget section */
 		166901691D707509000FE4AF /* WireRequestStrategy */ = {
-			dependencies = (
-			);
-			buildConfigurationList = 1669017E1D707509000FE4AF /* Build configuration list for PBXNativeTarget "WireRequestStrategy" */;
-			productReference = 1669016A1D707509000FE4AF /* WireRequestStrategy.framework */;
-			productType = "com.apple.product-type.framework";
-			packageProductDependencies = (
-				598D04322C89C6CF00B64D71 /* WireFoundation */,
-				59537D842CFF9D1600920B59 /* WireLogging */,
-				016951A32F9001D300D806D1 /* WireUtilitiesPackage */,
-			);
-			productName = WireRequestStrategy;
 			isa = PBXNativeTarget;
-			fileSystemSynchronizedGroups = (
-				1669016C1D707509000FE4AF /* Sources */,
-				166901841D7075D7000FE4AF /* Resources */,
-			);
+			buildConfigurationList = 1669017E1D707509000FE4AF /* Build configuration list for PBXNativeTarget "WireRequestStrategy" */;
 			buildPhases = (
 				630D41B52B07851000633867 /* Run Sourcery */,
 				166901671D707509000FE4AF /* Headers */,
@@ -598,37 +343,51 @@
 				166901661D707509000FE4AF /* Frameworks */,
 				166901681D707509000FE4AF /* Resources */,
 			);
-			name = WireRequestStrategy;
 			buildRules = (
 			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				1669016C1D707509000FE4AF /* Sources */,
+				166901841D7075D7000FE4AF /* Resources */,
+			);
+			name = WireRequestStrategy;
+			packageProductDependencies = (
+				598D04322C89C6CF00B64D71 /* WireFoundation */,
+				59537D842CFF9D1600920B59 /* WireLogging */,
+				016951A32F9001D300D806D1 /* WireUtilitiesPackage */,
+			);
+			productName = WireRequestStrategy;
+			productReference = 1669016A1D707509000FE4AF /* WireRequestStrategy.framework */;
+			productType = "com.apple.product-type.framework";
 		};
 		166901731D707509000FE4AF /* WireRequestStrategyTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 166901811D707509000FE4AF /* Build configuration list for PBXNativeTarget "WireRequestStrategyTests" */;
+			buildPhases = (
+				166901701D707509000FE4AF /* Sources */,
+				166901711D707509000FE4AF /* Frameworks */,
+				166901721D707509000FE4AF /* Resources */,
+			);
+			buildRules = (
+			);
 			dependencies = (
 				166901771D707509000FE4AF /* PBXTargetDependency */,
 				F154EDD71F447BB600CB8184 /* PBXTargetDependency */,
 				CB7979082C73663B006FBA58 /* PBXTargetDependency */,
 			);
-			buildConfigurationList = 166901811D707509000FE4AF /* Build configuration list for PBXNativeTarget "WireRequestStrategyTests" */;
-			productReference = 166901741D707509000FE4AF /* WireRequestStrategyTests.xctest */;
-			productType = "com.apple.product-type.bundle.unit-test";
+			fileSystemSynchronizedGroups = (
+				166901781D707509000FE4AF /* Tests */,
+			);
+			name = WireRequestStrategyTests;
 			packageProductDependencies = (
 				598D042F2C89C67E00B64D71 /* WireFoundation */,
 				59537D862CFF9DF600920B59 /* WireLogging */,
 				59D398D12D5525DB001C9C5F /* WireTestingPackage */,
 			);
 			productName = WireRequestStrategyTests;
-			isa = PBXNativeTarget;
-			fileSystemSynchronizedGroups = (
-				166901781D707509000FE4AF /* Tests */,
-			);
-			buildPhases = (
-				166901701D707509000FE4AF /* Sources */,
-				166901711D707509000FE4AF /* Frameworks */,
-				166901721D707509000FE4AF /* Resources */,
-			);
-			name = WireRequestStrategyTests;
-			buildRules = (
-			);
+			productReference = 166901741D707509000FE4AF /* WireRequestStrategyTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
 		};
 		EEA58F182B71179D006DEE32 /* WireRequestStrategySupport */ = {
 			isa = PBXNativeTarget;
@@ -717,8 +476,6 @@
 				"zh-Hans",
 			);
 			mainGroup = 166901601D707509000FE4AF;
-			packageReferences = (
-			);
 			productRefGroup = 1669016B1D707509000FE4AF /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
@@ -790,7 +547,6 @@
 			buildActionMask = 2147483647;
 			files = (
 				EE9AEC942BD1597200F7853F /* WireRequestStrategy.docc in Sources */,
-				014F51D32EF347C70037A181 /* (null) in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -845,83 +601,79 @@
 		};
 /* End PBXTargetDependency section */
 
-/* Begin PBXVariantGroup section */
-
-/* End PBXVariantGroup section */
-
 /* Begin XCBuildConfiguration section */
 		1669017C1D707509000FE4AF /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReferenceAnchor = 166901841D7075D7000FE4AF /* Resources */;
+			baseConfigurationReferenceRelativePath = "Configurations/zmc-config/project-debug.xcconfig";
 			buildSettings = {
-				HEADER_SEARCH_PATHS = "$(SDKROOT)/usr/include/libxml2";
 				CLANG_ANALYZER_LOCALIZABILITY_NONLOCALIZED = YES;
+				HEADER_SEARCH_PATHS = "$(SDKROOT)/usr/include/libxml2";
 				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = iphoneos;
 			};
 			name = Debug;
-			baseConfigurationReferenceAnchor = 166901841D7075D7000FE4AF /* Resources */;
-			baseConfigurationReferenceRelativePath = "Configurations/zmc-config/project-debug.xcconfig";
 		};
 		1669017D1D707509000FE4AF /* Release */ = {
 			isa = XCBuildConfiguration;
-			buildSettings = {
-				HEADER_SEARCH_PATHS = "$(SDKROOT)/usr/include/libxml2";
-				SDKROOT = iphoneos;
-				CLANG_ANALYZER_LOCALIZABILITY_NONLOCALIZED = YES;
-			};
-			name = Release;
 			baseConfigurationReferenceAnchor = 166901841D7075D7000FE4AF /* Resources */;
 			baseConfigurationReferenceRelativePath = "Configurations/zmc-config/project.xcconfig";
+			buildSettings = {
+				CLANG_ANALYZER_LOCALIZABILITY_NONLOCALIZED = YES;
+				HEADER_SEARCH_PATHS = "$(SDKROOT)/usr/include/libxml2";
+				SDKROOT = iphoneos;
+			};
+			name = Release;
 		};
 		1669017F1D707509000FE4AF /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReferenceAnchor = 166901841D7075D7000FE4AF /* Resources */;
+			baseConfigurationReferenceRelativePath = Configurations/WireRequestStrategy.xcconfig;
 			buildSettings = {
 				INFOPLIST_FILE = Resources/Info.plist;
 				PRODUCT_BUNDLE_IDENTIFIER = com.wire.WireRequestStrategy;
 				SKIP_INSTALL = YES;
 			};
 			name = Debug;
-			baseConfigurationReferenceAnchor = 166901841D7075D7000FE4AF /* Resources */;
-			baseConfigurationReferenceRelativePath = Configurations/WireRequestStrategy.xcconfig;
 		};
 		166901801D707509000FE4AF /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReferenceAnchor = 166901841D7075D7000FE4AF /* Resources */;
+			baseConfigurationReferenceRelativePath = Configurations/WireRequestStrategy.xcconfig;
 			buildSettings = {
 				INFOPLIST_FILE = Resources/Info.plist;
 				PRODUCT_BUNDLE_IDENTIFIER = com.wire.WireRequestStrategy;
 				SKIP_INSTALL = YES;
 			};
 			name = Release;
-			baseConfigurationReferenceAnchor = 166901841D7075D7000FE4AF /* Resources */;
-			baseConfigurationReferenceRelativePath = Configurations/WireRequestStrategy.xcconfig;
 		};
 		166901821D707509000FE4AF /* Debug */ = {
 			isa = XCBuildConfiguration;
-			buildSettings = {
-				INFOPLIST_FILE = Tests/Resources/Info.plist;
-				SWIFT_OBJC_BRIDGING_HEADER = "Tests/Resources/Bridging-Header.h";
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/WireRequestStrategyTestHost.app/WireRequestStrategyTestHost";
-				PRODUCT_BUNDLE_IDENTIFIER = com.wire.WireRequestStrategyTests;
-				VALIDATE_WORKSPACE = YES;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-			};
-			name = Debug;
 			baseConfigurationReferenceAnchor = 166901841D7075D7000FE4AF /* Resources */;
 			baseConfigurationReferenceRelativePath = "Configurations/zmc-config/ios-test-target.xcconfig";
+			buildSettings = {
+				INFOPLIST_FILE = Tests/Resources/Info.plist;
+				PRODUCT_BUNDLE_IDENTIFIER = com.wire.WireRequestStrategyTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_OBJC_BRIDGING_HEADER = "Tests/Resources/Bridging-Header.h";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/WireRequestStrategyTestHost.app/WireRequestStrategyTestHost";
+				VALIDATE_WORKSPACE = YES;
+			};
+			name = Debug;
 		};
 		166901831D707509000FE4AF /* Release */ = {
 			isa = XCBuildConfiguration;
-			buildSettings = {
-				INFOPLIST_FILE = Tests/Resources/Info.plist;
-				SWIFT_OBJC_BRIDGING_HEADER = "Tests/Resources/Bridging-Header.h";
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/WireRequestStrategyTestHost.app/WireRequestStrategyTestHost";
-				PRODUCT_BUNDLE_IDENTIFIER = com.wire.WireRequestStrategyTests;
-				VALIDATE_WORKSPACE = YES;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-			};
-			name = Release;
 			baseConfigurationReferenceAnchor = 166901841D7075D7000FE4AF /* Resources */;
 			baseConfigurationReferenceRelativePath = "Configurations/zmc-config/ios-test-target.xcconfig";
+			buildSettings = {
+				INFOPLIST_FILE = Tests/Resources/Info.plist;
+				PRODUCT_BUNDLE_IDENTIFIER = com.wire.WireRequestStrategyTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_OBJC_BRIDGING_HEADER = "Tests/Resources/Bridging-Header.h";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/WireRequestStrategyTestHost.app/WireRequestStrategyTestHost";
+				VALIDATE_WORKSPACE = YES;
+			};
+			name = Release;
 		};
 		EEA58F1D2B71179D006DEE32 /* Debug */ = {
 			isa = XCBuildConfiguration;
@@ -1092,33 +844,33 @@
 		};
 		F154EDD31F447B6C00CB8184 /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReferenceAnchor = 166901841D7075D7000FE4AF /* Resources */;
+			baseConfigurationReferenceRelativePath = "Configurations/zmc-config/ios-test-host.xcconfig";
 			buildSettings = {
 				INFOPLIST_FILE = "$(SRCROOT)/Tests/Test Host/Info.plist";
-				PRODUCT_BUNDLE_IDENTIFIER = com.wire.WireRequestStrategyTestHost;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.wire.WireRequestStrategyTestHost;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 			};
 			name = Debug;
-			baseConfigurationReferenceAnchor = 166901841D7075D7000FE4AF /* Resources */;
-			baseConfigurationReferenceRelativePath = "Configurations/zmc-config/ios-test-host.xcconfig";
 		};
 		F154EDD41F447B6C00CB8184 /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReferenceAnchor = 166901841D7075D7000FE4AF /* Resources */;
+			baseConfigurationReferenceRelativePath = "Configurations/zmc-config/ios-test-host.xcconfig";
 			buildSettings = {
 				INFOPLIST_FILE = "$(SRCROOT)/Tests/Test Host/Info.plist";
-				PRODUCT_BUNDLE_IDENTIFIER = com.wire.WireRequestStrategyTestHost;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.wire.WireRequestStrategyTestHost;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 			};
 			name = Release;
-			baseConfigurationReferenceAnchor = 166901841D7075D7000FE4AF /* Resources */;
-			baseConfigurationReferenceRelativePath = "Configurations/zmc-config/ios-test-host.xcconfig";
 		};
 /* End XCBuildConfiguration section */
 
