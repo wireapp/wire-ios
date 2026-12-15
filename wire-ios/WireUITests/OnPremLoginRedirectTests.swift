@@ -18,6 +18,7 @@
 
 import XCTest
 
+/// [core]
 final class OnPremLoginRedirectTests: WireUITestCase {
 
     private var claimedDomain: String?

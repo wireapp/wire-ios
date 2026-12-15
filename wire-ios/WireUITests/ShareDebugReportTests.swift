@@ -18,6 +18,7 @@
 
 import XCTest
 
+/// [core]
 final class ShareDebugReportTests: WireUITestCase {
 
     @MainActor

@@ -19,7 +19,7 @@
 import WireFoundation
 import XCTest
 
-/// [core-messenger]
+/// [messenger]
 final class ReplyOnMessageTests: WireUITestCase {
 
     private typealias ReturnedTeam = (

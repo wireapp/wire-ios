@@ -19,7 +19,7 @@
 import WireFoundation
 import XCTest
 
-/// [core-messenger]
+/// [core]
 final class BackupRestoreVideoTests: WireUITestCase {
 
     /// A video received from another device and never played before the backup

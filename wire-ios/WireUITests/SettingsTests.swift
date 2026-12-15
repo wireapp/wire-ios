@@ -18,7 +18,6 @@
 
 import XCTest
 
-/// [core-messenger]
 final class SettingsTests: WireUITestCase {
 
     override func setUpWithError() throws {
@@ -33,6 +32,7 @@ final class SettingsTests: WireUITestCase {
         try super.setUpWithError()
     }
 
+    /// [core]
     @MainActor
     func testChangeAppThemeToSystemDarkOrLight_TC_8945() async throws {
         // GIVEN
@@ -61,6 +61,7 @@ final class SettingsTests: WireUITestCase {
             .verifyTheme(.light)
     }
 
+    /// [core]
     @MainActor
     func testAddAndViewDisplayPicture_TC_8939_8813() async throws {
         // GIVEN
@@ -81,6 +82,7 @@ final class SettingsTests: WireUITestCase {
             .verifyProfilePictureIsSet()
     }
 
+    /// [core]
     @MainActor
     func testChangeProfileColorAndConversationBackgroundColor_TC_8942_8943() async throws {
         // GIVEN
@@ -110,6 +112,7 @@ final class SettingsTests: WireUITestCase {
         try await activeConversationPage.verifyConversationBackgroundColor(profileColor)
     }
 
+    /// [messenger]
     @MainActor
     func testCreateLinkPreviewsOption_TC_8951() async throws {
         let (stagingTeam, _, _, _) = try await UserHelper.default.registerTeam(
@@ -148,6 +151,7 @@ final class SettingsTests: WireUITestCase {
             .verifyLinkPreviewCell()
     }
 
+    /// [messenger]
     @MainActor
     func testSetDefaultBrowserToOpenWeblinks_TC_8948() async throws {
         // GIVEN
@@ -185,6 +189,7 @@ final class SettingsTests: WireUITestCase {
         reopenedConversationPage.verifyLinkOpensInChromeAlert(urlPrefix: chromeURL)
     }
 
+    /// [messenger]
     @MainActor
     func testSetDefaultMapsAppToOpenCoordinates_TC_8949() async throws {
         // GIVEN
@@ -218,6 +223,7 @@ final class SettingsTests: WireUITestCase {
         conversationPage.verifyLocationOpensInGoogleMapsAlert(urlPrefix: mapsURL)
     }
 
+    /// [messenger]
     @MainActor
     func testUpdateReadReceiptSettingOnGroupConversation_TC_8947() async throws {
 
