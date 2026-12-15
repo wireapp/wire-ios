@@ -28,11 +28,13 @@ final class LinkInteractionTextView: UITextView {
     weak var interactionDelegate: TextViewInteractionDelegate?
     private var accessibilityLinkGeneration = UUID()
 
+    /// Makes previously created actions do nothing, for example after the cell was reused for another message.
     func invalidateAccessibilityLinkActions() {
         accessibilityLinkGeneration = UUID()
     }
 
     /// Opens phone numbers, email addresses and street addresses found in the text.
+    /// Replaceable in tests, so no real app is opened.
     var openSystemURL: (URL) -> Void = { UIApplication.shared.open($0) }
 
     /// Creates one VoiceOver action per link, mention, phone number, email address and street address.
@@ -53,6 +55,8 @@ final class LinkInteractionTextView: UITextView {
             let range = link.range
             guard isAvailable(url) else { continue }
 
+            // Skip repeated links with the same destination and text, and number links that share a visible text
+            // but lead elsewhere, so every action name is unique.
             let text = attributedText.attributedSubstring(from: range).string
                 .trimmingCharacters(in: .whitespacesAndNewlines)
             guard !text.isEmpty,
@@ -65,6 +69,7 @@ final class LinkInteractionTextView: UITextView {
             let name = count == 1 ? baseName : "\(baseName) (\(count.formatted()))"
 
             actions.append(UIAccessibilityCustomAction(name: name) { [weak self] _ in
+                // The action may run long after it was created: only act if the text it was made for is still shown.
                 guard let self,
                       generation == accessibilityLinkGeneration,
                       let currentText = self.attributedText,
