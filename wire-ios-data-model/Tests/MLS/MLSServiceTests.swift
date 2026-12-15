@@ -83,6 +83,8 @@ final class MLSServiceTests: ZMConversationTestsBase, MLSServiceDelegate {
             config: .init(defaultCipherSuite: defaultCipherSuite)
         )
 
+        mockLegacyFeatureRepository.fetchMLSMigration_MockValue = Feature.MLSMigration()
+
         mockLegacyFeatureRepository.fetchAllowedGlobalOperations_MockValue = Feature.AllowedGlobalOperations(
             status: .enabled,
             config: .init(mlsConversationReset: true)
@@ -1950,7 +1952,7 @@ final class MLSServiceTests: ZMConversationTestsBase, MLSServiceDelegate {
         ]
 
         // we need more than half the target number to have a sufficient amount
-        let unsufficientKeyPackagesAmount = sut.targetUnclaimedKeyPackageCount / 3
+        let unsufficientKeyPackagesAmount = MLSService.defaultTargetUnclaimedKeyPackageCount / 3
 
         // expectation
         let countUnclaimedKeyPackages = customExpectation(description: "Count unclaimed key packages")
@@ -1969,7 +1971,7 @@ final class MLSServiceTests: ZMConversationTestsBase, MLSServiceDelegate {
         mockCoreCryptoContext
             .clientKeypackagesCiphersuiteCredentialTypeAmountRequested_MockMethod = { _, _, amountRequested in
                 mockClientKeypackagesCount += 1
-                XCTAssertEqual(amountRequested, UInt32(self.sut.targetUnclaimedKeyPackageCount))
+                XCTAssertEqual(amountRequested, UInt32(MLSService.defaultTargetUnclaimedKeyPackageCount))
                 return keyPackages
             }
 
@@ -2017,7 +2019,7 @@ final class MLSServiceTests: ZMConversationTestsBase, MLSServiceDelegate {
 
         // mock that there are enough kp locally
         mockCoreCryptoContext.clientValidKeypackagesCountCiphersuiteCredentialType_MockMethod = { _, _ in
-            UInt64(self.sut.targetUnclaimedKeyPackageCount)
+            UInt64(MLSService.defaultTargetUnclaimedKeyPackageCount)
         }
 
         mockActionsProvider.countUnclaimedKeyPackagesClientIDCiphersuiteContext_MockMethod = { _, _, _ in
@@ -2042,7 +2044,7 @@ final class MLSServiceTests: ZMConversationTestsBase, MLSServiceDelegate {
 
         // mock that there are enough kp locally
         mockCoreCryptoContext.clientValidKeypackagesCountCiphersuiteCredentialType_MockMethod = { _, _ in
-            UInt64(self.sut.targetUnclaimedKeyPackageCount)
+            UInt64(MLSService.defaultTargetUnclaimedKeyPackageCount)
         }
 
         mockActionsProvider.countUnclaimedKeyPackagesClientIDCiphersuiteContext_MockMethod = { _, _, _ in
@@ -2066,7 +2068,7 @@ final class MLSServiceTests: ZMConversationTestsBase, MLSServiceDelegate {
 
         // mock that there are enough kp locally
         mockCoreCryptoContext.clientValidKeypackagesCountCiphersuiteCredentialType_MockMethod = { _, _ in
-            UInt64(self.sut.targetUnclaimedKeyPackageCount)
+            UInt64(MLSService.defaultTargetUnclaimedKeyPackageCount)
         }
 
         mockActionsProvider.countUnclaimedKeyPackagesClientIDCiphersuiteContext_MockMethod = { _, _, _ in
@@ -2115,7 +2117,7 @@ final class MLSServiceTests: ZMConversationTestsBase, MLSServiceDelegate {
         await uiMOC.perform { _ = self.createSelfClient(onMOC: self.uiMOC) }
 
         // we need more than half the target number to have a sufficient amount
-        let unsufficientKeyPackagesAmount = sut.targetUnclaimedKeyPackageCount / 3
+        let unsufficientKeyPackagesAmount = MLSService.defaultTargetUnclaimedKeyPackageCount / 3
 
         // expectation
         let countUnclaimedKeyPackages = XCTestExpectation(description: "Count unclaimed key packages")
@@ -2133,7 +2135,7 @@ final class MLSServiceTests: ZMConversationTestsBase, MLSServiceDelegate {
         // mock return value for unclaimed key packages count
         mockActionsProvider.countUnclaimedKeyPackagesClientIDCiphersuiteContext_MockMethod = { _, _, _ in
             countUnclaimedKeyPackages.fulfill()
-            return self.sut.targetUnclaimedKeyPackageCount
+            return MLSService.defaultTargetUnclaimedKeyPackageCount
         }
 
         mockActionsProvider.uploadKeyPackagesClientIDKeyPackagesContext_MockMethod = { _, _, _ in
@@ -2151,6 +2153,177 @@ final class MLSServiceTests: ZMConversationTestsBase, MLSServiceDelegate {
         // Then
         await fulfillment(of: [countUnclaimedKeyPackages, uploadKeyPackages], timeout: 1)
         XCTAssertNotNil(privateUserDefaults.date(forKey: .keyPackageQueriedTime))
+    }
+
+    // MARK: - Key Packages during MLS migration
+
+    private func mockOngoingMLSMigration() {
+        mockLegacyFeatureRepository.fetchMLSMigration_MockValue = Feature.MLSMigration(
+            status: .enabled,
+            config: .init(finaliseRegardlessAfter: .now.addingTimeInterval(.oneHour))
+        )
+    }
+
+    private func mockKeyPackageGeneration() -> [WireCoreCryptoUniffi.KeyPackage] {
+        let keyPackages = (0 ..< MLSService.migrationTargetUnclaimedKeyPackageCount).map { _ in
+            WireCoreCryptoUniffi.KeyPackage(bytes: Data.secureRandomData(length: 8))
+        }
+        mockCoreCryptoContext.clientKeypackagesCiphersuiteCredentialTypeAmountRequested_MockMethod = { _, _, amount in
+            Array(keyPackages.prefix(Int(amount)))
+        }
+        return keyPackages
+    }
+
+    func test_UploadKeyPackages_UploadsTargetInBatches_WhenMLSMigrationIsOngoing() async {
+        // Given
+        await uiMOC.perform { _ = self.createSelfClient(onMOC: self.uiMOC) }
+        mockOngoingMLSMigration()
+        let keyPackages = mockKeyPackageGeneration()
+
+        mockCoreCryptoContext.clientValidKeypackagesCountCiphersuiteCredentialType_MockMethod = { _, _ in 100 }
+        mockActionsProvider.countUnclaimedKeyPackagesClientIDCiphersuiteContext_MockMethod = { _, _, _ in 100 }
+        mockActionsProvider.uploadKeyPackagesClientIDKeyPackagesContext_MockMethod = { _, _, _ in }
+
+        // When
+        await sut.uploadKeyPackagesIfNeeded()
+
+        // Then
+        let generateInvocations = mockCoreCryptoContext
+            .clientKeypackagesCiphersuiteCredentialTypeAmountRequested_Invocations
+        XCTAssertEqual(generateInvocations.map(\.amountRequested), [1000])
+
+        let uploadInvocations = mockActionsProvider.uploadKeyPackagesClientIDKeyPackagesContext_Invocations
+        XCTAssertEqual(uploadInvocations.count, 10)
+        XCTAssertTrue(uploadInvocations.allSatisfy { $0.keyPackages.count == MLSService.maxKeyPackagesPerUpload })
+        XCTAssertEqual(
+            uploadInvocations.flatMap(\.keyPackages),
+            keyPackages.map { $0.copyBytes().base64EncodedString() }
+        )
+        XCTAssertNotNil(privateUserDefaults.date(forKey: .keyPackageQueriedTime))
+    }
+
+    func test_UploadKeyPackages_Refills_WhenMLSMigrationIsOngoingAndBelowThreshold() async {
+        // Given
+        await uiMOC.perform { _ = self.createSelfClient(onMOC: self.uiMOC) }
+        mockOngoingMLSMigration()
+        _ = mockKeyPackageGeneration()
+
+        mockCoreCryptoContext.clientValidKeypackagesCountCiphersuiteCredentialType_MockMethod = { _, _ in 499 }
+        mockActionsProvider.countUnclaimedKeyPackagesClientIDCiphersuiteContext_MockMethod = { _, _, _ in 499 }
+        mockActionsProvider.uploadKeyPackagesClientIDKeyPackagesContext_MockMethod = { _, _, _ in }
+
+        // When
+        await sut.uploadKeyPackagesIfNeeded()
+
+        // Then
+        // The whole target is uploaded (1000 in 10 batches of 100), not only the 501 missing ones:
+        // CoreCrypto returns the key packages it already holds before generating new ones,
+        // and doesn't tell which of them are already on the backend.
+        XCTAssertEqual(mockActionsProvider.uploadKeyPackagesClientIDKeyPackagesContext_Invocations.count, 10)
+    }
+
+    func test_UploadKeyPackages_DoesntRefill_WhenMLSMigrationIsOngoingAndAboveThreshold() async {
+        // Given
+        await uiMOC.perform { _ = self.createSelfClient(onMOC: self.uiMOC) }
+        mockOngoingMLSMigration()
+        _ = mockKeyPackageGeneration()
+
+        // the local count is below the threshold, so the backend count is checked
+        mockCoreCryptoContext.clientValidKeypackagesCountCiphersuiteCredentialType_MockMethod = { _, _ in 100 }
+        mockActionsProvider.countUnclaimedKeyPackagesClientIDCiphersuiteContext_MockMethod = { _, _, _ in 501 }
+        mockActionsProvider.uploadKeyPackagesClientIDKeyPackagesContext_MockMethod = { _, _, _ in }
+
+        // When
+        await sut.uploadKeyPackagesIfNeeded()
+
+        // Then
+        XCTAssertEqual(mockActionsProvider.countUnclaimedKeyPackagesClientIDCiphersuiteContext_Invocations.count, 1)
+        XCTAssertTrue(mockActionsProvider.uploadKeyPackagesClientIDKeyPackagesContext_Invocations.isEmpty)
+        XCTAssertTrue(
+            mockCoreCryptoContext.clientKeypackagesCiphersuiteCredentialTypeAmountRequested_Invocations.isEmpty
+        )
+    }
+
+    func test_UploadKeyPackages_UsesDefaultTarget_WhenMLSMigrationHasEnded() async {
+        // Given
+        await uiMOC.perform { _ = self.createSelfClient(onMOC: self.uiMOC) }
+        mockLegacyFeatureRepository.fetchMLSMigration_MockValue = Feature.MLSMigration(
+            status: .enabled,
+            config: .init(finaliseRegardlessAfter: .now.addingTimeInterval(-.oneHour))
+        )
+        _ = mockKeyPackageGeneration()
+
+        mockCoreCryptoContext.clientValidKeypackagesCountCiphersuiteCredentialType_MockMethod = { _, _ in 0 }
+        mockActionsProvider.countUnclaimedKeyPackagesClientIDCiphersuiteContext_MockMethod = { _, _, _ in 0 }
+        mockActionsProvider.uploadKeyPackagesClientIDKeyPackagesContext_MockMethod = { _, _, _ in }
+
+        // When
+        await sut.uploadKeyPackagesIfNeeded()
+
+        // Then
+        let generateInvocations = mockCoreCryptoContext
+            .clientKeypackagesCiphersuiteCredentialTypeAmountRequested_Invocations
+        XCTAssertEqual(generateInvocations.map(\.amountRequested), [100])
+
+        let uploadInvocations = mockActionsProvider.uploadKeyPackagesClientIDKeyPackagesContext_Invocations
+        XCTAssertEqual(uploadInvocations.count, 1)
+        XCTAssertEqual(uploadInvocations.first?.keyPackages.count, 100)
+    }
+
+    func test_UploadKeyPackages_StopsUploading_WhenABatchFails() async {
+        // Given
+        await uiMOC.perform { _ = self.createSelfClient(onMOC: self.uiMOC) }
+        mockOngoingMLSMigration()
+        _ = mockKeyPackageGeneration()
+
+        mockCoreCryptoContext.clientValidKeypackagesCountCiphersuiteCredentialType_MockMethod = { _, _ in 0 }
+        mockActionsProvider.countUnclaimedKeyPackagesClientIDCiphersuiteContext_MockMethod = { _, _, _ in 0 }
+
+        var uploadCount = 0
+        mockActionsProvider.uploadKeyPackagesClientIDKeyPackagesContext_MockMethod = { _, _, _ in
+            uploadCount += 1
+            if uploadCount == 2 {
+                throw TestError.failedToCountUnclaimedKeyPackages
+            }
+        }
+
+        // When
+        await sut.uploadKeyPackagesIfNeeded()
+
+        // Then
+        XCTAssertEqual(mockActionsProvider.uploadKeyPackagesClientIDKeyPackagesContext_Invocations.count, 2)
+        XCTAssertNil(privateUserDefaults.date(forKey: .keyPackageQueriedTime))
+    }
+
+    func test_UploadKeyPackages_DoesntRefillTwice_WhenCalledConcurrently() async {
+        // Given
+        await uiMOC.perform { _ = self.createSelfClient(onMOC: self.uiMOC) }
+        mockOngoingMLSMigration()
+        _ = mockKeyPackageGeneration()
+
+        mockCoreCryptoContext.clientValidKeypackagesCountCiphersuiteCredentialType_MockMethod = { _, _ in 0 }
+
+        // the backend count reflects what was uploaded so far
+        var uploadedCount = 0
+        mockActionsProvider.countUnclaimedKeyPackagesClientIDCiphersuiteContext_MockMethod = { _, _, _ in
+            uploadedCount
+        }
+        mockActionsProvider.uploadKeyPackagesClientIDKeyPackagesContext_MockMethod = { _, keyPackages, _ in
+            await Task.yield()
+            uploadedCount += keyPackages.count
+        }
+
+        // When
+        async let first: Void = sut.uploadKeyPackagesIfNeeded()
+        async let second: Void = sut.uploadKeyPackagesIfNeeded()
+        _ = await (first, second)
+
+        // Then
+        XCTAssertEqual(
+            mockCoreCryptoContext.clientKeypackagesCiphersuiteCredentialTypeAmountRequested_Invocations.count,
+            1
+        )
+        XCTAssertEqual(uploadedCount, MLSService.migrationTargetUnclaimedKeyPackageCount)
     }
 
     // MARK: - Update key material

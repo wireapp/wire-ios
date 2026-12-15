@@ -4881,6 +4881,21 @@ public class MockMLSServiceInterface: MLSServiceInterface {
         await mock()
     }
 
+    // MARK: - scheduleKeyPackageRefill
+
+    public var scheduleKeyPackageRefill_Invocations: [Void] = []
+    public var scheduleKeyPackageRefill_MockMethod: (() -> Void)?
+
+    public func scheduleKeyPackageRefill() {
+        scheduleKeyPackageRefill_Invocations.append(())
+
+        guard let mock = scheduleKeyPackageRefill_MockMethod else {
+            fatalError("no mock for `scheduleKeyPackageRefill`")
+        }
+
+        mock()
+    }
+
     // MARK: - repairOutOfSyncConversations
 
     public var repairOutOfSyncConversations_Invocations: [Void] = []

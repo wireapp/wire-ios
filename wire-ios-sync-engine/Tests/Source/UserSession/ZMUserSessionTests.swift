@@ -427,7 +427,7 @@ final class ZMUserSessionTests: ZMUserSessionTestsBase {
 
         // THEN
         XCTAssertTrue(waitForAllGroupsToBeEmpty(withTimeout: 0.5))
-        XCTAssertEqual(mockMLSService.uploadKeyPackagesIfNeeded_Invocations.count, 1)
+        XCTAssertEqual(mockMLSService.scheduleKeyPackageRefill_Invocations.count, 1)
     }
 
     func test_OnSelfClientInvalidated() async throws {
