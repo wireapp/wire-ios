@@ -182,7 +182,7 @@ final class ProfileViewTests: XCTestCase {
 
     @MainActor
     private func accessibilityIdentifiers(in view: UIView) throws -> [String?] {
-        let elements = try XCTUnwrap(view.accessibilityElementsBlock?() as? [UIView])
+        let elements = try XCTUnwrap(view.accessibilityElements as? [UIView])
         return elements.map(\.accessibilityIdentifier)
     }
 
