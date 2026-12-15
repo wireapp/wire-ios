@@ -32,7 +32,7 @@ final class SettingsTests: WireUITestCase {
         try super.setUpWithError()
     }
 
-    /// [core]
+    /// [messenger]
     @MainActor
     func testChangeAppThemeToSystemDarkOrLight_TC_8945() async throws {
         // GIVEN
@@ -61,7 +61,7 @@ final class SettingsTests: WireUITestCase {
             .verifyTheme(.light)
     }
 
-    /// [core]
+    /// [messenger]
     @MainActor
     func testAddAndViewDisplayPicture_TC_8939_8813() async throws {
         // GIVEN
@@ -82,7 +82,7 @@ final class SettingsTests: WireUITestCase {
             .verifyProfilePictureIsSet()
     }
 
-    /// [core]
+    /// [messenger]
     @MainActor
     func testChangeProfileColorAndConversationBackgroundColor_TC_8942_8943() async throws {
         // GIVEN

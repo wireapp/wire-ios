@@ -129,7 +129,7 @@ final class PersonalUsersTests: WireUITestCase {
             .enterPassword(user.password)
     }
 
-    /// [critical, core]
+    /// [critical, core, messenger]
     @MainActor
     func testSearchUserAndConnectionRequestLifecycle_TC_8806_8807_8808_8809_8810() async throws {
         let userA = try await UserHelper.default.createPersonalUser()

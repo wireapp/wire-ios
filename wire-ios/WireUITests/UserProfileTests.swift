@@ -64,6 +64,7 @@ final class UserProfileTests: WireUITestCase {
             .verifyUserStatus(.away)
     }
 
+    /// [messenger]
     @MainActor
     func testUserProfileAttributes_TC_8811_8812_8815_8816() async throws {
         let (userProfilePage, teamOwner) = try await openTeamUserProfilePage()

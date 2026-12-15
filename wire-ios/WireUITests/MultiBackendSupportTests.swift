@@ -18,7 +18,6 @@
 
 import XCTest
 
-/// [core]
 final class MultiBackendSupportTests: WireUITestCase {
 
     @MainActor
@@ -44,7 +43,7 @@ final class MultiBackendSupportTests: WireUITestCase {
         return (accountPage, user)
     }
 
-    /// [critical]
+    /// [critical, core, messenger]
     @MainActor
     func testAddMultiBackendAccounts_TC_8940_8814() async throws {
 
@@ -77,7 +76,7 @@ final class MultiBackendSupportTests: WireUITestCase {
         )
     }
 
-    /// [critical]
+    /// [critical, messenger]
     @MainActor
     func testSwitchingAccounts_TC_8941() async throws {
         // Create user A on staging with a single conversation
@@ -146,6 +145,7 @@ final class MultiBackendSupportTests: WireUITestCase {
         XCTAssert(try ConversationsPage().conversationCell(named: conversationC).waitForExistence(timeout: 2.0))
     }
 
+    /// [core]
     @MainActor
     func testReLoginWhenMultipleBackends_TC_10550() async throws {
         // Login to account A
