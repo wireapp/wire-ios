@@ -228,6 +228,7 @@ final class ProfileHeaderViewController: UIViewController {
         view.backgroundColor = UIColor.clear
 
         configureConstraints()
+        configureAccessibilityOrder()
         applyUserStatus()
         applyOptions()
 
@@ -264,6 +265,28 @@ final class ProfileHeaderViewController: UIViewController {
             qrCodeButton.heightAnchor.constraint(equalToConstant: 32),
             qrCodeButton.widthAnchor.constraint(equalToConstant: 40)
         ])
+    }
+
+    /// The QR code button isn't part of the stack view, so VoiceOver would only reach it after all stacked elements.
+    /// The order is evaluated on demand because the visibility of the elements changes while the view is displayed.
+    private func configureAccessibilityOrder() {
+        view.accessibilityElementsBlock = { [weak self] in
+            guard let self else { return nil }
+            let orderedViews: [UIView] = [
+                nameLabel,
+                qrCodeButton,
+                handleLabel,
+                teamNameLabel,
+                imageView,
+                userStatusViewController.view,
+                guestIndicatorStack,
+                externalIndicator,
+                federatedIndicator,
+                groupRoleIndicator,
+                warningView
+            ]
+            return orderedViews.filter { !$0.isHidden }
+        }
     }
 
     private func applyUserStatus() {

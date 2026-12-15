@@ -138,6 +138,29 @@ final class ProfileViewTests: XCTestCase {
         XCTAssertNotNil(button.superview)
     }
 
+    @MainActor
+    func testSelfProfileAccessibilityOrderPlacesQRCodeButtonAfterName() throws {
+        let selfUser = MockUserType.createSelfUser(name: "Profile Name", inTeam: UUID())
+        selfUser.handle = "profilename"
+        let sut = setupProfileHeaderViewController(user: selfUser, viewer: selfUser)
+        let qrCodeButton = try XCTUnwrap(profileSubview(
+            in: sut.view,
+            identifier: Locators.UserProfilePage.qrCodeButton.rawValue
+        ))
+
+        XCTAssertEqual(try Array(accessibilityIdentifiers(in: sut.view).prefix(3)), [
+            Locators.UserProfilePage.name.rawValue,
+            Locators.UserProfilePage.qrCodeButton.rawValue,
+            Locators.UserProfilePage.username.rawValue
+        ])
+
+        qrCodeButton.isHidden = true
+        XCTAssertEqual(try Array(accessibilityIdentifiers(in: sut.view).prefix(2)), [
+            Locators.UserProfilePage.name.rawValue,
+            Locators.UserProfilePage.username.rawValue
+        ])
+    }
+
     func testProfileLinkDescriptorRefreshesAccessibilityValue() throws {
         let previousProvider = SelfUser.provider
         defer { SelfUser.provider = previousProvider }
@@ -155,6 +178,12 @@ final class ProfileViewTests: XCTestCase {
 
         XCTAssertTrue(cell.isAccessibilityElement)
         XCTAssertEqual(cell.accessibilityValue, expectedLink)
+    }
+
+    @MainActor
+    private func accessibilityIdentifiers(in view: UIView) throws -> [String?] {
+        let elements = try XCTUnwrap(view.accessibilityElementsBlock?() as? [UIView])
+        return elements.map(\.accessibilityIdentifier)
     }
 
     private func profileSubview(in view: UIView, identifier: String) -> UIView? {

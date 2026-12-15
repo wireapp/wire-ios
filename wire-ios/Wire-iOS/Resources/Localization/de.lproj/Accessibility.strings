@@ -377,4 +377,4 @@
 "adminSelection.deleteGroupButton.hint" = "Löscht die Gruppe dauerhaft";
 
 "reaction.add_hint" = "Fügt diese Reaktion zur Nachricht hinzu.";
-"reaction.remove_hint" = "Entfernt deine Reaktion von der Nachricht.";
+"reaction.remove_hint" = "Entfernt Ihre Reaktion von der Nachricht.";
