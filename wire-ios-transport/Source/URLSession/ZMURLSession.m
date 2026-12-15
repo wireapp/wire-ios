@@ -26,6 +26,7 @@
 #import "ZMTransportRequest+Internal.h"
 #import "ZMTLogging.h"
 #import "ZMTransportResponse.h"
+#import "ZMUserAgent.h"
 #import <WireTransport/WireTransport-Swift.h>
 
 
@@ -90,7 +91,7 @@ ZM_EMPTY_ASSERTING_INIT();
     Require(queue != nil);
     self = [self initWithDelegate:delegate identifier:identifier];
     if(self) {
-        configuration.HTTPAdditionalHeaders = @{ @"User-Agent": userAgent };
+        configuration.HTTPAdditionalHeaders = [ZMUserAgent headersWithUserAgent:userAgent];
         self.backingSession = [NSURLSession sessionWithConfiguration:configuration delegate:self delegateQueue:queue];
         self.backingSession.sessionDescription = identifier;
         self.trustProvider = trustProvider;

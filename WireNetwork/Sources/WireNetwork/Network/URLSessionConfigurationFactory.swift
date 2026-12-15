@@ -17,6 +17,7 @@
 //
 
 public import Foundation
+import WireFoundation
 
 public struct URLSessionConfigurationFactory {
 
@@ -33,6 +34,7 @@ public struct URLSessionConfigurationFactory {
 
     public func makeRESTAPISessionConfiguration() -> URLSessionConfiguration {
         let configuration = URLSessionConfiguration.ephemeral
+        configuration.httpAdditionalHeaders = WireClientHeaders.current
 
         // If no data is transmitted for this amount of time for a request, it will time out.
         configuration.timeoutIntervalForRequest = 60
@@ -61,6 +63,7 @@ public struct URLSessionConfigurationFactory {
 
     public func makeWebSocketSessionConfiguration() -> URLSessionConfiguration {
         let configuration = URLSessionConfiguration.ephemeral
+        configuration.httpAdditionalHeaders = WireClientHeaders.current
         configuration.tlsMinimumSupportedProtocolVersion = minTLSVersion.secValue
 
         if let proxySettings {
@@ -72,6 +75,7 @@ public struct URLSessionConfigurationFactory {
 
     public func makeBlacklistSessionConfiguration() -> URLSessionConfiguration {
         let configuration = URLSessionConfiguration.default
+        configuration.httpAdditionalHeaders = WireClientHeaders.current
         configuration.tlsMinimumSupportedProtocolVersion = minTLSVersion.secValue
         configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
 
