@@ -148,7 +148,8 @@ public final class AVSWrapper: AVSWrapperType {
             conversationId.serialized,
             callType.rawValue,
             conversationType.rawValue,
-            useCBR ? 1 : 0
+            useCBR ? 1 : 0,
+            0 // is_meeting
         )
         return didStart == 0
     }
@@ -235,7 +236,8 @@ public final class AVSWrapper: AVSWrapperType {
                 callEvent.conversationId.serialized,
                 callEvent.userId.serialized,
                 callEvent.clientId,
-                conversationType.rawValue
+                conversationType.rawValue,
+                0 // is_meeting
             ))
         }
 
@@ -444,8 +446,10 @@ public final class AVSWrapper: AVSWrapperType {
     }
 
     private let networkQualityHandler: Handler
-        .NetworkQualityChange = { conversationIdRef, userIdRef, clientIdRef, quality, _, _, _, contextRef in
-            AVSWrapper.withCallCenter(contextRef, conversationIdRef, userIdRef, clientIdRef, quality) {
+        .NetworkQualityChange = { conversationIdRef, userIdRef, clientIdRef, qualityInfoRef, contextRef in
+            AVSWrapper.withCallCenter(contextRef, conversationIdRef, userIdRef, clientIdRef, qualityInfoRef) {
+                guard let quality = AVSWrapper.parseNetworkQuality(from: $4) else { return }
+
                 // For conference calls, userId and clientId will be respectively "sft" and "SFT".
                 // This means we cannot create an AVSIdentifier for the userId, because we intentionally crash when the
                 // identifier isn't formatted as expected.
@@ -454,7 +458,7 @@ public final class AVSWrapper: AVSWrapperType {
                     conversationId: $1,
                     userId: $2,
                     clientId: $3,
-                    quality: $4
+                    quality: quality
                 )
             }
         }
@@ -499,6 +503,17 @@ public final class AVSWrapper: AVSWrapperType {
         AVSWrapper.withCallCenter(contextRef, conversationIdRef) { (callCenter, conversationID: String) in
             callCenter.handleNewEpochRequest(conversationID: conversationID)
         }
+    }
+
+    private struct NetworkQualityPayload: Decodable {
+        let quality: Int32
+    }
+
+    static func parseNetworkQuality(from qualityInfo: String) -> NetworkQuality? {
+        guard let payload = try? JSONDecoder().decode(NetworkQualityPayload.self, from: Data(qualityInfo.utf8)) else {
+            return nil
+        }
+        return NetworkQuality(rawValue: payload.quality)
     }
 
 }
