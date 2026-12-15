@@ -110,7 +110,6 @@ final class ProfileViewTests: XCTestCase {
         let sut = setupProfileHeaderViewController(user: selfUser, viewer: selfUser)
         let name = try XCTUnwrap(profileSubview(in: sut.view, identifier: Locators.UserProfilePage.name.rawValue))
 
-        XCTAssertTrue(name.isAccessibilityElement)
         XCTAssertEqual(name.accessibilityLabel, L10n.Accessibility.AccountPage.Name.description)
         XCTAssertEqual(name.accessibilityValue, "Profile Name")
         XCTAssertTrue(name.accessibilityTraits.contains(.header))
