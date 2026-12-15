@@ -40,6 +40,7 @@ indirect enum AuthenticationFlowStep: Equatable {
     // Legacy authentication flow
     case landingScreen
     case reauthenticate(
+        accountID: UUID,
         credentials: LoginCredentials?,
         environment: BackendEnvironment2?,
         numberOfAccounts: Int,

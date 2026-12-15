@@ -154,7 +154,7 @@ extension RootComponent: RootViewModel.Factory {
             parent: self,
             email: email,
             networkStack: networkStack,
-            existsAnotherAccount: !accountsPublisher.value.isEmpty
+            existsAnotherAccount: accountsPublisher.value.count > 1
         )
     }
 
@@ -169,7 +169,7 @@ extension RootComponent: RootViewModel.Factory {
         return ReloginViaSSOComponent(
             parent: self,
             networkStack: networkStack,
-            existsAnotherAccount: !accountsPublisher.value.isEmpty
+            existsAnotherAccount: accountsPublisher.value.count > 1
         )
     }
 

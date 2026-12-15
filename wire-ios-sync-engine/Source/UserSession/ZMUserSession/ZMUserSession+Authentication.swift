@@ -30,6 +30,9 @@ extension ZMUserSession {
     @objc(setEmailCredentials:)
     func setEmailCredentials(_ emailCredentials: UserEmailCredentials?) {
         applicationStatusDirectory.clientRegistrationStatus.emailCredentials = emailCredentials
+        if emailCredentials != nil {
+            clearPendingClientRegistrationCredentialsError()
+        }
     }
 
     public func reportEndToEndIdentityEnrollmentSuccess() {
