@@ -110,14 +110,14 @@ final class ConversationTextMessageTests: ConversationMessageSnapshotTestCase {
         let text = NSAttributedString(string: "Bruno", attributes: [.link: mention.link])
         cell.configure(with: .init(attributedText: text, isObfuscated: false, userSession: nil), animated: false)
         cell.message = message
-        XCTAssertTrue(cell.inlineLinkAccessibilityActions.isEmpty)
+        XCTAssertTrue(cell.contentAccessibilityActions.isEmpty)
 
         message.backingTextMessageData.mentions = [mention]
-        XCTAssertEqual(cell.inlineLinkAccessibilityActions.count, 1)
-        XCTAssertTrue(cell.inlineLinkAccessibilityActions[0].name.contains("Bruno"))
+        XCTAssertEqual(cell.contentAccessibilityActions.count, 1)
+        XCTAssertTrue(cell.contentAccessibilityActions[0].name.contains("Bruno"))
 
         cell.prepareForReuse()
-        XCTAssertTrue(cell.inlineLinkAccessibilityActions.isEmpty)
+        XCTAssertTrue(cell.contentAccessibilityActions.isEmpty)
     }
 
     // MARK: - Snapshot Tests

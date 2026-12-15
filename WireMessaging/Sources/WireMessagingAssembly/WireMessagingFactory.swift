@@ -17,12 +17,12 @@
 //
 
 public import Foundation
-public import UIKit
 import SwiftUI
+public import UIKit
 public import WireData
 public import WireFoundation
-public import WireMessagingDomain
 import WireMessagingData
+public import WireMessagingDomain
 public import WireMessagingUI
 
 public struct WireMessagingFactory {

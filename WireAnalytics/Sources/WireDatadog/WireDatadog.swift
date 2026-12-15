@@ -16,14 +16,13 @@
 // along with this program. If not, see http://www.gnu.org/licenses/.
 //
 
-public import Foundation
-public import WireLogging
-
 import CryptoKit
 import DatadogCore
 import DatadogLogs
 import DatadogTrace
+public import Foundation
 import UIKit
+public import WireLogging
 
 public final class WireDatadog {
 

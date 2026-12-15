@@ -19,6 +19,7 @@
 import Foundation
 
 public class ReplaceSelfMLSKeyPackagesAction: EntityAction {
+
     // MARK: - Types
 
     public typealias Result = Void

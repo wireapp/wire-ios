@@ -19,9 +19,9 @@
 import NeedleFoundation
 import SwiftUI
 import WireAuthenticationAPI
-import WireNetwork
-internal import WireAuthenticationUI
 internal import WireAuthenticationLogic
+internal import WireAuthenticationUI
+import WireNetwork
 import WireReusableUIComponents
 
 protocol ReloginViaEmailComponentDependency: Dependency {

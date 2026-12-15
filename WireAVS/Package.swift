@@ -17,8 +17,8 @@ let package = Package(
     targets: [
         .binaryTarget(
             name: "WireAVS",
-            url: "https://github.com/wireapp/wire-avs/releases/download/10.5.19/avs.xcframework.zip",
-            checksum: "637e71bb26ae8d50446e500fd4141bcdb8ee4a13bc6bb1d861d6d656780e2d77"
+            url: "https://github.com/wireapp/wire-avs/releases/download/10.5.53/avs.xcframework.zip",
+            checksum: "cd14e779a63109cfb6f3236ccae05658340d2f205cd9700199b18e3f2d3baf5f"
         )
     ]
 )

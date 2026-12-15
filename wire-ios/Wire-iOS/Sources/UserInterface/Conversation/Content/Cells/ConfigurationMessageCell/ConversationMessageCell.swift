@@ -84,7 +84,9 @@ protocol ConversationMessageCell: UIView {
 
     var actionController: ConversationMessageActionController? { get set }
 
-    var inlineLinkAccessibilityActions: [UIAccessibilityCustomAction] { get }
+    /// VoiceOver actions for interactive content inside the cell, such as links, mentions or a quoted message.
+    /// The table view cell adds them after the message actions when VoiceOver asks for its actions.
+    var contentAccessibilityActions: [UIAccessibilityCustomAction] { get }
 
     /// Creates an alert controller for available message actions.
     var menuPresenter: ConversationMessageCellMenuPresenter? { get }
@@ -106,7 +108,7 @@ protocol ConversationMessageCell: UIView {
 
 extension ConversationMessageCell {
 
-    var inlineLinkAccessibilityActions: [UIAccessibilityCustomAction] { [] }
+    var contentAccessibilityActions: [UIAccessibilityCustomAction] { [] }
 
     var selectionView: UIView? {
         nil
@@ -262,18 +264,14 @@ extension ConversationMessageCellDescription {
             actionController?.message = message
         }
         cell.accessibilityIdentifier = accessibilityIdentifier
-        let messageActions = actionController?.makeAccessibilityActions()
-        let linkActions = cell.cellView.inlineLinkAccessibilityActions
-        cell.accessibilityCustomActions = linkActions.isEmpty ? messageActions : (messageActions ?? []) + linkActions
+        cell.accessibilityCustomActions = actionController?.makeAccessibilityActions()
         return cell
     }
 
     func configureCell(_ cell: UITableViewCell, animated: Bool = false) {
         guard let adapterCell = cell as? ConversationMessageCellTableViewAdapter<Self> else { return }
         configureContentView(adapterCell.cellView)
-        let messageActions = actionController?.makeAccessibilityActions()
-        let linkActions = adapterCell.cellView.inlineLinkAccessibilityActions
-        cell.accessibilityCustomActions = linkActions.isEmpty ? messageActions : (messageActions ?? []) + linkActions
+        cell.accessibilityCustomActions = actionController?.makeAccessibilityActions()
     }
 
     func configureContentView(_ cellView: any UIView & ConversationMessageCell, animated: Bool = false) {

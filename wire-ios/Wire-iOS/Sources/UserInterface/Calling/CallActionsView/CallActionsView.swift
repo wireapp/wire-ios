@@ -161,7 +161,7 @@ final class CallActionsView: UIView {
             NSLayoutConstraint.activate(isCompact ? self.compactConstraints : self.regularConstraints)
         }
 
-        if animated && !ProcessInfo.processInfo.isRunningTests {
+        if animated, !ProcessInfo.processInfo.isRunningTests {
             UIView.animate(easing: .easeInOutSine, duration: 0.1, animations: block)
         } else {
             block()

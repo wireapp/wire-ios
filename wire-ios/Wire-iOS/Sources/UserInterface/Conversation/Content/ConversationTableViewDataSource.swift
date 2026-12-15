@@ -276,7 +276,6 @@ final class ConversationTableViewDataSource: NSObject {
                 continue
             }
             if let cell = tableView.cellForRow(at: IndexPath(row: row, section: section)) {
-                cell.accessibilityCustomActions = sectionController.actionController?.makeAccessibilityActions()
                 description.configureCell(cell, animated: true)
             }
         }
@@ -891,13 +890,13 @@ extension ConversationTableViewDataSource {
 
             // filter redundant status cells
             if isMessageStatus(
-                of: previousSectionIndex,
-                redundantTo: currentSectionIndex,
-                in: sections,
-                selfUser: selfUser,
-                messages: messages
-            ),
-                messages.indices.contains(previousSectionIndex) {
+                   of: previousSectionIndex,
+                   redundantTo: currentSectionIndex,
+                   in: sections,
+                   selfUser: selfUser,
+                   messages: messages
+               ),
+               messages.indices.contains(previousSectionIndex) {
 
                 // collapse the status view's height
                 let previousMessage = messages[previousSectionIndex]

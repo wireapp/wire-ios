@@ -16,9 +16,8 @@
 // along with this program. If not, see http://www.gnu.org/licenses/.
 //
 
-package import WireFoundation
-
 import Foundation
+package import WireFoundation
 
 package actor FetchUpcomingMeetingsUseCase: FetchUpcomingMeetingsUseCaseProtocol {
 

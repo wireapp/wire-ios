@@ -179,7 +179,7 @@ package struct ConversationSharedDriveOptionsView: View {
                 if let image = iconData.image {
                     Image(uiImage: image)
                         .resizable()
-                        .aspectRatio(contentMode: .fill)
+                        .scaledToFill()
                 } else {
                     Color(uiColor: iconData.color)
 
@@ -194,7 +194,7 @@ package struct ConversationSharedDriveOptionsView: View {
             } else {
                 Image(.unavailableUser)
                     .resizable()
-                    .aspectRatio(contentMode: .fit)
+                    .scaledToFit()
             }
         }
         .clipShape(Circle())

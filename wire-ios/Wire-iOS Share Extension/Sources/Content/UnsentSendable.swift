@@ -494,6 +494,7 @@ class UnsentFileSendable: UnsentSendableBase, UnsentSendable {
 }
 
 extension AccountManager {
+
     // MARK: - Host App State
 
     static var sharedAccountManager: AccountManager? {

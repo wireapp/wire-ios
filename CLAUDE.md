@@ -1,1 +1,1 @@
-Please refer to AGENTS.md for full instructions
+@AGENTS.md

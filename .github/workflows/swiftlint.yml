@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-24.04
     if: ${{ github.event.pull_request.draft != true && github.event_name != 'merge_group' }}
     container:
-      image: ghcr.io/realm/swiftlint:0.61.0
+      image: ghcr.io/realm/swiftlint@sha256:f47e083201e47a136cda5ae847595bfe00226c444ca226fa74fa5dc648a9b057 # 0.65.1
 
     steps:
 

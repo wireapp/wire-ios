@@ -360,6 +360,18 @@ internal enum L10n {
         /// Use code format
         internal static let description = L10n.tr("Accessibility", "conversation.codeButton.description", fallback: "Use code format")
       }
+      internal enum ContentAction {
+        /// Call
+        internal static let call = L10n.tr("Accessibility", "conversation.contentAction.call", fallback: "Call")
+        /// Open Profile
+        internal static let openProfile = L10n.tr("Accessibility", "conversation.contentAction.openProfile", fallback: "Open Profile")
+        /// Send email
+        internal static let sendEmail = L10n.tr("Accessibility", "conversation.contentAction.sendEmail", fallback: "Send email")
+        /// Show in Maps
+        internal static let showInMaps = L10n.tr("Accessibility", "conversation.contentAction.showInMaps", fallback: "Show in Maps")
+        /// Visit Link
+        internal static let visitLink = L10n.tr("Accessibility", "conversation.contentAction.visitLink", fallback: "Visit Link")
+      }
       internal enum Create {
         internal enum Channel {
           /// Go back to new conversation overview
@@ -407,8 +419,8 @@ internal enum L10n {
         internal static let description = L10n.tr("Accessibility", "conversation.mentionButton.description", fallback: "Mention someone")
       }
       internal enum MentionSuggestion {
-        /// Double tap to mention
-        internal static let hint = L10n.tr("Accessibility", "conversation.mentionSuggestion.hint", fallback: "Double tap to mention")
+        /// Double tap to mention this person
+        internal static let hint = L10n.tr("Accessibility", "conversation.mentionSuggestion.hint", fallback: "Double tap to mention this person")
       }
       internal enum MessageInfo {
         /// Double tap to hide or show message info
@@ -455,6 +467,14 @@ internal enum L10n {
         internal static let description = L10n.tr("Accessibility", "conversation.profileImage.description", fallback: "Profile picture")
         /// Double tap to open profile
         internal static let hint = L10n.tr("Accessibility", "conversation.profileImage.hint", fallback: "Double tap to open profile")
+      }
+      internal enum Reply {
+        /// In reply to %@
+        internal static func description(_ p1: Any) -> String {
+          return L10n.tr("Accessibility", "conversation.reply.description", String(describing: p1), fallback: "In reply to %@")
+        }
+        /// Open original message
+        internal static let openOriginal = L10n.tr("Accessibility", "conversation.reply.openOriginal", fallback: "Open original message")
       }
       internal enum ScrollToBottomButton {
         /// Scroll to the bottom of the conversation
@@ -1467,6 +1487,12 @@ internal enum L10n {
       }
     }
     internal enum Call {
+      /// You were muted by %@
+      internal static func remoteMutedBy(_ p1: Any) -> String {
+        return L10n.tr("Localizable", "call.remote_muted_by", String(describing: p1), fallback: "You were muted by %@")
+      }
+      /// You were muted by an admin
+      internal static let remoteMutedByAdmin = L10n.tr("Localizable", "call.remote_muted_by_admin", fallback: "You were muted by an admin")
       internal enum Actions {
         internal enum Label {
           /// Accept call

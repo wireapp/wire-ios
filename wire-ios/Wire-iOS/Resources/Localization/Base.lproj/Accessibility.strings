@@ -34,6 +34,15 @@
 "conversation.verifiedIcon.description" = "Verified";
 "conversation.linkPreviewImage.description" = "Preview image for link to %@";
 "conversation.linkPreviewImage.fallbackDescription" = "Link preview image";
+// Accessibility label prefix for a reply. %@ is the name of the quoted message's sender.
+"conversation.reply.description" = "In reply to %@";
+"conversation.reply.openOriginal" = "Open original message";
+// VoiceOver action names for phone numbers, email addresses and street addresses in a message. Followed by ": " and the detected text.
+"conversation.contentAction.openProfile" = "Open Profile";
+"conversation.contentAction.visitLink" = "Visit Link";
+"conversation.contentAction.call" = "Call";
+"conversation.contentAction.sendEmail" = "Send email";
+"conversation.contentAction.showInMaps" = "Show in Maps";
 
 "conversation.messageStatus.sending" = "Sending";
 "conversation.messageStatus.sent" = "Sent";
@@ -47,7 +56,7 @@
 "conversation.hideFormattingButton.description" = "Hide formatting options";
 "conversation.timerButton.description" = "Set a timer for self-deleting messages";
 "conversation.mentionButton.description" = "Mention someone";
-"conversation.mentionSuggestion.hint" = "Double tap to mention";
+"conversation.mentionSuggestion.hint" = "Double tap to mention this person";
 "conversation.cameraButton.description" = "Take or select a photo";
 "conversation.camera.maximizeButton.description" = "Maximize view";
 "conversation.sketchButton.description" = "Open sketch to draw or write";
