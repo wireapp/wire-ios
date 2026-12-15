@@ -340,16 +340,24 @@ class MeetingFormPage: PageModel {
             throw RuntimeError("Meeting form did not close after save")
         }
 
-        // The confirmation sheet can appear after the form disappears.
-        let confirmationClose = app.buttons["meetingCreationConfirmationClose"]
-        if confirmationClose.waitForExistence(timeout: 5), !confirmationClose.waitAndTap() {
-            throw RuntimeError("Meeting link confirmation close button was not tappable")
+        let confirmationClose = app.buttons[Locators.WireMeetings.MeetingLink.confirmationClose.rawValue]
+        let scheduleButton = app.buttons[Locators.WireMeetings.MeetingsPage.scheduleButton.rawValue]
+        let ready = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            if confirmationClose.exists { return confirmationClose.isHittable }
+            // The Schedule button is disabled while a confirmation is pending.
+            return scheduleButton.exists && scheduleButton.isEnabled && scheduleButton.isHittable
+        }, object: nil)
+        guard XCTWaiter.wait(for: [ready], timeout: 5) == .completed else {
+            throw RuntimeError("Meeting confirmation and calendar were unavailable after save")
         }
-
-        let meetingsPage = try MeetingsPage()
-        guard confirmationClose.waitToDisappear(andThenWaitFor: meetingsPage.createMeetingButton) else {
-            throw RuntimeError("Meetings list was not interactive after save")
+        if confirmationClose.exists {
+            guard confirmationClose.waitAndTap() else {
+                throw RuntimeError("Meeting link confirmation close button was not tappable")
+            }
+            guard confirmationClose.waitToDisappear(andThenWaitFor: scheduleButton) else {
+                throw RuntimeError("Meetings list was not interactive after save")
+            }
         }
-        return meetingsPage
+        return try MeetingsPage()
     }
 }
