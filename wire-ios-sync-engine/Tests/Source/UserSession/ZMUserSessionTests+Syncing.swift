@@ -191,7 +191,11 @@ final class ZMUserSessionTests_Syncing: ZMUserSessionTestsBase {
         let syncState = try XCTUnwrap(sut.clientSessionComponent?.syncStateSubject)
 
         sut.notifyAVSDidProcessEvents()
-        sut.tearDown()
+        let tearDownCompleted = expectation(description: "teardown completed")
+        sut.tearDown {
+            tearDownCompleted.fulfill()
+        }
+        await fulfillment(of: [tearDownCompleted], timeout: 10)
         XCTAssertFalse(uiMOC.zm_isUserInterfaceContext)
 
         syncState.send(.suspended)

@@ -82,6 +82,7 @@ package final class WireDriveDirectUploadSession: NSObject, WireDriveDirectUploa
 
     private struct State {
         var sink: (any WireDriveDirectUploadEventSink)?
+        var isInvalidated = false
         var buffer: [WireDriveDirectUploadSessionEvent] = []
         var throttles: [Int: ProgressThrottle] = [:]
         var responseBodies: [Int: Data] = [:]
@@ -158,7 +159,10 @@ package final class WireDriveDirectUploadSession: NSObject, WireDriveDirectUploa
     }
 
     package func setEventSink(_ sink: any WireDriveDirectUploadEventSink) async {
-        lock.withLock { $0.sink = sink }
+        lock.withLock {
+            guard !$0.isInvalidated else { return }
+            $0.sink = sink
+        }
         scheduleFlush()
     }
 
@@ -168,6 +172,12 @@ package final class WireDriveDirectUploadSession: NSObject, WireDriveDirectUploa
 
     package func invalidate() async {
         WireLogger.wireDrive.info("invalidating drive upload session")
+        lock.withLock {
+            // The manager owns this session and retains the account through its access-token provider.
+            $0.isInvalidated = true
+            $0.sink = nil
+            $0.buffer.removeAll()
+        }
         session.invalidateAndCancel()
     }
 
@@ -175,6 +185,7 @@ package final class WireDriveDirectUploadSession: NSObject, WireDriveDirectUploa
 
     private func enqueue(_ event: WireDriveDirectUploadSessionEvent) {
         lock.withLock { state in
+            guard !state.isInvalidated else { return }
             if state.buffer.count >= Constants.maximumBufferedEvents {
                 if let index = state.buffer.firstIndex(where: \.isProgress) {
                     state.buffer.remove(at: index)

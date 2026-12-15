@@ -37,6 +37,16 @@ struct RemoveEARKeysUseCaseTests {
         self.sut = RemoveEARKeysUseCase(keyRepository: mockKeyRepository)
     }
 
+    @Test
+    func removalReportsFailureAfterAttemptingEveryKey() {
+        struct Failure: Error {}
+        mockKeyRepository.deletePublicKeyDescription_MockMethod = { _ in throw Failure() }
+        #expect(throws: Failure.self) { try sut.removeKeys(accountID: accountID) }
+        #expect(mockKeyRepository.deletePublicKeyDescription_Invocations.count == 2)
+        #expect(mockKeyRepository.deletePrivateKeyDescription_Invocations.count == 2)
+        #expect(mockKeyRepository.deleteDatabaseKeyDescription_Invocations.count == 1)
+    }
+
     @Test("Deletes all five EAR keys with correct descriptions")
     func invoke_deletesAllExpectedKeys() {
         // When
