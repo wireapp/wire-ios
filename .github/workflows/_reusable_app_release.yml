@@ -40,8 +40,6 @@ on:
         required: true
       WIRE_INTERNAL_GITHUB_TOKEN:
         required: true
-      APPCENTER_API_TOKEN:
-        required: true
       AWS_ACCESS_KEY_ID:
         required: true
       AWS_SECRET_ACCESS_KEY:
@@ -69,7 +67,7 @@ on:
       BETA_TESTFLIGHT_LINK:
         required: true
       EDGE_TESTFLIGHT_LINK:
-        required: true
+        required: false
       COUNTLY_PRODUCTION_KEY:
         required: true
       COUNTLY_INTERNAL_KEY:
@@ -112,8 +110,6 @@ jobs:
       MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
       WIRE_INTERNAL_GITHUB_USER: ${{ secrets.WIRE_INTERNAL_GITHUB_USER }}
       WIRE_INTERNAL_GITHUB_TOKEN: ${{ secrets.WIRE_INTERNAL_GITHUB_TOKEN }}
-      APPCENTER_API_TOKEN: ${{ secrets.APPCENTER_API_TOKEN }}
-      APPCENTER_OWNER_NAME: "Wire"
       S3_BUCKET: "z-lohika"
       AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }} 
