@@ -124,6 +124,39 @@ final class LinkInteractionTextViewTests: XCTestCase {
         XCTAssertEqual(recorder.openedURLs, [URL(string: "https://wire.com")!])
     }
 
+    func testAccessibilityActionForMarkdownTelLinkUsesConfirmation() throws {
+        try assertMarkdownSystemLinkUsesConfirmation(text: "call", url: URL(string: "tel:123")!)
+    }
+
+    func testAccessibilityActionForMarkdownLinkWithPhoneNumberTextUsesConfirmation() throws {
+        try assertMarkdownSystemLinkUsesConfirmation(text: "+1 (408) 555-0123", url: URL(string: "tel:999")!)
+    }
+
+    private func assertMarkdownSystemLinkUsesConfirmation(text: String, url: URL) throws {
+        let recorder = InteractionRecorder()
+        sut.interactionDelegate = recorder
+        var systemURLs: [URL] = []
+        sut.openSystemURL = { systemURLs.append($0) }
+        sut.attributedText = NSAttributedString(
+            string: text,
+            attributes: [.markdownID: Markdown.link, .link: url]
+        )
+        let previousPresenter = UIApplication.shared.topmostViewController(onlyFullScreen: false)
+        defer {
+            if let alert = previousPresenter?.presentedViewController as? UIAlertController {
+                alert.dismiss(animated: false)
+            }
+        }
+
+        let actions = sut.makeAccessibilityLinkActions { _ in true }
+
+        XCTAssertEqual(actions.map(\.name), ["\(L10n.Localizable.Content.Message.OpenLinkAlert.title): \(text)"])
+        let action = try XCTUnwrap(actions.first)
+        XCTAssertTrue(try XCTUnwrap(action.actionHandler)(action))
+        XCTAssertTrue(recorder.openedURLs.isEmpty)
+        XCTAssertTrue(systemURLs.isEmpty)
+    }
+
     func testAccessibilityActionForPlainURLIsRejectedAfterTextChanged() throws {
         let recorder = InteractionRecorder()
         sut.interactionDelegate = recorder

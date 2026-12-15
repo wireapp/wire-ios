@@ -125,7 +125,11 @@ final class LinkInteractionTextView: UITextView {
         let fullRange = NSRange(location: 0, length: text.length)
         var links: [AccessibilityLink] = []
         text.enumerateAttribute(.link, in: fullRange) { value, range, _ in
-            guard let url = value as? URL, !dataDetectedURLSchemes.contains(url.scheme ?? "") else { return }
+            // Markdown links keep their attribute whatever the scheme, so they still get the confirmation alert.
+            guard let url = value as? URL,
+                  !dataDetectedURLSchemes.contains(url.scheme ?? "")
+                  || text.ranges(containing: .link, inRange: range) == [range]
+            else { return }
             links.append(AccessibilityLink(kind: .attributed, url: url, range: range))
         }
 
