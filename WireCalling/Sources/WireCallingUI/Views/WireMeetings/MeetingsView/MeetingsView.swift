@@ -127,8 +127,10 @@ struct MeetingsView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 MeetingsEmptyStateView(
-                    title: Strings.EmptyState.Next.title,
-                    subtitle: canManageMeetings ? Strings.EmptyState.Next.subtitle : nil
+                    title: canManageMeetings
+                        ? Strings.EmptyState.Next.title : Strings.EmptyState.JoinOnly.title,
+                    subtitle: canManageMeetings
+                        ? Strings.EmptyState.Next.subtitle : Strings.EmptyState.JoinOnly.subtitle
                 )
             }
         } else {

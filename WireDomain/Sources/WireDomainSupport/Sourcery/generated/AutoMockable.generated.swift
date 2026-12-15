@@ -768,6 +768,29 @@ public class MockConversationLocalStoreProtocol: ConversationLocalStoreProtocol 
         await mock(conversation, id, isFederationEnabled, isMLSEnabled, shouldApply)
     }
 
+    // MARK: - storePendingMLSGroupForIncomingCall
+
+    public var storePendingMLSGroupForIncomingCallSelfUserID_Invocations: [(conversation: WireDomain.Conversation, selfUserID: UUID)] = []
+    public var storePendingMLSGroupForIncomingCallSelfUserID_MockError: Error?
+    public var storePendingMLSGroupForIncomingCallSelfUserID_MockMethod: ((WireDomain.Conversation, UUID) async throws -> Bool)?
+    public var storePendingMLSGroupForIncomingCallSelfUserID_MockValue: Bool?
+
+    public func storePendingMLSGroupForIncomingCall(_ conversation: WireDomain.Conversation, selfUserID: UUID) async throws -> Bool {
+        storePendingMLSGroupForIncomingCallSelfUserID_Invocations.append((conversation: conversation, selfUserID: selfUserID))
+
+        if let error = storePendingMLSGroupForIncomingCallSelfUserID_MockError {
+            throw error
+        }
+
+        if let mock = storePendingMLSGroupForIncomingCallSelfUserID_MockMethod {
+            return try await mock(conversation, selfUserID)
+        } else if let mock = storePendingMLSGroupForIncomingCallSelfUserID_MockValue {
+            return mock
+        } else {
+            fatalError("no mock for `storePendingMLSGroupForIncomingCallSelfUserID`")
+        }
+    }
+
     // MARK: - storeConversation
 
     public var storeConversationNeedsBackendUpdateConversationIDConversationDomain_Invocations: [(needsBackendUpdate: Bool, conversationID: UUID, conversationDomain: String)] = []
