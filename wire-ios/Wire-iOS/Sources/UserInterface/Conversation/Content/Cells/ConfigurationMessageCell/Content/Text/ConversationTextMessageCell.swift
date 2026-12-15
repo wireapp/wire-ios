@@ -81,7 +81,7 @@ final class ConversationTextMessageCell: UIView, ConversationMessageCell, TextVi
     private var accentColorChangeHandler: AccentColorChangeHandler?
     private var isObfuscated = true
 
-    var inlineLinkAccessibilityActions: [UIAccessibilityCustomAction] {
+    var contentAccessibilityActions: [UIAccessibilityCustomAction] {
         guard !isObfuscated else { return [] }
         return messageTextView.makeAccessibilityLinkActions { [weak self] url in
             guard let self, !isObfuscated else { return false }

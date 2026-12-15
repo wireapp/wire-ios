@@ -401,7 +401,7 @@ final class SettingsClientViewController: UIViewController,
         withSender sender: Any?
     ) {
         if action == #selector(UIResponder.copy(_:)) {
-            UIPasteboard.general.string = self.userClient.information
+            UIPasteboard.general.string = userClient.information
         }
     }
 

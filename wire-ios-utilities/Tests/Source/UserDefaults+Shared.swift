@@ -27,13 +27,13 @@ final class UserDefaults_SharedTests {
         UserDefaults.shared().removeObject(forKey: ZMCookieKeyKey)
     }
 
-    @Test()
+    @Test
     func `existingCookiesKey defaults to nil`() {
         // Given, When, Then
         #expect(UserDefaults.existingCookiesKey == nil)
     }
 
-    @Test()
+    @Test
     func `existingCookiesKey returns cookiesKey if set`() throws {
         // Given
         let key = try #require(UserDefaults.cookiesKey()) // This call creates the key in UserDefaults

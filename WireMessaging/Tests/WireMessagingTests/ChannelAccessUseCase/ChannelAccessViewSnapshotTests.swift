@@ -18,13 +18,10 @@
 
 import Foundation
 import UIKit
-
-import WireTestingPackage
-import XCTest
-
 import WireMessagingDomain
 import WireMessagingUI
-
+import WireTestingPackage
+import XCTest
 @testable import WireMessagingDomainSupport
 
 final class ChannelAccessViewSnapshotTests: XCTestCase {

@@ -33,18 +33,6 @@
   "testTargets" : [
     {
       "skippedTests" : [
-        "AssetV3UploadRequestStrategyTests",
-        "AssetV3UploadRequestStrategyTests\/testThatItAddsAssetId_OnSuccessfulResponse()",
-        "AssetV3UploadRequestStrategyTests\/testThatItCancelsRequest_WhenTransferStateChangesToUploadingCancelled()",
-        "AssetV3UploadRequestStrategyTests\/testThatItDoesNotGenerateRequestForDeliveredMessages()",
-        "AssetV3UploadRequestStrategyTests\/testThatItDoesNotGenerateRequestForVersion2Assets()",
-        "AssetV3UploadRequestStrategyTests\/testThatItDoesNotGenerateRequestWhenTransferStateIsNotUploading()",
-        "AssetV3UploadRequestStrategyTests\/testThatItDoesNotGenerateRequestWhilePreprocessingIsNotCompleted()",
-        "AssetV3UploadRequestStrategyTests\/testThatItDoesNotUpdateTransferState_OnSuccessfulResponse_WhenThereIsMoreAssetsToUpload()",
-        "AssetV3UploadRequestStrategyTests\/testThatItExpiresTheMessage_OnPermanentFailureResponse()",
-        "AssetV3UploadRequestStrategyTests\/testThatItGeneratesRequestWhenAssetIsPreprocessed()",
-        "AssetV3UploadRequestStrategyTests\/testThatItUpdatesTransferState_OnSuccessfulResponse()",
-        "AssetV3UploadRequestStrategyTests\/testThatItUpdatesUploadProgress()",
         "FetchClientRequestStrategyTests",
         "FetchClientRequestStrategyTests\/testThatItAddsFetchedClientToIgnoredClientsWhenClientDoesNotExist()",
         "FetchClientRequestStrategyTests\/testThatItAddsFetchedClientToIgnoredClientsWhenClientHasNoSession()",

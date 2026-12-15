@@ -16,10 +16,9 @@
 // along with this program. If not, see http://www.gnu.org/licenses/.
 //
 
+import Foundation
 package import WireCallingDomain
 package import WireFoundation
-
-import Foundation
 import WireLogging
 
 @Observable
@@ -236,7 +235,7 @@ package final class MeetingFormViewModel {
             let meeting = try await saveMeeting()
             onSuccess(meeting)
         } catch let CreateMeetingUseCaseError.participantsNotAdded(meeting, participants),
-                    let UpdateMeetingUseCaseError.participantsNotAdded(meeting, participants) {
+           let UpdateMeetingUseCaseError.participantsNotAdded(meeting, participants) {
             meetingWithParticipantsNotAdded = meeting
             participantsNotAdded = participants
             hasParticipantsNotAddedAlert = true

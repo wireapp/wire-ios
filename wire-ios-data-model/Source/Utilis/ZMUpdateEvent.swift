@@ -16,6 +16,7 @@
 // along with this program. If not, see http://www.gnu.org/licenses/.
 //
 
+import Foundation
 import GenericMessageProtocol
 import WireLogging
 
@@ -23,8 +24,6 @@ public enum UpdateEventSource: String {
     case pushChannel
     case notificationsStream
 }
-
-import Foundation
 
 public extension ZMUpdateEvent {
     var messageNonce: UUID? {

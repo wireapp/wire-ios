@@ -37,12 +37,13 @@ final class LinkInteractionTextViewTests: XCTestCase {
     func testAccessibilityActionsUseAttributedLinksAndDistinctNames() throws {
         let recorder = InteractionRecorder()
         sut.interactionDelegate = recorder
-        let text = NSMutableAttributedString(string: "🔗 details details details 12345")
+        let text = NSMutableAttributedString(string: "🔗 details details details abcde")
         let firstURL = URL(string: "https://example.com/first")!
         let secondURL = URL(string: "https://example.com/second")!
         text.addAttribute(.link, value: firstURL, range: NSRange(location: 3, length: 7))
         text.addAttribute(.link, value: secondURL, range: NSRange(location: 11, length: 7))
         text.addAttribute(.link, value: firstURL, range: NSRange(location: 19, length: 7))
+        // System data detector attributes are ignored; detection is done on the text instead.
         text.addAttribute(.link, value: URL(string: "tel:12345")!, range: NSRange(location: 27, length: 5))
         sut.attributedText = text
 
@@ -54,6 +55,155 @@ final class LinkInteractionTextViewTests: XCTestCase {
             XCTAssertTrue(try XCTUnwrap(action.actionHandler)(action))
         }
         XCTAssertEqual(recorder.openedURLs, [firstURL, secondURL])
+    }
+
+    func testAccessibilityActionsIncludePlainURLsWithoutLinkAttribute() throws {
+        let recorder = InteractionRecorder()
+        sut.interactionDelegate = recorder
+        var systemURLs: [URL] = []
+        sut.openSystemURL = { systemURLs.append($0) }
+        let mentionURL = URL(string: "https://example.com/attributed")!
+        let text = NSMutableAttributedString(
+            string: "@Bob see https://wire.com for details or mail test@example.com"
+        )
+        text.addAttribute(.link, value: mentionURL, range: NSRange(location: 0, length: 4))
+        sut.attributedText = text
+
+        let actions = sut.makeAccessibilityLinkActions { _ in true }
+
+        XCTAssertEqual(actions.map(\.name), [
+            "\(L10n.Accessibility.Conversation.ContentAction.visitLink): @Bob",
+            "\(L10n.Accessibility.Conversation.ContentAction.visitLink): https://wire.com",
+            "\(L10n.Accessibility.Conversation.ContentAction.sendEmail): test@example.com"
+        ])
+        for action in actions {
+            XCTAssertTrue(try XCTUnwrap(action.actionHandler)(action))
+        }
+        XCTAssertEqual(recorder.openedURLs, [mentionURL, URL(string: "https://wire.com")!])
+        XCTAssertEqual(systemURLs, [URL(string: "mailto:test@example.com")!])
+    }
+
+    func testAccessibilityActionsOpenPhoneNumbersAndAddressesWithTheSystem() throws {
+        let recorder = InteractionRecorder()
+        sut.interactionDelegate = recorder
+        var systemURLs: [URL] = []
+        sut.openSystemURL = { systemURLs.append($0) }
+        sut.attributedText = NSAttributedString(
+            string: "Call +1 (408) 555-0123 or visit 1 Infinite Loop, Cupertino, CA 95014"
+        )
+
+        let actions = sut.makeAccessibilityLinkActions { _ in true }
+
+        XCTAssertEqual(actions.count, 2)
+        XCTAssertTrue(actions[0].name.hasPrefix(L10n.Accessibility.Conversation.ContentAction.call))
+        XCTAssertTrue(actions[1].name.hasPrefix(L10n.Accessibility.Conversation.ContentAction.showInMaps))
+        for action in actions {
+            XCTAssertTrue(try XCTUnwrap(action.actionHandler)(action))
+        }
+        XCTAssertEqual(systemURLs.first, URL(string: "tel:+14085550123"))
+        XCTAssertEqual(systemURLs.last?.scheme, "maps")
+        XCTAssertTrue(recorder.openedURLs.isEmpty)
+    }
+
+    func testActionNameShortensLongLinkTextInTheMiddle() {
+        let shortText = String(repeating: "a", count: 80)
+        XCTAssertEqual(LinkInteractionTextView.actionNameText(for: shortText), shortText)
+
+        let longText = "https://example.com/" + String(repeating: "a", count: 100) + "/end-of-the-url.html"
+        let name = LinkInteractionTextView.actionNameText(for: longText)
+        XCTAssertEqual(name.count, 80)
+        XCTAssertTrue(name.hasPrefix("https://example.com/"))
+        XCTAssertTrue(name.hasSuffix("…/end-of-the-url.html"))
+    }
+
+    func testTelURLKeepsOnlyTheMainNumber() {
+        XCTAssertEqual(
+            LinkInteractionTextView.telURL(forPhoneNumber: "+1 (408) 555-0123 ext. 12"),
+            URL(string: "tel:+14085550123")
+        )
+        XCTAssertEqual(
+            LinkInteractionTextView.telURL(forPhoneNumber: "030 1234567 x89"),
+            URL(string: "tel:0301234567")
+        )
+        XCTAssertEqual(
+            LinkInteractionTextView.telURL(forPhoneNumber: "030 1234567,89"),
+            URL(string: "tel:0301234567")
+        )
+    }
+
+    func testTelURLConvertsDigitsOfOtherScriptsAndRejectsNonDigits() {
+        XCTAssertEqual(
+            LinkInteractionTextView.telURL(forPhoneNumber: "\u{FF0B}\u{FF14}\u{FF19} \u{FF13}\u{FF10}"),
+            URL(string: "tel:+4930")
+        )
+        XCTAssertEqual(
+            LinkInteractionTextView.telURL(forPhoneNumber: "\u{0660}\u{0661}\u{0662}"),
+            URL(string: "tel:012")
+        )
+        XCTAssertEqual(LinkInteractionTextView.telURL(forPhoneNumber: "123\u{00B2}4"), URL(string: "tel:123"))
+        XCTAssertNil(LinkInteractionTextView.telURL(forPhoneNumber: "+"))
+    }
+
+    func testAccessibilityActionForDetectedLinkIgnoresSystemLinkAttributeAddedLater() throws {
+        let recorder = InteractionRecorder()
+        sut.interactionDelegate = recorder
+        sut.attributedText = NSAttributedString(string: "see https://wire.com")
+        let action = try XCTUnwrap(sut.makeAccessibilityLinkActions { _ in true }.first)
+
+        // Simulates UITextView's asynchronous data detection marking the URL with a different link.
+        let detected = NSMutableAttributedString(string: "see https://wire.com")
+        detected.addAttribute(
+            .link,
+            value: URL(string: "x-apple-data-detectors://0")!,
+            range: NSRange(location: 4, length: 16)
+        )
+        sut.attributedText = detected
+
+        XCTAssertTrue(try XCTUnwrap(action.actionHandler)(action))
+        XCTAssertEqual(recorder.openedURLs, [URL(string: "https://wire.com")!])
+    }
+
+    func testAccessibilityActionForMarkdownTelLinkUsesConfirmation() throws {
+        try assertMarkdownSystemLinkUsesConfirmation(text: "call", url: URL(string: "tel:123")!)
+    }
+
+    func testAccessibilityActionForMarkdownLinkWithPhoneNumberTextUsesConfirmation() throws {
+        try assertMarkdownSystemLinkUsesConfirmation(text: "+1 (408) 555-0123", url: URL(string: "tel:999")!)
+    }
+
+    private func assertMarkdownSystemLinkUsesConfirmation(text: String, url: URL) throws {
+        let recorder = InteractionRecorder()
+        sut.interactionDelegate = recorder
+        var systemURLs: [URL] = []
+        sut.openSystemURL = { systemURLs.append($0) }
+        sut.attributedText = NSAttributedString(
+            string: text,
+            attributes: [.markdownID: Markdown.link, .link: url]
+        )
+        var alerts: [UIAlertController] = []
+        sut.presentConfirmationAlert = { alerts.append($0) }
+
+        let actions = sut.makeAccessibilityLinkActions { _ in true }
+
+        XCTAssertEqual(actions.map(\.name), ["\(L10n.Accessibility.Conversation.ContentAction.visitLink): \(text)"])
+        let action = try XCTUnwrap(actions.first)
+        XCTAssertTrue(try XCTUnwrap(action.actionHandler)(action))
+        XCTAssertTrue(recorder.openedURLs.isEmpty)
+        XCTAssertTrue(systemURLs.isEmpty)
+        XCTAssertEqual(alerts.count, 1)
+        XCTAssertEqual(alerts.first?.message?.contains(url.absoluteString), true)
+    }
+
+    func testAccessibilityActionForPlainURLIsRejectedAfterTextChanged() throws {
+        let recorder = InteractionRecorder()
+        sut.interactionDelegate = recorder
+        sut.attributedText = NSAttributedString(string: "see https://wire.com")
+        let action = try XCTUnwrap(sut.makeAccessibilityLinkActions { _ in true }.first)
+
+        sut.attributedText = NSAttributedString(string: "see https://wire.de!")
+
+        XCTAssertFalse(try XCTUnwrap(action.actionHandler)(action))
+        XCTAssertTrue(recorder.openedURLs.isEmpty)
     }
 
     func testAccessibilityActionsRejectChangedLinksAndInvalidatedConfigurations() throws {
@@ -120,20 +270,16 @@ final class LinkInteractionTextViewTests: XCTestCase {
             string: "details",
             attributes: [.markdownID: Markdown.link, .link: url]
         )
-        let previousPresenter = UIApplication.shared.topmostViewController(onlyFullScreen: false)
-        defer {
-            if let alert = previousPresenter?.presentedViewController as? UIAlertController {
-                alert.dismiss(animated: false)
-            }
-        }
+        var alerts: [UIAlertController] = []
+        sut.presentConfirmationAlert = { alerts.append($0) }
         let action = try XCTUnwrap(sut.makeAccessibilityLinkActions { _ in true }.first)
 
         XCTAssertTrue(try XCTUnwrap(action.actionHandler)(action))
         XCTAssertTrue(recorder.openedURLs.isEmpty)
-        if let alert = previousPresenter?.presentedViewController as? UIAlertController {
-            XCTAssertEqual(alert.title, L10n.Localizable.Content.Message.OpenLinkAlert.title)
-            XCTAssertTrue(alert.message?.contains(url.absoluteString) == true)
-        }
+        XCTAssertEqual(alerts.count, 1)
+        let alert = try XCTUnwrap(alerts.first)
+        XCTAssertEqual(alert.title, L10n.Localizable.Content.Message.OpenLinkAlert.title)
+        XCTAssertTrue(alert.message?.contains(url.absoluteString) == true)
     }
 
     func testThatItOpensNormalLinks() {

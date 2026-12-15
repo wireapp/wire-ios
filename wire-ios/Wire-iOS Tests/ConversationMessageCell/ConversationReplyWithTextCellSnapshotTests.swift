@@ -54,7 +54,10 @@ final class ConversationReplyWithTextCellSnapshotTests: ConversationMessageSnaps
             userSession: nil
         ), animated: false)
 
-        XCTAssertEqual(cell.accessibilityLabel, "My reply")
+        // The label also describes the quote; without a quoted message it starts with "Original message".
+        let label = cell.accessibilityLabel ?? ""
+        XCTAssertTrue(label.hasPrefix(L10n.Localizable.Content.Message.originalLabel), label)
+        XCTAssertTrue(label.hasSuffix("My reply"), label)
         XCTAssertNil(cell.accessibilityHint)
     }
 
@@ -115,14 +118,59 @@ final class ConversationReplyWithTextCellSnapshotTests: ConversationMessageSnaps
             isObfuscated: false, userSession: nil
         ), animated: false)
         cell.message = message
-        XCTAssertTrue(cell.inlineLinkAccessibilityActions.isEmpty)
+        XCTAssertTrue(cell.contentAccessibilityActions.isEmpty)
 
         message.backingTextMessageData.mentions = [mention]
-        XCTAssertEqual(cell.inlineLinkAccessibilityActions.count, 1)
-        XCTAssertTrue(cell.inlineLinkAccessibilityActions[0].name.contains("Alice"))
+        XCTAssertEqual(cell.contentAccessibilityActions.count, 1)
+        XCTAssertTrue(cell.contentAccessibilityActions[0].name.contains("Alice"))
 
         cell.prepareForReuse()
-        XCTAssertTrue(cell.inlineLinkAccessibilityActions.isEmpty)
+        XCTAssertTrue(cell.contentAccessibilityActions.isEmpty)
+    }
+
+    func testReplyIsOneAccessibilityElementWithQuoteAndOpenOriginalAction() throws {
+        let quoteUser = MockUserType.createConnectedUser(name: "Bob", color: .green)
+        let quote = MockMessageFactory.textMessage(withText: "We should refactor this code")
+        quote.senderUser = quoteUser
+        quote.conversationLike = SwiftMockConversation()
+        quote.serverTimestamp = Date.distantPast
+        let cell = ConversationReplyWithTextCell(frame: .zero)
+        cell.configure(with: .init(
+            quotedMessage: quote, accentColor: .blue, messageReplyAttachmentsViewModel: nil,
+            attributedText: NSAttributedString(string: "That's a great point!"),
+            isObfuscated: false, userSession: nil
+        ), animated: false)
+        // The cell description resets the label after configuring the cell.
+        cell.accessibilityLabel = nil
+
+        XCTAssertTrue(cell.isAccessibilityElement)
+        let label = try XCTUnwrap(cell.accessibilityLabel)
+        XCTAssertTrue(label.hasPrefix(L10n.Accessibility.Conversation.Reply.description("Bob")))
+        XCTAssertTrue(label.contains("We should refactor this code"))
+        XCTAssertTrue(label.hasSuffix("That's a great point!"))
+        XCTAssertEqual(
+            cell.contentAccessibilityActions.map(\.name),
+            [L10n.Accessibility.Conversation.Reply.openOriginal]
+        )
+
+        cell.prepareForReuse()
+        XCTAssertTrue(cell.contentAccessibilityActions.isEmpty)
+    }
+
+    func testReplyAccessibilityLabelDescribesQuotedImage() throws {
+        let quote: MockMessage = MockMessageFactory.imageMessage(with: image(inTestBundleNamed: "unsplash_square.jpg"))
+        quote.senderUser = mockOtherUser
+        let cell = ConversationReplyWithTextCell(frame: .zero)
+        cell.configure(with: .init(
+            quotedMessage: quote, accentColor: .blue, messageReplyAttachmentsViewModel: nil,
+            attributedText: NSAttributedString(string: "Nice shot"),
+            isObfuscated: false, userSession: nil
+        ), animated: false)
+        cell.accessibilityLabel = nil
+
+        let label = try XCTUnwrap(cell.accessibilityLabel)
+        XCTAssertTrue(label.contains(L10n.Localizable.Conversation.InputBar.MessagePreview.image))
+        XCTAssertTrue(label.hasSuffix("Nice shot"))
     }
 
     // MARK: - Text quote variations

@@ -108,11 +108,11 @@ open class ZMMessageConfirmation: ZMManagedObject, ReadReceipt {
 
         return confirmedMesssageIds.compactMap { confirmedMessageId in
             guard let message = ZMMessage.fetch(
-                withNonce: confirmedMessageId,
-                for: conversation,
-                in: managedObjectContext
-            ),
-                !message.confirmations.contains(where: { $0.user == sender && $0.type == type }) else { return nil }
+                      withNonce: confirmedMessageId,
+                      for: conversation,
+                      in: managedObjectContext
+                  ),
+                  !message.confirmations.contains(where: { $0.user == sender && $0.type == type }) else { return nil }
 
             return ZMMessageConfirmation(
                 type: type,

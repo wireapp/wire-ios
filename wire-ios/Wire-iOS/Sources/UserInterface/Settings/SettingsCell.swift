@@ -215,7 +215,10 @@ class SettingsTableCell: SettingsTableCellProtocol {
 
     private func createConstraints() {
         let leadingConstraint = cellNameLabel.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 16)
-        leadingConstraint.priority = .defaultHigh
+        // Must stay above the label's horizontal compression resistance (`.defaultHigh`), otherwise long titles
+        // push the label past the leading edge instead of wrapping. Kept below `.required` so that
+        // `cellNameLabelToIconInset` wins when an icon is shown.
+        leadingConstraint.priority = .required - 1
 
         let trailingBoundaryView = accessoryView ?? contentView
 
