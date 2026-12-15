@@ -54,7 +54,10 @@ final class ConversationReplyWithTextCellSnapshotTests: ConversationMessageSnaps
             userSession: nil
         ), animated: false)
 
-        XCTAssertEqual(cell.accessibilityLabel, "My reply")
+        // The label also describes the quote; without a quoted message it starts with "Original message".
+        let label = cell.accessibilityLabel ?? ""
+        XCTAssertTrue(label.hasPrefix(L10n.Localizable.Content.Message.originalLabel), label)
+        XCTAssertTrue(label.hasSuffix("My reply"), label)
         XCTAssertNil(cell.accessibilityHint)
     }
 
