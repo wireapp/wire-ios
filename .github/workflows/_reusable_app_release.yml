@@ -11,10 +11,6 @@ on:
         description: 'Optional unique label for an in-house runner (overrides mac_runner)'
         type: string
         default: ''
-      signing_validation_role:
-        description: 'Participant a or b in the signing validation workflow'
-        type: string
-        default: ''
       is_cloud_build:
         type: boolean
         default: true
@@ -118,7 +114,7 @@ jobs:
   build_and_release:
     if: ${{ !cancelled() }}
     # GitHub-hosted jobs use the default six-hour limit; other runners keep the one-hour timeout.
-    timeout-minutes: ${{ inputs.fastlane_action == 'validate_signing' && 120 || inputs.mac_runner == 'github' && 360 || 60 }}
+    timeout-minutes: ${{ inputs.mac_runner == 'github' && 360 || 60 }}
     needs: changelog
     outputs:
       app_name: ${{ steps.build-info.outputs.app_name }}
@@ -139,7 +135,6 @@ jobs:
       SEND_TO_EXTERNALS: ${{ inputs.distribute_externals }}
       SKIP_SECURITY_TESTS: ${{ inputs.skip_security_tests }}
       DEBUG_BUILDS: ${{ inputs.produce_debug_builds == true }}
-      SIGNING_VALIDATION_ROLE: ${{ inputs.signing_validation_role }}
       # Bundler installation must not rewrite the Ruby installation shared by other runners.
       GEM_HOME: ${{ github.workspace }}/vendor/rubygems
       GEM_PATH: ${{ github.workspace }}/vendor/rubygems
@@ -191,7 +186,6 @@ jobs:
           cache: false
 
       - name: Configure AWS Credentials
-        if: ${{ inputs.fastlane_action != 'validate_signing' }}
         uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
@@ -230,18 +224,6 @@ jobs:
         if: always()
         run: ruby scripts/ci_signing.rb cleanup
 
-      - name: Notify validation peer of failure
-        if: ${{ (failure() || cancelled()) && inputs.fastlane_action == 'validate_signing' }}
-        run: ruby scripts/validate_ci_signing.rb failed
-
-      - name: Upload signing validation evidence
-        if: ${{ always() && inputs.fastlane_action == 'validate_signing' }}
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with:
-          name: signing-validation-${{ inputs.signing_validation_role }}-${{ github.run_attempt }}
-          path: fastlane/.post_build/signing-validation/*.json
-          if-no-files-found: warn
-
       - name: Delete simulator
         if: ${{ always() && inputs.skip_security_tests == false }}
         run: bundle exec fastlane delete_test_simulator
@@ -254,7 +236,7 @@ jobs:
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         if: failure()
         with:
-          name: build-logs-${{ inputs.signing_validation_role || inputs.fastlane_action }} (${{ github.run_id }} - ${{ github.run_attempt}})
+          name: build-logs (${{ github.run_id }} - ${{ github.run_attempt}})
           path: |
             DerivedData/**/Logs/**
             /Users/runner/Library/Developer/Xcode/DerivedData/**/Logs/**
@@ -262,20 +244,20 @@ jobs:
             build/**
 
       - name: Archiving env variables
-        if: ${{ always() && inputs.fastlane_action != 'validate_signing' }}
+        if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: post-build-env-${{ inputs.fastlane_action }} (${{ github.run_id }} - ${{ github.run_attempt}})
           path: |
             **/.post_build/*.env
       - name: Load .env file
-        if: ${{ always() && inputs.fastlane_action != 'validate_signing' }}
+        if: always()
         uses: xom9ikk/dotenv@d0a56edc74279820eabbe34477511327e710d0de # v2.4.0
         with:
           path: fastlane/.post_build
       - name: Export build info
         id: build-info
-        if: ${{ success() && inputs.fastlane_action != 'validate_signing' }}
+        if: success()
         run: |
           {
             echo "app_name=$APP_NAME"
@@ -283,7 +265,6 @@ jobs:
             echo "build_number=$BUILD_NUMBER"
           } >> "$GITHUB_OUTPUT"
       - name: Decode S3 paths
-        if: ${{ inputs.fastlane_action != 'validate_signing' }}
         id: base64-decoded-S3_PATHS
         run: |
           [ -n "${S3_PATHS:-}" ] || { echo "::error::S3_PATHS is missing or empty"; exit 1; }
@@ -295,7 +276,7 @@ jobs:
             echo "$delimiter"
           } >> "$GITHUB_OUTPUT"
       - name: Notify on Wire if succeeded
-        if: ${{ success() && inputs.fastlane_action != 'validate_signing' }}
+        if: success()
         continue-on-error: true
         env:
           WIRE_WEBHOOK_URL: ${{ secrets.WIRE_WEBHOOK_URL }}
@@ -320,7 +301,7 @@ jobs:
             **SHA256:**  ${{ env.BUILD_SHA256 }}
             ${{ env.TESTFLIGHT_ERROR != '' && format('⚠️ **TestFlight:** {0}', env.TESTFLIGHT_ERROR) || '' }}
       - name: Notify on Wire if failed
-        if: ${{ failure() && inputs.fastlane_action != 'validate_signing' }}
+        if: failure()
         continue-on-error: true
         env:
           WIRE_WEBHOOK_URL: ${{ secrets.WIRE_WEBHOOK_URL }}
@@ -338,7 +319,7 @@ jobs:
 
   jira_comment:
     needs: build_and_release
-    if: ${{ inputs.fastlane_action != 'validate_signing' && needs.build_and_release.result == 'success' && needs.build_and_release.outputs.build_number != '' }}
+    if: ${{ needs.build_and_release.result == 'success' && needs.build_and_release.outputs.build_number != '' }}
     runs-on: ubuntu-24.04
     steps:
       - name: Comment build on Jira tickets
