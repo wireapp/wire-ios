@@ -157,6 +157,22 @@ final class ConversationReplyWithTextCellSnapshotTests: ConversationMessageSnaps
         XCTAssertTrue(cell.contentAccessibilityActions.isEmpty)
     }
 
+    func testReplyAccessibilityLabelDescribesQuotedImage() throws {
+        let quote: MockMessage = MockMessageFactory.imageMessage(with: image(inTestBundleNamed: "unsplash_square.jpg"))
+        quote.senderUser = mockOtherUser
+        let cell = ConversationReplyWithTextCell(frame: .zero)
+        cell.configure(with: .init(
+            quotedMessage: quote, accentColor: .blue, messageReplyAttachmentsViewModel: nil,
+            attributedText: NSAttributedString(string: "Nice shot"),
+            isObfuscated: false, userSession: nil
+        ), animated: false)
+        cell.accessibilityLabel = nil
+
+        let label = try XCTUnwrap(cell.accessibilityLabel)
+        XCTAssertTrue(label.contains(L10n.Localizable.Conversation.InputBar.MessagePreview.image))
+        XCTAssertTrue(label.hasSuffix("Nice shot"))
+    }
+
     // MARK: - Text quote variations
 
     /// Other user replies to another user's text message (default blue accent color).

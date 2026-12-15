@@ -85,7 +85,7 @@ protocol ConversationMessageCell: UIView {
     var actionController: ConversationMessageActionController? { get set }
 
     /// VoiceOver actions for interactive content inside the cell, such as links, mentions or a quoted message.
-    /// They are added after the message actions.
+    /// The table view cell adds them after the message actions when VoiceOver asks for its actions.
     var contentAccessibilityActions: [UIAccessibilityCustomAction] { get }
 
     /// Creates an alert controller for available message actions.
@@ -264,22 +264,14 @@ extension ConversationMessageCellDescription {
             actionController?.message = message
         }
         cell.accessibilityIdentifier = accessibilityIdentifier
-        let messageActions = actionController?.makeAccessibilityActions()
-        let contentActions = cell.cellView.contentAccessibilityActions
-        cell.accessibilityCustomActions = contentActions.isEmpty
-            ? messageActions
-            : (messageActions ?? []) + contentActions
+        cell.accessibilityCustomActions = actionController?.makeAccessibilityActions()
         return cell
     }
 
     func configureCell(_ cell: UITableViewCell, animated: Bool = false) {
         guard let adapterCell = cell as? ConversationMessageCellTableViewAdapter<Self> else { return }
         configureContentView(adapterCell.cellView)
-        let messageActions = actionController?.makeAccessibilityActions()
-        let contentActions = adapterCell.cellView.contentAccessibilityActions
-        cell.accessibilityCustomActions = contentActions.isEmpty
-            ? messageActions
-            : (messageActions ?? []) + contentActions
+        cell.accessibilityCustomActions = actionController?.makeAccessibilityActions()
     }
 
     func configureContentView(_ cellView: any UIView & ConversationMessageCell, animated: Bool = false) {

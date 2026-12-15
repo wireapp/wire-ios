@@ -38,6 +38,8 @@
 "conversation.reply.description" = "In reply to %@";
 "conversation.reply.openOriginal" = "Open original message";
 // VoiceOver action names for phone numbers, email addresses and street addresses in a message. Followed by ": " and the detected text.
+"conversation.contentAction.openProfile" = "Open Profile";
+"conversation.contentAction.visitLink" = "Visit Link";
 "conversation.contentAction.call" = "Call";
 "conversation.contentAction.sendEmail" = "Send email";
 "conversation.contentAction.showInMaps" = "Show in Maps";

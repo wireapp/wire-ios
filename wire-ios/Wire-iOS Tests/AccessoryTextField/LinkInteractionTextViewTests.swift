@@ -72,8 +72,8 @@ final class LinkInteractionTextViewTests: XCTestCase {
         let actions = sut.makeAccessibilityLinkActions { _ in true }
 
         XCTAssertEqual(actions.map(\.name), [
-            "\(L10n.Localizable.Content.Message.OpenLinkAlert.title): @Bob",
-            "\(L10n.Localizable.Content.Message.OpenLinkAlert.title): https://wire.com",
+            "\(L10n.Accessibility.Conversation.ContentAction.visitLink): @Bob",
+            "\(L10n.Accessibility.Conversation.ContentAction.visitLink): https://wire.com",
             "\(L10n.Accessibility.Conversation.ContentAction.sendEmail): test@example.com"
         ])
         for action in actions {
@@ -103,6 +103,45 @@ final class LinkInteractionTextViewTests: XCTestCase {
         XCTAssertEqual(systemURLs.first, URL(string: "tel:+14085550123"))
         XCTAssertEqual(systemURLs.last?.scheme, "maps")
         XCTAssertTrue(recorder.openedURLs.isEmpty)
+    }
+
+    func testActionNameShortensLongLinkTextInTheMiddle() {
+        let shortText = String(repeating: "a", count: 80)
+        XCTAssertEqual(LinkInteractionTextView.actionNameText(for: shortText), shortText)
+
+        let longText = "https://example.com/" + String(repeating: "a", count: 100) + "/end-of-the-url.html"
+        let name = LinkInteractionTextView.actionNameText(for: longText)
+        XCTAssertEqual(name.count, 80)
+        XCTAssertTrue(name.hasPrefix("https://example.com/"))
+        XCTAssertTrue(name.hasSuffix("…/end-of-the-url.html"))
+    }
+
+    func testTelURLKeepsOnlyTheMainNumber() {
+        XCTAssertEqual(
+            LinkInteractionTextView.telURL(forPhoneNumber: "+1 (408) 555-0123 ext. 12"),
+            URL(string: "tel:+14085550123")
+        )
+        XCTAssertEqual(
+            LinkInteractionTextView.telURL(forPhoneNumber: "030 1234567 x89"),
+            URL(string: "tel:0301234567")
+        )
+        XCTAssertEqual(
+            LinkInteractionTextView.telURL(forPhoneNumber: "030 1234567,89"),
+            URL(string: "tel:0301234567")
+        )
+    }
+
+    func testTelURLConvertsDigitsOfOtherScriptsAndRejectsNonDigits() {
+        XCTAssertEqual(
+            LinkInteractionTextView.telURL(forPhoneNumber: "\u{FF0B}\u{FF14}\u{FF19} \u{FF13}\u{FF10}"),
+            URL(string: "tel:+4930")
+        )
+        XCTAssertEqual(
+            LinkInteractionTextView.telURL(forPhoneNumber: "\u{0660}\u{0661}\u{0662}"),
+            URL(string: "tel:012")
+        )
+        XCTAssertEqual(LinkInteractionTextView.telURL(forPhoneNumber: "123\u{00B2}4"), URL(string: "tel:123"))
+        XCTAssertNil(LinkInteractionTextView.telURL(forPhoneNumber: "+"))
     }
 
     func testAccessibilityActionForDetectedLinkIgnoresSystemLinkAttributeAddedLater() throws {
@@ -141,20 +180,18 @@ final class LinkInteractionTextViewTests: XCTestCase {
             string: text,
             attributes: [.markdownID: Markdown.link, .link: url]
         )
-        let previousPresenter = UIApplication.shared.topmostViewController(onlyFullScreen: false)
-        defer {
-            if let alert = previousPresenter?.presentedViewController as? UIAlertController {
-                alert.dismiss(animated: false)
-            }
-        }
+        var alerts: [UIAlertController] = []
+        sut.presentConfirmationAlert = { alerts.append($0) }
 
         let actions = sut.makeAccessibilityLinkActions { _ in true }
 
-        XCTAssertEqual(actions.map(\.name), ["\(L10n.Localizable.Content.Message.OpenLinkAlert.title): \(text)"])
+        XCTAssertEqual(actions.map(\.name), ["\(L10n.Accessibility.Conversation.ContentAction.visitLink): \(text)"])
         let action = try XCTUnwrap(actions.first)
         XCTAssertTrue(try XCTUnwrap(action.actionHandler)(action))
         XCTAssertTrue(recorder.openedURLs.isEmpty)
         XCTAssertTrue(systemURLs.isEmpty)
+        XCTAssertEqual(alerts.count, 1)
+        XCTAssertEqual(alerts.first?.message?.contains(url.absoluteString), true)
     }
 
     func testAccessibilityActionForPlainURLIsRejectedAfterTextChanged() throws {
@@ -233,20 +270,16 @@ final class LinkInteractionTextViewTests: XCTestCase {
             string: "details",
             attributes: [.markdownID: Markdown.link, .link: url]
         )
-        let previousPresenter = UIApplication.shared.topmostViewController(onlyFullScreen: false)
-        defer {
-            if let alert = previousPresenter?.presentedViewController as? UIAlertController {
-                alert.dismiss(animated: false)
-            }
-        }
+        var alerts: [UIAlertController] = []
+        sut.presentConfirmationAlert = { alerts.append($0) }
         let action = try XCTUnwrap(sut.makeAccessibilityLinkActions { _ in true }.first)
 
         XCTAssertTrue(try XCTUnwrap(action.actionHandler)(action))
         XCTAssertTrue(recorder.openedURLs.isEmpty)
-        if let alert = previousPresenter?.presentedViewController as? UIAlertController {
-            XCTAssertEqual(alert.title, L10n.Localizable.Content.Message.OpenLinkAlert.title)
-            XCTAssertTrue(alert.message?.contains(url.absoluteString) == true)
-        }
+        XCTAssertEqual(alerts.count, 1)
+        let alert = try XCTUnwrap(alerts.first)
+        XCTAssertEqual(alert.title, L10n.Localizable.Content.Message.OpenLinkAlert.title)
+        XCTAssertTrue(alert.message?.contains(url.absoluteString) == true)
     }
 
     func testThatItOpensNormalLinks() {

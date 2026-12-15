@@ -33,6 +33,9 @@ final class LinkInteractionTextView: UITextView {
         accessibilityLinkGeneration = UUID()
     }
 
+    /// Presents the confirmation alert for markdown links. Replaceable in tests, so no alert is shown on screen.
+    var presentConfirmationAlert: (UIAlertController) -> Void = { $0.presentOverAll(animated: true) }
+
     /// Opens phone numbers, email addresses and street addresses found in the text.
     /// Replaceable in tests, so no real app is opened.
     var openSystemURL: (URL) -> Void = { UIApplication.shared.open($0) }
@@ -63,7 +66,7 @@ final class LinkInteractionTextView: UITextView {
                   destinations.insert("\(url.absoluteString)\n\(text)").inserted
             else { continue }
 
-            let baseName = "\(link.kind.actionTitle(for: url)): \(text)"
+            let baseName = "\(link.kind.actionTitle(for: url)): \(Self.actionNameText(for: text))"
             let count = (names[baseName] ?? 0) + 1
             names[baseName] = count
             let name = count == 1 ? baseName : "\(baseName) (\(count.formatted()))"
@@ -98,9 +101,9 @@ final class LinkInteractionTextView: UITextView {
             func actionTitle(for url: URL) -> String {
                 switch self {
                 case .attributed where url.isMention:
-                    L10n.Localizable.Meta.Menu.openSelfProfile
+                    L10n.Accessibility.Conversation.ContentAction.openProfile
                 case .attributed, .web:
-                    L10n.Localizable.Content.Message.OpenLinkAlert.title
+                    L10n.Accessibility.Conversation.ContentAction.visitLink
                 case .phoneNumber:
                     L10n.Accessibility.Conversation.ContentAction.call
                 case .email:
@@ -156,8 +159,7 @@ final class LinkInteractionTextView: UITextView {
             return AccessibilityLink(kind: url.scheme == "mailto" ? .email : .web, url: url, range: match.range)
 
         case .phoneNumber:
-            let digits = match.phoneNumber?.filter { $0 == "+" || $0.isNumber } ?? ""
-            guard !digits.isEmpty, let url = URL(string: "tel:\(digits)") else { return nil }
+            guard let url = match.phoneNumber.flatMap(Self.telURL(forPhoneNumber:)) else { return nil }
             return AccessibilityLink(kind: .phoneNumber, url: url, range: match.range)
 
         case .address:
@@ -172,6 +174,43 @@ final class LinkInteractionTextView: UITextView {
         default:
             return nil
         }
+    }
+
+    /// Shortens long link texts in the middle, so the action name stays readable but still starts with the
+    /// visible text.
+    static func actionNameText(for text: String) -> String {
+        let maximumLength = 80
+        guard text.count > maximumLength else { return text }
+        return "\(text.prefix(maximumLength - 21))…\(text.suffix(20))"
+    }
+
+    /// Builds a `tel:` URL from a detected phone number, so the call prompt shows the number from the message.
+    ///
+    /// Decimal digits of any script become ASCII digits and a leading plus sign is kept. Spaces and common
+    /// separators are skipped, and everything from an extension or pause marker on (e.g. "ext.", "x", ",") is
+    /// dropped.
+    static func telURL(forPhoneNumber phoneNumber: String) -> URL? {
+        var number = ""
+        for character in phoneNumber {
+            if number.isEmpty, character == "+" || character == "\u{FF0B}" {
+                number.append("+")
+            } else if let digit = Self.decimalDigit(of: character) {
+                number.append(String(digit))
+            } else if !(character.isWhitespace || "-\u{2010}\u{2011}\u{2013}./()".contains(character)) {
+                break
+            }
+        }
+        guard number.contains(where: \.isNumber) else { return nil }
+        return URL(string: "tel:\(number)")
+    }
+
+    private static func decimalDigit(of character: Character) -> Int? {
+        guard character.unicodeScalars.count == 1,
+              let scalar = character.unicodeScalars.first,
+              scalar.properties.numericType == .decimal,
+              let value = scalar.properties.numericValue
+        else { return nil }
+        return Int(value)
     }
 
     private func performAccessibilityAction(for link: AccessibilityLink, in currentText: NSAttributedString) -> Bool {
@@ -316,7 +355,7 @@ final class LinkInteractionTextView: UITextView {
             return false
         }
 
-        confirmationAlert(for: url).presentOverAll(animated: true)
+        presentConfirmationAlert(confirmationAlert(for: url))
         return true
     }
 

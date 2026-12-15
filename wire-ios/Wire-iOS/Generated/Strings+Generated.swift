@@ -363,10 +363,14 @@ internal enum L10n {
       internal enum ContentAction {
         /// Call
         internal static let call = L10n.tr("Accessibility", "conversation.contentAction.call", fallback: "Call")
+        /// Open Profile
+        internal static let openProfile = L10n.tr("Accessibility", "conversation.contentAction.openProfile", fallback: "Open Profile")
         /// Send email
         internal static let sendEmail = L10n.tr("Accessibility", "conversation.contentAction.sendEmail", fallback: "Send email")
         /// Show in Maps
         internal static let showInMaps = L10n.tr("Accessibility", "conversation.contentAction.showInMaps", fallback: "Show in Maps")
+        /// Visit Link
+        internal static let visitLink = L10n.tr("Accessibility", "conversation.contentAction.visitLink", fallback: "Visit Link")
       }
       internal enum Create {
         internal enum Channel {
