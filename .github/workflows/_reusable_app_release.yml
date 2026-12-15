@@ -67,7 +67,7 @@ on:
       BETA_TESTFLIGHT_LINK:
         required: true
       EDGE_TESTFLIGHT_LINK:
-        required: false
+        required: true
       COUNTLY_PRODUCTION_KEY:
         required: true
       COUNTLY_INTERNAL_KEY:
