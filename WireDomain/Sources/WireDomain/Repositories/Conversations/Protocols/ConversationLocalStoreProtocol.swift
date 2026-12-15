@@ -75,6 +75,12 @@ public protocol ConversationLocalStoreProtocol {
         shouldApply: @Sendable @escaping (ZMConversation, NSManagedObjectContext) -> Bool
     ) async
 
+    /// Stores metadata for a pending MLS group before reporting an incoming call.
+    func storePendingMLSGroupForIncomingCall(
+        _ conversation: WireDomain.Conversation,
+        selfUserID: UUID
+    ) async throws -> Bool
+
     /// Stores a flag indicating whether a conversation requires an update from backend.
     /// - Parameter needsBackendUpdate: A flag indicated whether the qualified conversation needs to be updated from
     /// backend.
