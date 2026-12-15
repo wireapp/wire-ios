@@ -71,3 +71,18 @@ public extension Feature {
     }
 
 }
+
+public extension Feature.MLSMigration {
+
+    /// Whether the migration is enabled and hasn't reached its end date yet.
+    ///
+    /// The start time is ignored on purpose, so that clients can get ready
+    /// (e.g. by uploading more key packages) before conversations migrate.
+
+    func isUpcomingOrOngoing(now: Date = .now) -> Bool {
+        guard status == .enabled else { return false }
+        guard let endDate = config.finaliseRegardlessAfter else { return true }
+        return endDate >= now
+    }
+
+}
