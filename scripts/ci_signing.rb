@@ -5,6 +5,7 @@ require 'json'
 require 'open3'
 require 'securerandom'
 require 'shellwords'
+require 'tmpdir'
 
 # Registrations protect the shared identity; the lock is never held while building.
 class CISigning
@@ -61,8 +62,25 @@ class CISigning
     self.class.security('unlock-keychain', '-p', password, path)
   end
 
+  def verify_signing_access
+    identity = identities.first
+    raise 'No signing identity in the shared keychain' unless identity
+
+    Dir.mktmpdir('signing-probe-', @directory) do |directory|
+      executable = File.join(directory, 'probe')
+      FileUtils.cp('/usr/bin/true', executable)
+      output, status = Open3.capture2e('/usr/bin/codesign', '--force', '--sign', identity,
+                                      '--keychain', path, '--timestamp=none', executable)
+      raise "Signing preflight failed: #{output.strip}" unless status.success?
+    end
+  end
+
   def xcargs
     "OTHER_CODE_SIGN_FLAGS=#{Shellwords.escape("--keychain #{Shellwords.escape(path)}")}"
+  end
+
+  def identities
+    self.class.security('find-identity', '-v', '-p', 'codesigning', path).scan(/\b[0-9A-F]{40}\b/).uniq
   end
 
   def cleanup
@@ -105,6 +123,15 @@ class CISigning
 
   def self.search_list
     Shellwords.split(security('list-keychains', '-d', 'user'))
+  end
+
+  def self.snapshot
+    with_lock do
+      {
+        'default' => security('default-keychain', '-d', 'user').strip,
+        'unrelated_keychains' => search_list.reject { |path| File.dirname(path) == "/private/tmp/#{DIRECTORY_NAME}" }
+      }
+    end
   end
 
   def self.with_lock

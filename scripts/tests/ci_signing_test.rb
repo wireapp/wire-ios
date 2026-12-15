@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 require 'minitest/autorun'
-require 'tmpdir'
 require_relative '../ci_signing'
 
 class CISigningTest < Minitest::Test
@@ -26,6 +25,8 @@ class CISigningTest < Minitest::Test
         File.delete(args.last)
       when 'default-keychain'
         'login.keychain-db'
+      when 'find-identity'
+        "1) #{'A' * 40} Apple Distribution"
       end.to_s
     end
   end
@@ -68,6 +69,7 @@ class CISigningTest < Minitest::Test
       assert File.exist?(b.registration_path)
       assert File.exist?(b.path)
       assert_includes @keychains, b.path
+      assert_equal ['A' * 40], b.identities
       b.cleanup
       refute File.exist?(b.path)
       assert_equal ['/Users/ci/Library/Keychains/login.keychain-db', '/another/keychain-db'], @keychains
@@ -169,6 +171,35 @@ class CISigningTest < Minitest::Test
       assert_raises(RuntimeError) { a.install {} }
     end
     assert_equal ['set-key-partition-list'], calls
+  end
+
+  def test_probe_uses_shared_identity_and_removes_its_copy
+    a = signer('a')
+    probe = nil
+    capture = lambda do |*args|
+      probe = args.last
+      assert File.file?(probe)
+      assert_equal ['/usr/bin/codesign', '--force', '--sign', 'A' * 40, '--keychain', a.path,
+                    '--timestamp=none', probe], args
+      ['', Struct.new(:success?).new(true)]
+    end
+    CISigning.stub(:security, @security) do
+      a.create
+      Open3.stub(:capture2e, capture) { a.verify_signing_access }
+    end
+    refute File.exist?(probe)
+  end
+
+  def test_probe_rejects_an_identity_whose_private_key_cannot_sign
+    a = signer('a')
+    CISigning.stub(:security, @security) do
+      a.create
+      Open3.stub(:capture2e, ['errSecInternalComponent', Struct.new(:success?).new(false)]) do
+        error = assert_raises(RuntimeError) { a.verify_signing_access }
+        assert_includes error.message, 'Signing preflight failed: errSecInternalComponent'
+      end
+    end
+    assert_empty Dir[File.join(File.dirname(a.path), 'signing-probe-*')]
   end
 
   def test_other_process_registration_survives_cleanup
