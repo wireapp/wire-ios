@@ -32,6 +32,15 @@
 "conversation.titleViewForOneToOne.hint" = "Doppeltippen, um Profil zu öffnen";
 "conversation.legalHoldIcon.description" = "Gesetzliche Aufbewahrung";
 "conversation.verifiedIcon.description" = "Überprüft";
+"conversation.linkPreviewImage.description" = "Vorschau-Bild zum Link-Ziel %@";
+"conversation.linkPreviewImage.fallbackDescription" = "Link-Vorschaubild";
+
+"conversation.messageStatus.sending" = "Wird gesendet";
+"conversation.messageStatus.sent" = "Gesendet";
+"conversation.messageStatus.delivered" = "Zugestellt";
+"conversation.messageStatus.seen" = "Gelesen";
+// Accessibility announcement for the number of recipients who have read a message. %d is the recipient count.
+"conversation.messageStatus.seenByMultiple" = "Gelesen von %d";
 
 "conversation.sendButton.description" = "Diese Nachricht senden";
 "conversation.openFormattingButton.description" = "Formatierungsoptionen öffnen";
@@ -41,6 +50,7 @@
 "conversation.mentions.started" = "At-Zeichen eingefügt. Gib einen Namen ein, um jemanden zu erwähnen.";
 "conversation.mentions.suggestions_available" = "Wische rückwärts, um einen Teilnehmer auszuwählen.";
 "conversation.mentions.no_suggestions" = "Keine passenden Erwähnungsvorschläge.";
+"conversation.mentionSuggestion.hint" = "Doppeltippen, um diese Person zu erwähnen";
 "conversation.cameraButton.description" = "Foto aufnehmen oder auswählen";
 "conversation.camera.maximizeButton.description" = "Ansicht maximieren";
 "conversation.sketchButton.description" = "Skizze zum Zeichnen oder Schreiben öffnen";

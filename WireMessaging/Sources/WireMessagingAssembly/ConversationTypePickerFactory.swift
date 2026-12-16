@@ -17,8 +17,8 @@
 //
 
 public import SwiftUI
-public import WireMessagingDomain
 import WireFoundation
+public import WireMessagingDomain
 import WireMessagingUI
 
 public final class ConversationTypePickerFactory {

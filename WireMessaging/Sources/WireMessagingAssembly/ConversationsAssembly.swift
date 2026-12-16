@@ -16,10 +16,10 @@
 // along with this program. If not, see http://www.gnu.org/licenses/.
 //
 
-public import UIKit
-import WireMessagingUI
-public import WireMessagingDomain
 import Combine
+public import UIKit
+public import WireMessagingDomain
+import WireMessagingUI
 
 public enum WireMessagingAssembly {
 

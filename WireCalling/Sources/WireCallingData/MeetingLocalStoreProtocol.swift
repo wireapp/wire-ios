@@ -16,10 +16,9 @@
 // along with this program. If not, see http://www.gnu.org/licenses/.
 //
 
+import Foundation
 public import WireCallingDomain
 public import WireFoundation
-
-import Foundation
 
 // sourcery: AutoMockable
 /// A local store dedicated to meetings.

@@ -15,7 +15,15 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/pydio/cells-sdk-swift.git", from: "0.1.1-alpha17"),
-        .package(url: "https://github.com/awslabs/aws-sdk-swift.git", from: "1.0.0"),
+        // Pinned: newer versions depend on smithy-swift's SmithyCodeGeneratorPlugin,
+        // which fails Xcode's build plugin validation on CI.
+        .package(url: "https://github.com/awslabs/aws-sdk-swift.git", exact: "1.6.113"),
+        // Pinned: swift-log is only used transitively (aws-sdk-swift, async-http-client, CocoaLumberjack, ...).
+        // From 1.17.0 it uses the `@nonexhaustive` attribute, which Swift 6.2 (Xcode 26.1.1) can't compile.
+        .package(url: "https://github.com/apple/swift-log", exact: "1.16.2"),
+        // Pinned: swift-crypto is only used transitively (swift-certificates, swift-nio-extras, ...).
+        // From 5.0.0 it uses the `@nonexhaustive` attribute, which Swift 6.2 (Xcode 26.1.1) can't compile.
+        .package(url: "https://github.com/apple/swift-crypto.git", exact: "4.5.2"),
         .package(url: "https://github.com/apple/swift-collections.git", from: "1.1.4"),
         .package(name: "WireFoundation", path: "../WireFoundation"),
         .package(path: "../WirePlugins"),

@@ -546,6 +546,7 @@ public extension ZMUser {
 }
 
 public extension ZMUser {
+
     // MARK: - Participant role
 
     @objc var conversations: Set<ZMConversation> {

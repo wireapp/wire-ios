@@ -167,12 +167,12 @@ final class DeveloperDebugActionsViewModel: ObservableObject {
 
         Task { @MainActor in
             guard let conversation = await firstConversation(
-                of: selfClient,
-                in: context,
-                isMLS: true,
-                onlyGroups: false
-            ),
-                let mlsGroupID = conversation.mlsGroupID else {
+                      of: selfClient,
+                      in: context,
+                      isMLS: true,
+                      onlyGroups: false
+                  ),
+                  let mlsGroupID = conversation.mlsGroupID else {
                 WireLogger.mls.info("No MLS conversation to trigger initiate reset")
 
                 return

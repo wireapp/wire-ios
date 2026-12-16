@@ -118,7 +118,7 @@ extension FilesFilterBy {
                     if let image = iconData.image {
                         Image(uiImage: image)
                             .resizable()
-                            .aspectRatio(contentMode: .fit)
+                            .scaledToFit()
                     } else {
                         Color(uiColor: iconData.color)
 
@@ -135,7 +135,7 @@ extension FilesFilterBy {
             } else {
                 Image(.unavailableUser)
                     .resizable()
-                    .aspectRatio(contentMode: .fit)
+                    .scaledToFit()
             }
         }
     }

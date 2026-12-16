@@ -12,6 +12,11 @@
     wire-ios-automation/**
 
 # RULES - Explicitly enabled to avoid automatic opt in of new rules
+#
+# Not enabled:
+# - redundantReturn: in recent versions it also removes `return` from if/switch branches and
+#   multi-line closures, which makes control flow harder to read. There is no option
+#   to limit it to simple closures and getters.
 
 --rules \
     andOperator, \
@@ -60,7 +65,6 @@
     redundantParens, \
     redundantProperty, \
     redundantRawValues, \
-    redundantReturn, \
     redundantSelf, \
     redundantStaticSelf, \
     redundantType, \

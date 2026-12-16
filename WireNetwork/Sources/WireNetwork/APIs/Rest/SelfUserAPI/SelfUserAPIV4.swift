@@ -63,11 +63,16 @@ struct SelfUserV4: Decodable, ToAPIModelConvertible {
 
     enum CodingKeys: String, CodingKey {
         case accentID = "accent_id"
-        case assets, deleted, email
+        case assets
+        case deleted
+        case email
         case expiresAt = "expires_at"
-        case handle, id, locale
+        case handle
+        case id
+        case locale
         case managedBy = "managed_by"
-        case name, phone
+        case name
+        case phone
         case qualifiedID = "qualified_id"
         case service
         case ssoID = "sso_id"

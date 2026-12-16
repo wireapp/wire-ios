@@ -61,6 +61,14 @@ final class ClientTableViewCellTests: XCTestCase {
             e2eIdentityCertificateStatus: e2EIdentityCertificateStatus
         )
 
+        // The cell self-sizes in the app, so size the container to fit the (possibly wrapping) content.
+        let height = sut.systemLayoutSizeFitting(
+            CGSize(width: 390, height: UIView.layoutFittingCompressedSize.height),
+            withHorizontalFittingPriority: .required,
+            verticalFittingPriority: .fittingSizeLevel
+        ).height
+        container.frame = CGRect(x: 0, y: 0, width: 390, height: height)
+        container.layoutIfNeeded()
     }
 
     // MARK: - Snapshot Tests

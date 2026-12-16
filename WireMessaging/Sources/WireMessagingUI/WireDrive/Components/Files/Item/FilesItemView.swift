@@ -437,7 +437,7 @@ extension FilesItemView {
         var body: some View {
             Image(systemName: iconName)
                 .resizable()
-                .aspectRatio(contentMode: .fit)
+                .scaledToFit()
                 .fontWeight(.semibold)
                 .frame(width: size, height: size)
                 .padding(innerPadding)
