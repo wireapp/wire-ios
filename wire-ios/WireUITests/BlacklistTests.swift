@@ -18,7 +18,7 @@
 
 import XCTest
 
-/// [core-messenger]
+/// [core]
 final class BlacklistTests: WireUITestCase {
 
     override func setUpWithError() throws {

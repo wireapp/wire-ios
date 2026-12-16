@@ -19,7 +19,7 @@
 import WireNetwork
 import XCTest
 
-/// [core-messenger, connections]
+/// [messenger, connections]
 final class PendingOnboardingTests: WireUITestCase {
 
     @MainActor

@@ -20,7 +20,7 @@ import CoreLocation
 import WireFoundation
 import XCTest
 
-/// [core-messenger]
+/// [messenger]
 final class GroupMessagingTests: WireUITestCase {
 
     private typealias ReturnedTeam = (
