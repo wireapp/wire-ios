@@ -21,7 +21,7 @@ import WireLocators
 import WireNetwork
 import XCTest
 
-/// [collaboration]
+/// [calling]
 final class MeetingTimeZoneTests: WireUITestCase, MeetingJoinTesting {
 
     private let berlin = "Europe/Berlin"

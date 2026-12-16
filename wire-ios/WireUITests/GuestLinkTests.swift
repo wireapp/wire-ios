@@ -18,7 +18,7 @@
 
 import XCTest
 
-/// [core-messenger]
+/// [messenger]
 final class GuestLinkTests: WireUITestCase {
 
     @MainActor

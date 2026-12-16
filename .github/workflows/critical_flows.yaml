@@ -48,8 +48,9 @@ on:
         options:
           - ""
           - calling
-          - core-messenger
-          - collaboration
+          - core
+          - messenger
+          - files
           - integration
       rerun_failed_from_previous:
         description: "Rerun previous failures on this branch and reuse its Testiny run if present"

@@ -18,6 +18,7 @@
 
 import XCTest
 
+/// [core]
 final class WireAuthenticationTests: WireUITestCase {
 
     override func tearDownWithError() throws {
