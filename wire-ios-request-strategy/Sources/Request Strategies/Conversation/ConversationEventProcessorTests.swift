@@ -113,6 +113,49 @@ final class ConversationEventProcessorTests: MessagingTestBase {
         }
     }
 
+    func test_ProcessMemberJoinEvent_ShowsRemovedGroupAgain() async throws {
+        // Given
+        var transportPayload: ZMTransportData!
+
+        try await syncMOC.perform { [self] in
+
+            let selfUser = ZMUser.selfUser(in: syncMOC)
+            let selfMember = Payload.ConversationMember(qualifiedID: selfUser.qualifiedID)
+            groupConversation.removeParticipantAndUpdateConversationState(user: selfUser)
+            groupConversation.isDeletedRemotely = true
+
+            let payload = ConversationEventProcessor.MemberJoinPayload(
+                id: groupConversation.remoteIdentifier,
+                data: Payload.UpdateConversationMemberJoin(
+                    userIDs: [],
+                    users: [selfMember]
+                ),
+                from: otherUser.remoteIdentifier,
+                qualifiedID: groupConversation.qualifiedID,
+                qualifiedFrom: otherUser.qualifiedID,
+                subconversationType: nil,
+                timestamp: nil,
+                type: "conversation.member-join"
+            )
+
+            transportPayload = try payload.toTransportDictionary()
+        }
+
+        guard let event = ZMUpdateEvent(fromEventStreamPayload: transportPayload, uuid: nil) else {
+            return XCTFail("failed to create event")
+        }
+
+        // When
+        await sut.processConversationEvents([event])
+
+        // Then
+        await syncMOC.perform {
+            XCTAssertTrue(self.groupConversation.isSelfAnActiveMember)
+            XCTAssertFalse(self.groupConversation.isDeletedRemotely)
+            XCTAssertTrue(self.groupConversation.needsToBeUpdatedFromBackend)
+        }
+    }
+
     // MARK: - MLS: Welcome Message
 
     func testUpdateConversationMLSWelcome_AsksToProcessWelcomeMessage() async throws {

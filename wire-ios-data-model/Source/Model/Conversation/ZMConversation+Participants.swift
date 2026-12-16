@@ -133,6 +133,22 @@ public extension ZMConversation {
         addParticipantsAndUpdateConversationState(usersAndRoles: users.map { ($0, role) })
     }
 
+    /// Adds the participants of a member join. A group that was removed locally is shown again if the self user joins.
+    func applyMemberJoin(usersAndRoles: [(user: ZMUser, role: Role?)]) {
+        addParticipantsAndUpdateConversationState(usersAndRoles: usersAndRoles)
+
+        guard
+            isDeletedRemotely,
+            conversationType == .group,
+            !isMeeting,
+            usersAndRoles.contains(where: \.user.isSelfUser)
+        else { return }
+
+        // The refresh hides the conversation again in case it no longer exists on the backend.
+        isDeletedRemotely = false
+        needsToBeUpdatedFromBackend = true
+    }
+
     /// Add participants to the conversation. The method will decide on its own whether
     /// this operation need to be synchronized to the backend or not based on the current context.
     /// If the operation is executed from the UI context, then the operation will be synchronized.

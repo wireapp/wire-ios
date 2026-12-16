@@ -436,7 +436,25 @@ final class ConversationLocalStoreTests: XCTestCase {
     func testAddParticipants_GivenRemovedGroup_It_Shows_Group_Again_When_Self_User_Is_Added() async throws {
         // Given
 
-        let conversation = await createRemovedGroupConversation(groupType: .group)
+        let conversation = await createRemovedGroupConversation(groupType: .group, isSelfUserParticipant: false)
+
+        // When
+
+        try await addParticipantToRemovedGroupConversation(userID: Scaffolding.userID)
+
+        // Then
+
+        await context.perform {
+            XCTAssertFalse(conversation.isDeletedRemotely)
+            XCTAssertTrue(conversation.isSelfAnActiveMember)
+            XCTAssertTrue(conversation.needsToBeUpdatedFromBackend)
+        }
+    }
+
+    func testAddParticipants_GivenRemovedGroup_It_Shows_Group_Again_When_Self_User_Is_Still_Participant() async throws {
+        // Given
+
+        let conversation = await createRemovedGroupConversation(groupType: .group, isSelfUserParticipant: true)
 
         // When
 
@@ -453,7 +471,7 @@ final class ConversationLocalStoreTests: XCTestCase {
     func testAddParticipants_GivenRemovedGroup_It_Keeps_Group_Hidden_When_Other_User_Is_Added() async throws {
         // Given
 
-        let conversation = await createRemovedGroupConversation(groupType: .group)
+        let conversation = await createRemovedGroupConversation(groupType: .group, isSelfUserParticipant: false)
 
         // When
 
@@ -469,7 +487,7 @@ final class ConversationLocalStoreTests: XCTestCase {
     func testAddParticipants_GivenRemovedMeeting_It_Keeps_Meeting_Hidden_When_Self_User_Is_Added() async throws {
         // Given
 
-        let conversation = await createRemovedGroupConversation(groupType: .meeting)
+        let conversation = await createRemovedGroupConversation(groupType: .meeting, isSelfUserParticipant: false)
 
         // When
 
@@ -483,16 +501,18 @@ final class ConversationLocalStoreTests: XCTestCase {
     }
 
     private func createRemovedGroupConversation(
-        groupType: WireDataModel.ConversationGroupType
+        groupType: WireDataModel.ConversationGroupType,
+        isSelfUserParticipant: Bool
     ) async -> ZMConversation {
         await context.perform { [self] in
-            modelHelper.createSelfUser(
+            let selfUser = modelHelper.createSelfUser(
                 id: Scaffolding.userID,
                 domain: Scaffolding.domain,
                 in: context
             )
             let conversation = modelHelper.createGroupConversation(
                 id: Scaffolding.conversationID,
+                with: isSelfUserParticipant ? [selfUser] : [],
                 domain: Scaffolding.domain,
                 in: context
             )

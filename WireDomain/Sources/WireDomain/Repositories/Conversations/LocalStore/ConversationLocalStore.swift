@@ -413,18 +413,7 @@ public final class ConversationLocalStore: ConversationLocalStoreProtocol {
         }
 
         await context.perform {
-            localConversation.addParticipantsAndUpdateConversationState(
-                usersAndRoles: usersAndRoles
-            )
-
-            // The user may have removed the conversation from the list while not being a member, so show it again.
-            // The refresh hides it again in case the conversation no longer exists on the backend.
-            if localConversation.isDeletedRemotely,
-               !localConversation.isMeeting,
-               users.contains(where: \.isSelfUser) {
-                localConversation.isDeletedRemotely = false
-                localConversation.needsToBeUpdatedFromBackend = true
-            }
+            localConversation.applyMemberJoin(usersAndRoles: usersAndRoles)
         }
     }
 
