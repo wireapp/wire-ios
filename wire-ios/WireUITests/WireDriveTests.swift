@@ -20,7 +20,7 @@ import WireFoundation
 import WireUtilities
 import XCTest
 
-/// [collaboration]
+/// [files]
 final class WireDriveTests: WireUITestCase {
 
     override func additionalDeveloperFlags() -> [DeveloperFlag: Bool] {
