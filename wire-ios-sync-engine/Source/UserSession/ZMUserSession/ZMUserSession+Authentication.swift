@@ -72,7 +72,7 @@ extension ZMUserSession {
     /// Logout the current user
     ///
     /// - parameter deleteCookie: If set to true the cookies associated with the session will be deleted
-    /// - parameter completion: called after the user session has been closed
+    /// - parameter completion: called on the main queue after the user session has been closed
 
     func close(deleteCookie: Bool, completion: @escaping () -> Void) {
         // Clear all notifications associated with the account from the notification center
@@ -80,15 +80,17 @@ extension ZMUserSession {
             self.localNotificationDispatcher?.cancelAllNotifications()
         }
 
-        if deleteCookie {
-            deleteUserKeychainItems()
+        // The completion must only be called once the session is torn down, as it's typically used to
+        // delete the account data, which must not happen while the session is still using it.
+        // Start on main because teardown resolves the call center from the UI context.
+        DispatchQueue.main.async {
+            self.tearDown {
+                if deleteCookie {
+                    self.deleteUserKeychainItems()
+                }
+                DispatchQueue.main.async { completion() }
+            }
         }
-
-        syncManagedObjectContext.perform {
-            self.tearDown()
-        }
-
-        completion()
     }
 
     func close(deleteCookie: Bool) async {
@@ -108,6 +110,7 @@ extension ZMUserSession {
             let selfClientIdentifier = ZMUser.selfUser(in: viewContext).selfClient()?.remoteIdentifier,
             let apiVersion = resolvedBackendMetadata.apiVersion
         else {
+            completion(.failure(NSError(userSessionErrorCode: .unknownError, userInfo: nil)))
             return
         }
 
@@ -128,8 +131,9 @@ extension ZMUserSession {
             guard let self else { return }
 
             if response.httpStatus == 200 {
-                delegate?.userDidLogout(accountId: accountID)
+                // Notify the caller first, so it can clean up before the session is torn down.
                 completion(.success(()))
+                delegate?.userDidLogout(accountId: accountID)
             } else {
                 completion(.failure(errorFromFailedDeleteResponse(response)))
             }

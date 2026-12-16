@@ -18,6 +18,7 @@
 
 import XCTest
 
+/// [core]
 final class OnPremLoginRedirectTests: WireUITestCase {
 
     private var claimedDomain: String?
@@ -113,7 +114,7 @@ final class OnPremLoginRedirectTests: WireUITestCase {
         )
 
         // WHEN - user proceeds with the backend change
-        try confirmationPage.tapOnProceedButton()
+        try confirmationPage.proceed()
 
         // THEN - custom domain webpage opens in the app
         XCTAssertTrue(

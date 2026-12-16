@@ -28,7 +28,12 @@ public struct RemoveCoreCryptoKeysUseCase {
 
     public func invoke(userID: UUID) throws {
         // Get all items of class key
-        let items = try KeychainManager.fetchAllItems(secClass: kSecClassKey)
+        let items: [[CFString: Any]]
+        do {
+            items = try KeychainManager.fetchAllItems(secClass: kSecClassKey)
+        } catch KeychainManager.Error.failedToFetchItemBatch(errSecItemNotFound) {
+            return
+        }
 
         try items.filter { item in
 

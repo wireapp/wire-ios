@@ -23,7 +23,7 @@ import WireLocators
 import WireNetwork
 import XCTest
 
-/// [collaboration]
+/// [calling]
 final class EditMeetingTests: WireUITestCase {
 
     private let fixtureDate = Date()

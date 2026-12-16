@@ -414,6 +414,79 @@ final class SyncAgentTests: XCTestCase, InitialSyncProvider, IncrementalSyncProv
         XCTAssertEqual(invocationsAfterSuspensionCompleted, 2)
     }
 
+    func test_TearDownWaitsForSyncAndRejectsResume() async throws {
+        journal[.isSyncV2Enabled] = true
+        let started = expectation(description: "sync started")
+        let cancelled = expectation(description: "sync cancelled")
+        let closed = expectation(description: "push channel closed")
+        let gate = TestGate()
+        let invocationCounter = InvocationCounter()
+        incrementalSync.perform_MockMethod = {
+            _ = await invocationCounter.increment()
+            let task = Task {
+                await withTaskCancellationHandler {
+                    started.fulfill()
+                    await gate.wait()
+                } onCancel: {
+                    cancelled.fulfill()
+                }
+            }
+            return IncrementalSync.Token(task: task, closePushChannel: { closed.fulfill() })
+        }
+        try await sut.performIncrementalSync()
+        await fulfillment(of: [started], timeout: 2)
+
+        let stopping = sut.tearDown()
+        await fulfillment(of: [cancelled], timeout: 2)
+        XCTAssertTrue(sut.syncRunning)
+        sut.resume()
+        await gate.open()
+        await stopping.value
+        await fulfillment(of: [closed], timeout: 2)
+        sut.resume()
+        XCTAssertFalse(sut.syncRunning)
+        let invocations = await invocationCounter.value
+        XCTAssertEqual(invocations, 1)
+    }
+
+    func test_TearDownCancelsDirectInitialSyncAndRejectsNewSync() async {
+        let started = expectation(description: "initial sync started")
+        let cancelled = expectation(description: "initial sync cancelled")
+        let gate = TestGate()
+        initialSync.performSkipPullingLastUpdateEventID_MockMethod = { _ in
+            await withTaskCancellationHandler {
+                started.fulfill()
+                await gate.wait()
+            } onCancel: {
+                cancelled.fulfill()
+            }
+            try Task.checkCancellation()
+        }
+        let syncing = Task { try await sut.performInitialSync() }
+        await fulfillment(of: [started], timeout: 2)
+
+        let stopping = sut.tearDown()
+        await fulfillment(of: [cancelled], timeout: 2)
+        await gate.open()
+        await stopping.value
+        do {
+            try await syncing.value
+            XCTFail("Expected cancellation")
+        } catch is CancellationError {
+            // Expected: teardown joins direct sync work as well as resume().
+        } catch {
+            XCTFail("Unexpected error: \(error)")
+        }
+        do {
+            try await sut.performInitialSync()
+            XCTFail("Expected cancellation after teardown")
+        } catch is CancellationError {
+            // Expected: the closed task manager rejects new work.
+        } catch {
+            XCTFail("Unexpected error: \(error)")
+        }
+    }
+
     func testPerformIncrementalSync_V3() async throws {
         // Given
         featureConfigRepository.isFeatureEnabled_MockValue = true

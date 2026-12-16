@@ -19,6 +19,7 @@
 import WireFoundation
 import XCTest
 
+/// [messenger]
 final class BackupRestoreConversationListTests: WireUITestCase {
 
     /// Verifies that backing up, logging out, logging back in and restoring keeps the

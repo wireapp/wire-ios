@@ -64,6 +64,33 @@ final class ZClientViewControllerTests: XCTestCase {
     }
 
     @MainActor
+    func testOverlappingControllersReleaseBothMediaPlayers() async {
+        weak var firstPlayer = sut.mediaPlaybackManager
+        var nextController: ZClientViewController? = ZClientViewController(
+            account: Account.mockAccount(imageData: mockImageData),
+            contextProvider: DefaultManagedObjectContextProvider(contextProvider: coreDataFixture.coreDataStack),
+            selfProfileViewsMonitor: MockSelfProfileViewsMonitorImplementation(didViewSelfProfile: false),
+            userSession: userSession,
+            trackingManager: nil,
+            wireMeetingsFactory: MockWireMeetingsFactoryProtocol(),
+            wireMessagingFactory: MockWireMessagingFactoryProtocol.makeDefault()
+        )
+        weak var nextPlayer = nextController?.mediaPlaybackManager
+        XCTAssertNotNil(firstPlayer)
+        XCTAssertNotNil(nextPlayer)
+
+        // Account transitions can construct the replacement before releasing the previous screen.
+        // AVS owns both players until their individual registrations have been removed.
+        sut = nil
+        nextController = nil
+
+        let playersReleased = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            firstPlayer == nil && nextPlayer == nil
+        }, object: nil)
+        await fulfillment(of: [playersReleased], timeout: 5)
+    }
+
+    @MainActor
     func testThatNameOnlyChangeRefreshesAccountInitials() async {
         let user = coreDataFixture.selfUser!
         userSession.selfUser = user

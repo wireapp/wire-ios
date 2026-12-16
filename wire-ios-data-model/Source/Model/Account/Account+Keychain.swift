@@ -22,12 +22,17 @@ public extension Account {
 
     /// Delete the keychain items associated with the account.
 
-    func deleteKeychainItems() {
+    func deleteKeychainItems() throws {
         let item = AppLockController.PasscodeKeychainItem(userId: userIdentifier)
-        try? Keychain.deleteItem(item)
-
-        try? RemoveCoreCryptoKeysUseCase().invoke(userID: userIdentifier)
-        RemoveEARKeysUseCase().invoke(accountID: userIdentifier)
+        var firstError: Error?
+        for remove in [
+            { try Keychain.deleteItem(item) },
+            { try RemoveCoreCryptoKeysUseCase().invoke(userID: self.userIdentifier) },
+            { try RemoveEARKeysUseCase().removeKeys(accountID: self.userIdentifier) }
+        ] {
+            do { try remove() } catch { firstError = firstError ?? error }
+        }
+        if let firstError { throw firstError }
     }
 
 }

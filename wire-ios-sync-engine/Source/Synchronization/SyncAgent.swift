@@ -75,6 +75,7 @@ final class SyncAgent: NSObject, SyncAgentProtocol {
     private let suspendStateLock = NSLock()
     private var isSuspendingSync = false
     private var pendingResume: PendingResume?
+    private var tearDownTask: Task<Void, Never>?
 
     var syncRunning: Bool {
         ongoingSyncTask != nil || incrementalSyncToken != nil
@@ -111,10 +112,21 @@ final class SyncAgent: NSObject, SyncAgentProtocol {
         setupBindings()
     }
 
-    func tearDown() {
+    @discardableResult
+    func tearDown() -> Task<Void, Never> {
         delegate = nil
-        Task {
-            await self.suspend()
+        cancellables.removeAll()
+        return suspendStateLock.withLock {
+            if let tearDownTask { return tearDownTask }
+            pendingResume = nil
+            let task = Task {
+                async let initial: Void = initialSyncTaskManager.shutDown()
+                async let incremental: Void = incrementalSyncTaskManager.shutDown()
+                _ = await (initial, incremental)
+                await self.suspend()
+            }
+            tearDownTask = task
+            return task
         }
     }
 
@@ -134,35 +146,40 @@ final class SyncAgent: NSObject, SyncAgentProtocol {
 
         syncStateSubject.send(.idle)
 
-        ongoingSyncTask = Task {
-            WireLogger.sync.debug("resuming sync")
-            do {
-                // because we might be interrupted when in background, we wrap the sync in an expiringActivity that will
-                // cancel the task (not keeping any file lock in suspend mode)
-                try await withBackgroundTask(name: "resuming sync", executer: backgroundTaskExecuter) { [weak self] in
-                    if callEventsOnly {
-                        try await self?.performIncrementalSyncForCallingEvents()
-                    } else {
-                        try await self?.performSync()
+        suspendStateLock.withLock {
+            guard tearDownTask == nil else { return }
+            ongoingSyncTask = Task {
+                WireLogger.sync.debug("resuming sync")
+                do {
+                    // Cancel sync when background execution expires so it releases file locks.
+                    try await withBackgroundTask(
+                        name: "resuming sync",
+                        executer: backgroundTaskExecuter
+                    ) { [weak self] in
+                        if callEventsOnly {
+                            try await self?.performIncrementalSyncForCallingEvents()
+                        } else {
+                            try await self?.performSync()
+                        }
                     }
+                } catch is CancellationError {
+                    // ignore error
+                } catch URLError.cancelled {
+                    // Cancelling an in-flight URLSession task also ends sync normally.
+                } catch {
+                    delegate?.syncAgentDidFailSyncing(
+                        self,
+                        error: error
+                    )
                 }
-            } catch is CancellationError {
-                // ignore error
-            } catch URLError.cancelled {
-                // ignore error, this is a result of cancelling the sync while a `URLSessionDataTask` is in progress,
-                // we treat it the same as a `CancellationError`
-            } catch {
-                delegate?.syncAgentDidFailSyncing(
-                    self,
-                    error: error
-                )
-            }
 
+            }
         }
     }
 
     private func deferResumeIfNeeded(callEventsOnly: Bool) -> Bool {
         suspendStateLock.withLock {
+            guard tearDownTask == nil else { return true }
             guard isSuspendingSync else { return false }
             if let pendingResume {
                 // full resume wins over call events only resume
