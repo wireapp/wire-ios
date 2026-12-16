@@ -19,7 +19,7 @@
 import WireFoundation
 import XCTest
 
-/// [core-messenger]
+/// [core]
 final class AccountManagementTests: WireUITestCase {
 
     var teamMember: UserInfo!

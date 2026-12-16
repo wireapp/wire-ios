@@ -18,7 +18,6 @@
 
 import XCTest
 
-/// [core-messenger]
 final class PersonalUsersTests: WireUITestCase {
 
     private typealias ConversationFilterTeam = (
@@ -79,7 +78,7 @@ final class PersonalUsersTests: WireUITestCase {
         return (userA, userB)
     }
 
-    /// [critical]
+    /// [critical, core]
     @MainActor
     func testRegisterAsPersonalUser_TC_8971() async throws {
         let user = UserGenerator.generateUniqueUserInfo()
@@ -117,7 +116,7 @@ final class PersonalUsersTests: WireUITestCase {
         XCTAssertEqual(accountPage.getEmail(), user.email, "Email didn't contain \(user.email)")
     }
 
-    /// [critical]
+    /// [critical, core]
     @MainActor
     func testLoginAsExistingPersonalUser_TC_8804() async throws {
         let user = try await UserHelper.default.createPersonalUser()
@@ -130,7 +129,7 @@ final class PersonalUsersTests: WireUITestCase {
             .enterPassword(user.password)
     }
 
-    /// [critical]
+    /// [critical, core, messenger]
     @MainActor
     func testSearchUserAndConnectionRequestLifecycle_TC_8806_8807_8808_8809_8810() async throws {
         let userA = try await UserHelper.default.createPersonalUser()
@@ -186,7 +185,7 @@ final class PersonalUsersTests: WireUITestCase {
         )
     }
 
-    /// [critical]
+    /// [critical, messenger]
     @MainActor
     func testPersonalUserCanAddGuestToExistingGroup_TC_11641() async throws {
         // GIVEN
@@ -215,6 +214,7 @@ final class PersonalUsersTests: WireUITestCase {
         )
     }
 
+    /// [messenger]
     @MainActor
     func testPersonalUserCanCreateGroupWithGuest_TC_11642() async throws {
         // GIVEN
@@ -239,7 +239,7 @@ final class PersonalUsersTests: WireUITestCase {
         )
     }
 
-    /// [critical]
+    /// [critical, messenger]
     @MainActor
     func testBlockAndDeleteUser_TC_8867_9450() async throws {
 
@@ -284,6 +284,7 @@ final class PersonalUsersTests: WireUITestCase {
         )
     }
 
+    /// [messenger]
     @MainActor
     func testAddConversationAsFavourite_TC_8869() async throws {
         let groupName = UserGenerator.generateRandomConversationName()
@@ -305,6 +306,7 @@ final class PersonalUsersTests: WireUITestCase {
         )
     }
 
+    /// [messenger]
     @MainActor
     func testFilterConversationByFavourite_TC_8874() async throws {
         let groupName = UserGenerator.generateRandomConversationName()
@@ -351,6 +353,7 @@ final class PersonalUsersTests: WireUITestCase {
         )
     }
 
+    /// [messenger]
     @MainActor
     func testFilterConversationByGroupsChannelsAndOneOnOne_TC_8875_8876_8877() async throws {
         // GIVEN
@@ -387,6 +390,7 @@ final class PersonalUsersTests: WireUITestCase {
         )
     }
 
+    /// [messenger]
     @MainActor
     func testMoveConversationToFolderAndFilterByFolder_TC_8870_8878() async throws {
         // GIVEN
@@ -414,6 +418,7 @@ final class PersonalUsersTests: WireUITestCase {
         )
     }
 
+    /// [messenger]
     @MainActor
     func testSearchConversation_TC_8866() async throws {
         // GIVEN
