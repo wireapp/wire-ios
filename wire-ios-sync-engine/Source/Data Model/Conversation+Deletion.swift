@@ -72,7 +72,8 @@ extension ZMConversation {
         request.add(ZMCompletionHandler(on: contextProvider.syncContext) { [weak contextProvider] response in
             guard let contextProvider else { return completion(.failure(ConversationDeletionError.unknown)) }
 
-            // If the backend no longer knows the conversation, only the local deletion is left to do.
+            // The backend reports "not found" if the conversation doesn't exist or the self user isn't a member.
+            // In both cases the self user can't delete it on the backend, so only delete it locally.
             if response.httpStatus == 200 || ConversationDeletionError(response: response) == .conversationNotFound {
 
                 let conversation = ZMConversation.fetch(

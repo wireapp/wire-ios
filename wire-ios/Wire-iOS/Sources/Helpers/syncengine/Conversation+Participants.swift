@@ -16,6 +16,7 @@
 // along with this program. If not, see http://www.gnu.org/licenses/.
 //
 
+import WireLocators
 import WireLogging
 import WireSyncEngine
 
@@ -184,13 +185,18 @@ extension ZMConversation {
             message: NotFoundString.message,
             preferredStyle: .alert
         )
-        alertController.addAction(.cancel())
-        alertController.addAction(UIAlertAction(
+        let removeAction = UIAlertAction(
             title: NotFoundString.removeFromList,
             style: .destructive
         ) { _ in
             self.removeFromListOrShowError(in: session)
-        })
+        }
+        removeAction.setValue(
+            Locators.ConversationUnavailableAlert.removeFromList.rawValue,
+            forKey: "accessibilityIdentifier"
+        )
+        alertController.addAction(.cancel())
+        alertController.addAction(removeAction)
 
         let viewController = UIApplication.shared.topmostViewController(onlyFullScreen: false)
         viewController?.present(alertController, animated: true)
@@ -207,10 +213,10 @@ extension ZMConversation {
                     try ZMConversation.existingObject(for: objectID, in: syncContext)
                 }
 
-                try await RemoveLocalConversationUseCase().invoke(
-                    with: conversation,
-                    syncContext: syncContext
+                let useCase = RemoveUnavailableConversationUseCase(
+                    removeLocalConversation: RemoveLocalConversationUseCase()
                 )
+                try await useCase.invoke(with: conversation, syncContext: syncContext)
             } catch {
                 WireLogger.conversation.error(
                     "failed to remove unavailable conversation locally: \(String(reflecting: error))"
