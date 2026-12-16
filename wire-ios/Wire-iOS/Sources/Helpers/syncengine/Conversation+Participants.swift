@@ -110,6 +110,7 @@ extension ZMConversation {
             return fail(with: ConversationError.invalidOperation)
         }
 
+        let isSelfUser = user.isSelfUser
         let syncContext = session.syncContext
         let service = ConversationParticipantsService(
             context: syncContext,
@@ -132,6 +133,12 @@ extension ZMConversation {
                     completion?(.success(()))
                 }
 
+            } catch ConversationRemoveParticipantError.conversationNotFound where isSelfUser {
+                // There is nothing left to leave on the backend, so offer to remove the local conversation instead.
+                await MainActor.run {
+                    showAlertForUnavailableConversation(in: session)
+                    completion?(.failure(ConversationRemoveParticipantError.conversationNotFound))
+                }
             } catch {
                 await MainActor.run {
                     fail(with: error)
@@ -165,6 +172,51 @@ extension ZMConversation {
             break
         default:
             showErrorAlert(title: ErrorString.title, message: ErrorString.cannotRemove)
+        }
+    }
+
+    @MainActor
+    private func showAlertForUnavailableConversation(in session: ZMUserSession) {
+        typealias NotFoundString = L10n.Localizable.Error.Conversation.NotFound
+
+        let alertController = UIAlertController(
+            title: NotFoundString.title,
+            message: NotFoundString.message,
+            preferredStyle: .alert
+        )
+        alertController.addAction(.cancel())
+        alertController.addAction(UIAlertAction(
+            title: NotFoundString.removeFromList,
+            style: .destructive
+        ) { _ in
+            self.removeFromListOrShowError(in: session)
+        })
+
+        let viewController = UIApplication.shared.topmostViewController(onlyFullScreen: false)
+        viewController?.present(alertController, animated: true)
+    }
+
+    private func removeFromListOrShowError(in session: ZMUserSession) {
+        let syncContext = session.syncContext
+
+        Task { @MainActor in
+            await ZClientViewController.shared?.transitionToList()
+
+            do {
+                let conversation = try await syncContext.perform { [self] in
+                    try ZMConversation.existingObject(for: objectID, in: syncContext)
+                }
+
+                try await RemoveLocalConversationUseCase().invoke(
+                    with: conversation,
+                    syncContext: syncContext
+                )
+            } catch {
+                WireLogger.conversation.error(
+                    "failed to remove unavailable conversation locally: \(String(reflecting: error))"
+                )
+                showAlertForRemoval(for: error)
+            }
         }
     }
 

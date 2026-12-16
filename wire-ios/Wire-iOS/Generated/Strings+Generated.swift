@@ -3685,6 +3685,14 @@ internal enum L10n {
         internal static let title = L10n.tr("Localizable", "error.conversation.title", fallback: "Error")
         /// The conversation is full
         internal static let tooManyMembers = L10n.tr("Localizable", "error.conversation.too_many_members", fallback: "The conversation is full")
+        internal enum NotFound {
+          /// This conversation may no longer exist. You can remove it from your conversation list.
+          internal static let message = L10n.tr("Localizable", "error.conversation.not_found.message", fallback: "This conversation may no longer exist. You can remove it from your conversation list.")
+          /// Remove from list
+          internal static let removeFromList = L10n.tr("Localizable", "error.conversation.not_found.remove_from_list", fallback: "Remove from list")
+          /// Conversation not available
+          internal static let title = L10n.tr("Localizable", "error.conversation.not_found.title", fallback: "Conversation not available")
+        }
         internal enum Oneonone {
           /// You can't start the conversation with %@ right now. %@ needs to open Wire or log in again first. Please try again later.
           internal static func cannotStart(_ p1: Any, _ p2: Any) -> String {

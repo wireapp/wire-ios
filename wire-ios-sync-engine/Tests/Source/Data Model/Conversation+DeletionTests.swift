@@ -117,6 +117,64 @@ class Conversation_DeletionTests: DatabaseTest {
         XCTAssertTrue(waitForCustomExpectations(withTimeout: 0.5))
     }
 
+    func testThatItDeletesConversationLocally_WhenConversationIsNotFoundOnBackend() throws {
+        // GIVEN
+        let conversation = try createDeletableTeamConversation()
+        mockTransportSession.responseGeneratorBlock = { _ in
+            ZMTransportResponse(
+                payload: ["label": "no-conversation"] as ZMTransportData,
+                httpStatus: 404,
+                transportSessionError: nil,
+                apiVersion: APIVersion.v0.rawValue
+            )
+        }
+        let didSucceed = customExpectation(description: "Deletion succeeded")
+
+        // WHEN
+        conversation.delete(
+            in: coreDataStack!,
+            transportSession: mockTransportSession,
+            metadata: .mock()
+        ) { result in
+            if case .success = result {
+                didSucceed.fulfill()
+            }
+        }
+
+        // THEN
+        XCTAssertTrue(waitForCustomExpectations(withTimeout: 5))
+        try assertIsDeletedRemotely(true, for: conversation)
+    }
+
+    func testThatItKeepsConversation_WhenDeletionFailsForAnotherReason() throws {
+        // GIVEN
+        let conversation = try createDeletableTeamConversation()
+        mockTransportSession.responseGeneratorBlock = { _ in
+            ZMTransportResponse(
+                payload: ["label": "invalid-op"] as ZMTransportData,
+                httpStatus: 403,
+                transportSessionError: nil,
+                apiVersion: APIVersion.v0.rawValue
+            )
+        }
+        let didFail = customExpectation(description: "Deletion failed")
+
+        // WHEN
+        conversation.delete(
+            in: coreDataStack!,
+            transportSession: mockTransportSession,
+            metadata: .mock()
+        ) { result in
+            if case .failure(ConversationDeletionError.invalidOperation) = result {
+                didFail.fulfill()
+            }
+        }
+
+        // THEN
+        XCTAssertTrue(waitForCustomExpectations(withTimeout: 5))
+        try assertIsDeletedRemotely(false, for: conversation)
+    }
+
     // MARK: Request Factory
 
     func testThatItGeneratesRequest_ForDeletingTeamConveration() {
@@ -139,6 +197,41 @@ class Conversation_DeletionTests: DatabaseTest {
             request.path,
             "/teams/\(conversation.teamRemoteIdentifier!.transportString())/conversations/\(conversation.remoteIdentifier!.transportString())"
         )
+    }
+
+    // MARK: Helpers
+
+    private func createDeletableTeamConversation() throws -> ZMConversation {
+        let teamID = UUID()
+        let selfUser = ZMUser.selfUser(in: uiMOC)
+        selfUser.remoteIdentifier = accountId
+        selfUser.teamIdentifier = teamID
+
+        let conversation = try XCTUnwrap(ZMConversation.insertGroupConversation(moc: uiMOC, participants: []))
+        conversation.remoteIdentifier = UUID()
+        conversation.teamRemoteIdentifier = teamID
+
+        let role = Role.create(managedObjectContext: uiMOC, name: "wire_admin", conversation: conversation)
+        role.actions = [Action.create(name: "delete_conversation", in: uiMOC)]
+        conversation.addParticipantAndUpdateConversationState(user: selfUser, role: role)
+
+        try uiMOC.save()
+        XCTAssertTrue(selfUser.canDeleteConversation(conversation))
+
+        return conversation
+    }
+
+    private func assertIsDeletedRemotely(
+        _ expected: Bool,
+        for conversation: ZMConversation,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) throws {
+        let objectID = conversation.objectID
+        try syncMOC.performAndWait {
+            let syncConversation: ZMConversation = try ZMConversation.existingObject(for: objectID, in: syncMOC)
+            XCTAssertEqual(syncConversation.isDeletedRemotely, expected, file: file, line: line)
+        }
     }
 
 }
