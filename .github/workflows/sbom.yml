@@ -1,17 +1,11 @@
 name: SBOM Generation
-<<<<<<< HEAD
-=======
 run-name: SBOM Generation — ${{ inputs.ref || github.ref_name }}
->>>>>>> 7006675bb2 (fix: enable SBOM generation - WPB-30810 🍒 (#5700))
 # Triggers and project version used in Dependency Track:
 #
 #   Merge to develop     → runs when dependency files change; version = commit SHA
 #   Tag creation         → runs on every tag; version = WIRE_SHORT_VERSION from xcconfig
 #   Manual (workflow_dispatch):
-<<<<<<< HEAD
-=======
 #     ref                           → optional branch/tag override; defaults to selected ref
->>>>>>> 7006675bb2 (fix: enable SBOM generation - WPB-30810 🍒 (#5700))
 #     use_commit_ref=true (default)  → version = commit SHA of the checked-out ref
 #     use_commit_ref=false           → version = WIRE_SHORT_VERSION from xcconfig
 
@@ -31,15 +25,9 @@ on:
   workflow_dispatch:
     inputs:
       ref:
-<<<<<<< HEAD
-        description: 'Branch or tag to check out'
-        required: true
-        default: 'develop'
-=======
         description: 'Branch or tag to scan (leave empty to use the selected workflow ref)'
         type: string
         required: false
->>>>>>> 7006675bb2 (fix: enable SBOM generation - WPB-30810 🍒 (#5700))
       use_commit_ref:
         description: 'Use the commit SHA as the project version'
         type: boolean
@@ -73,13 +61,8 @@ jobs:
       - name: Install Trivy
         run: |
           sudo apt-get install -y wget apt-transport-https gnupg
-<<<<<<< HEAD
-          wget -qO - https://aquasecurity.github.io/trivy-repo/deb/public.key | sudo apt-key add -
-          echo "deb https://aquasecurity.github.io/trivy-repo/deb generic main" | sudo tee /etc/apt/sources.list.d/trivy.list
-=======
           wget -qO - https://aquasecurity.github.io/trivy-repo/deb/public.key | gpg --dearmor | sudo tee /usr/share/keyrings/trivy.gpg > /dev/null
           echo "deb [signed-by=/usr/share/keyrings/trivy.gpg] https://aquasecurity.github.io/trivy-repo/deb generic main" | sudo tee /etc/apt/sources.list.d/trivy.list
->>>>>>> 7006675bb2 (fix: enable SBOM generation - WPB-30810 🍒 (#5700))
           sudo apt-get update && sudo apt-get install -y trivy
 
       - name: Generate SBOM
@@ -106,14 +89,6 @@ jobs:
 
       - name: Summary
         run: |
-<<<<<<< HEAD
-          echo "## SBOM Generation" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "| | |" >> $GITHUB_STEP_SUMMARY
-          echo "|---|---|" >> $GITHUB_STEP_SUMMARY
-          echo "| **Project** | wire-ios |" >> $GITHUB_STEP_SUMMARY
-          echo "| **Version** | ${{ steps.read_version.outputs.project_version }} |" >> $GITHUB_STEP_SUMMARY
-=======
           echo "## SBOM Generation" >> "$GITHUB_STEP_SUMMARY"
           echo "" >> "$GITHUB_STEP_SUMMARY"
           echo "| | |" >> "$GITHUB_STEP_SUMMARY"
@@ -134,4 +109,3 @@ jobs:
             **Version:** ${{ steps.read_version.outputs.project_version || 'unavailable' }}
             **Triggered by:** ${{ github.triggering_actor }}
             **Run:** ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
->>>>>>> 7006675bb2 (fix: enable SBOM generation - WPB-30810 🍒 (#5700))
