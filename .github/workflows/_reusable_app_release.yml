@@ -110,6 +110,16 @@ jobs:
         fromJSON('["self-hosted", "in-house", "delivery"]')
       }}
     env:
+<<<<<<< HEAD
+=======
+      IN_HOUSE_RUNNER: ${{ inputs.mac_runner != 'github' }}
+      KEYCHAIN_PASSWORD: ${{ secrets.KEYCHAIN_PASSWORD }}
+      MATCH_KEYCHAIN_PASSWORD: ${{ secrets.KEYCHAIN_PASSWORD }}
+      APPSTORE_API_KEY_BASE64: ${{ secrets.APPSTORE_API_KEY_BASE64 }}
+      MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
+      WIRE_INTERNAL_GITHUB_USER: ${{ secrets.WIRE_INTERNAL_GITHUB_USER }}
+      WIRE_INTERNAL_GITHUB_TOKEN: ${{ secrets.WIRE_INTERNAL_GITHUB_TOKEN }}
+>>>>>>> 60cae6e0e7 (ci: remove obsolete AppCenter secret from reusable release workflow - WPB-8602 (#5701))
       S3_BUCKET: "z-lohika"
       REPO_ROOT: ${{ github.workspace }}
       PACKAGES_DIR: ${{ github.workspace }}/DerivedData/CachedSwiftPackages
