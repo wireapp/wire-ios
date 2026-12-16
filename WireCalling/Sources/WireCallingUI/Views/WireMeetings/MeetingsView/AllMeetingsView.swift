@@ -69,6 +69,7 @@ package struct AllMeetingsView: View {
                         Image(.videoCall)
                             .renderingMode(.template)
                     }
+                    .disabled(viewModel.createdMeetingLink != nil)
                     .accessibilityIdentifier(Locators.WireMeetings.MeetingsPage.scheduleButton)
                     .accessibilityLabel(Text(L10n.Accessibility.WireMeetings.VideoButton.description))
                 }
