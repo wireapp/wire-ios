@@ -870,6 +870,7 @@ public enum Locators {
             case generate = "meetingLinkGenerate"
             case create = "meetingLinkCreate"
             case close = "meetingLinkClose"
+            case confirmationClose = "meetingCreationConfirmationClose"
             case consequence = "meetingLinkConsequence"
             case url = "meetingLinkURL"
             case passwordState = "meetingLinkPasswordState"
