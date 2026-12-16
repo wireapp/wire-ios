@@ -21,9 +21,10 @@ import Security
 import WireFoundation
 import WireLogging
 
-extension ZMUserAgent {
+public extension ZMUserAgent {
 
-    @objc public static func headers(withUserAgent userAgent: String) -> [String: String] {
+    @objc
+    static func headers(withUserAgent userAgent: String) -> [String: String] {
         var headers = WireClientHeaders.current
         headers["User-Agent"] = userAgent
         return headers
