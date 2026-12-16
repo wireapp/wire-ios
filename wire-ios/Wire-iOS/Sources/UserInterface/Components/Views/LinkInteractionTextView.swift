@@ -199,8 +199,15 @@ final class LinkInteractionTextView: UITextView {
     /// Decimal digits of any script become ASCII digits and a leading plus sign is kept. Spaces, dashes and common
     /// separators are skipped, and an extension or pause (e.g. "ext. 12", "x12", ",") is dropped. Any other
     /// character, such as the letters of a vanity number, returns `nil` rather than a URL for a partial number.
+    /// A trunk prefix after the country code, as in "+49 (0)30 1234567", is dropped because it isn't dialled from
+    /// abroad.
     static func telURL(forPhoneNumber phoneNumber: String) -> URL? {
-        let characters = Array(phoneNumber)
+        let withoutTrunkPrefix = phoneNumber.replacingOccurrences(
+            of: "^(\\s*[+\u{FF0B}]\\s*\\d{1,3})\\s*[(\u{FF08}]\\s*0\\s*[)\u{FF09}]",
+            with: "$1 ",
+            options: .regularExpression
+        )
+        let characters = Array(withoutTrunkPrefix)
         var number = ""
         for (index, character) in characters.enumerated() {
             if number.isEmpty, character == "+" || character == "\u{FF0B}" {

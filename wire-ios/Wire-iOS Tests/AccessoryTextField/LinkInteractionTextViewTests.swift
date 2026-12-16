@@ -131,6 +131,25 @@ final class LinkInteractionTextViewTests: XCTestCase {
         )
     }
 
+    func testTelURLDropsTheTrunkPrefixAfterTheCountryCode() {
+        XCTAssertEqual(
+            LinkInteractionTextView.telURL(forPhoneNumber: "+49 (0)30 1234567"),
+            URL(string: "tel:+49301234567")
+        )
+        XCTAssertEqual(
+            LinkInteractionTextView.telURL(forPhoneNumber: "+41(0) 44 123 45 67"),
+            URL(string: "tel:+41441234567")
+        )
+        XCTAssertEqual(
+            LinkInteractionTextView.telURL(forPhoneNumber: "\u{FF0B}44 \u{FF08}0\u{FF09}20 7946 0000"),
+            URL(string: "tel:+442079460000")
+        )
+        XCTAssertEqual(
+            LinkInteractionTextView.telURL(forPhoneNumber: "(0)30 1234567"),
+            URL(string: "tel:0301234567")
+        )
+    }
+
     func testTelURLConvertsDigitsOfOtherScriptsAndRejectsNonDigits() {
         XCTAssertEqual(
             LinkInteractionTextView.telURL(forPhoneNumber: "\u{FF0B}\u{FF14}\u{FF19} \u{FF13}\u{FF10}"),
