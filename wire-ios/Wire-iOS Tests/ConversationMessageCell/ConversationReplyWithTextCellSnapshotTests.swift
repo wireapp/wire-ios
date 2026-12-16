@@ -173,6 +173,37 @@ final class ConversationReplyWithTextCellSnapshotTests: ConversationMessageSnaps
         XCTAssertTrue(label.hasSuffix("Nice shot"))
     }
 
+    func testReplyAccessibilityLabelMentionsEditedQuote() throws {
+        let quoteUser = MockUserType.createConnectedUser(name: "Bob", color: .green)
+        let quote = MockMessageFactory.textMessage(withText: "We should refactor this code")
+        quote.senderUser = quoteUser
+        quote.updatedAt = Date()
+        let cell = ConversationReplyWithTextCell(frame: .zero)
+        cell.configure(with: .init(
+            quotedMessage: quote, accentColor: .blue, messageReplyAttachmentsViewModel: nil,
+            attributedText: NSAttributedString(string: "That's a great point!"),
+            isObfuscated: false, userSession: nil
+        ), animated: false)
+        cell.accessibilityLabel = nil
+
+        let label = try XCTUnwrap(cell.accessibilityLabel)
+        XCTAssertTrue(label.hasPrefix(
+            L10n.Accessibility.Conversation.Reply.description("Bob")
+                + ", " + L10n.Localizable.Content.Message.Reply.editedMessage + ", "
+        ))
+
+        quote.updatedAt = nil
+        cell.configure(with: .init(
+            quotedMessage: quote, accentColor: .blue, messageReplyAttachmentsViewModel: nil,
+            attributedText: NSAttributedString(string: "That's a great point!"),
+            isObfuscated: false, userSession: nil
+        ), animated: false)
+        cell.accessibilityLabel = nil
+
+        let uneditedLabel = try XCTUnwrap(cell.accessibilityLabel)
+        XCTAssertFalse(uneditedLabel.contains(L10n.Localizable.Content.Message.Reply.editedMessage))
+    }
+
     // MARK: - Text quote variations
 
     /// Other user replies to another user's text message (default blue accent color).

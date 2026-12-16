@@ -307,6 +307,7 @@ final class ConversationReplyWithTextCell: UIView, ConversationMessageCell, Text
         let quote = [
             senderName.map { L10n.Accessibility.Conversation.Reply.description($0) }
                 ?? L10n.Localizable.Content.Message.originalLabel,
+            replyContentView.senderComponent.isHidden ? nil : replyContentView.senderComponent.indicatorLabel,
             replyContentView.contentTextView.isHidden ? nil : replyContentView.contentTextView.attributedText?.string,
             quotedMediaDescription(for: object.quotedMessage),
             replyContentView.restrictionLabel.isHidden ? nil : replyContentView.restrictionLabel.text,
