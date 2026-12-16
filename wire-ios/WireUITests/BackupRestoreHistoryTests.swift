@@ -19,10 +19,10 @@
 import WireFoundation
 import XCTest
 
-/// [core-messenger]
+/// [messenger]
 final class BackupRestoreHistoryTests: WireUITestCase {
 
-    /// [critical]
+    /// [critical, core]
     @MainActor
     func testCreateBackupAndRestoreHistoryWithPassword_TC_8928_8930_8805() async throws {
         var (messageFromOwner, teamOwner, activeConversationPage) = try await createTeamConversationAndSendMessage()

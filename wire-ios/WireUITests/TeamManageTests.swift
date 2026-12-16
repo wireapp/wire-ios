@@ -19,10 +19,9 @@
 import WireFoundation
 import XCTest
 
-/// [core-messenger]
 final class TeamManageTests: WireUITestCase {
 
-    /// [critical]
+    /// [critical, core]
     @MainActor
     func testMigratePersonalUserToTeam_TC_9452() async throws {
         let user = try await UserHelper.default.createPersonalUser()
@@ -43,7 +42,7 @@ final class TeamManageTests: WireUITestCase {
         XCTAssertTrue(userProfilePage.manageTeamButton.exists, "Manage Team button is not visible")
     }
 
-    /// [critical]
+    /// [critical, core]
     @MainActor
     func testPersonalUserInvitedToTeam_TC_9453() async throws {
         let teamOwner = try await UserHelper.default.createPersonalUser()
@@ -76,7 +75,7 @@ final class TeamManageTests: WireUITestCase {
             .enterPassword(memberUser.password)
     }
 
-    /// [critical]
+    /// [critical, messenger]
     @MainActor
     func testTeamOwnerGroupCreatedAndSendMessage_TC_9454() async throws {
 
@@ -106,7 +105,7 @@ final class TeamManageTests: WireUITestCase {
         )
     }
 
-    /// [critical]
+    /// [critical, messenger]
     @MainActor
     func testGroupAdminRemoveAndAddParticipantFromGroup_TC_9455() async throws {
 
@@ -165,6 +164,7 @@ final class TeamManageTests: WireUITestCase {
         )
     }
 
+    /// [core]
     @MainActor
     func test_TeamMemberRemovedFromTeam_SeesSessionExpiredAlert_TC_12129() async throws {
 
@@ -195,6 +195,7 @@ final class TeamManageTests: WireUITestCase {
         _ = try SessionExpiredPage().confirm()
     }
 
+    /// [messenger]
     @MainActor
     func testArchiveOpenAndUnarchiveConversation_TC_8872_8873() async throws {
         let groupName = UserGenerator.generateRandomConversationName()
@@ -246,7 +247,7 @@ final class TeamManageTests: WireUITestCase {
         )
     }
 
-    /// [critical]
+    /// [critical, messenger]
     @MainActor
     func testMentionUserInGroup_TC_8865() async throws {
 
@@ -286,6 +287,7 @@ final class TeamManageTests: WireUITestCase {
         )
     }
 
+    /// [messenger]
     @MainActor
     func testUserAbleToOpenUserProfileOnTappingMention_TC_11826() async throws {
 
