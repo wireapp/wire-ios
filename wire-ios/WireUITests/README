@@ -72,17 +72,17 @@ Run selected UI tests through fastlane:
 
 ```bash
 bundle exec fastlane run_uitests tags:critical
-bundle exec fastlane run_uitests tags:"calling|core-messenger|collaboration"
-bundle exec fastlane run_uitests tags:"critical,calling|core-messenger|collaboration"
+bundle exec fastlane run_uitests tags:"calling|core|messenger|files"
+bundle exec fastlane run_uitests tags:"critical,calling|core|messenger|files"
 bundle exec fastlane run_uitests tags:"!critical"
 ```
 
 In the fastlane selector, `,` means AND, `|` means OR, and `!` means exclude.
 The selector syntax does not use brackets; brackets are only for Swift marker comments. For example,
 
-`tags:"critical,calling|core-messenger|collaboration"`
+`tags:"critical,calling|core|messenger|files"`
 
-runs tests that are tagged `critical` and also tagged with at least one of `calling`, `core-messenger`, or `collaboration`.
+runs tests that are tagged `critical` and also tagged with at least one of `calling`, `core`, `messenger`, or `files`.
 
 `tags:"!critical"` runs all UI tests except tests tagged `critical`.
 
