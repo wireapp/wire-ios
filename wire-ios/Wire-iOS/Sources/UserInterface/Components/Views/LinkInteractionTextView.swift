@@ -156,7 +156,17 @@ final class LinkInteractionTextView: UITextView {
         switch match.resultType {
         case .link:
             guard let url = match.url else { return nil }
-            return AccessibilityLink(kind: url.scheme == "mailto" ? .email : .web, url: url, range: match.range)
+            switch url.scheme?.lowercased() {
+            case "mailto":
+                return AccessibilityLink(kind: .email, url: url, range: match.range)
+            case "tel":
+                // A typed `tel:` URL is a phone number, which the text view's link interaction doesn't open.
+                let number = URLComponents(url: url, resolvingAgainstBaseURL: false)?.path
+                guard let telURL = number.flatMap(Self.telURL(forPhoneNumber:)) else { return nil }
+                return AccessibilityLink(kind: .phoneNumber, url: telURL, range: match.range)
+            default:
+                return AccessibilityLink(kind: .web, url: url, range: match.range)
+            }
 
         case .phoneNumber:
             guard let url = match.phoneNumber.flatMap(Self.telURL(forPhoneNumber:)) else { return nil }
@@ -186,22 +196,43 @@ final class LinkInteractionTextView: UITextView {
 
     /// Builds a `tel:` URL from a detected phone number, so the call prompt shows the number from the message.
     ///
-    /// Decimal digits of any script become ASCII digits and a leading plus sign is kept. Spaces and common
-    /// separators are skipped, and everything from an extension or pause marker on (e.g. "ext.", "x", ",") is
-    /// dropped.
+    /// Decimal digits of any script become ASCII digits and a leading plus sign is kept. Spaces, dashes and common
+    /// separators are skipped, and an extension or pause (e.g. "ext. 12", "x12", ",") is dropped. Any other
+    /// character, such as the letters of a vanity number, returns `nil` rather than a URL for a partial number.
     static func telURL(forPhoneNumber phoneNumber: String) -> URL? {
+        let characters = Array(phoneNumber)
         var number = ""
-        for character in phoneNumber {
+        for (index, character) in characters.enumerated() {
             if number.isEmpty, character == "+" || character == "\u{FF0B}" {
                 number.append("+")
             } else if let digit = Self.decimalDigit(of: character) {
                 number.append(String(digit))
-            } else if !(character.isWhitespace || "-\u{2010}\u{2011}\u{2013}./()".contains(character)) {
+            } else if Self.isPhoneNumberSeparator(character) {
+                continue
+            } else if Self.isExtensionOrPause(at: index, in: characters) {
                 break
+            } else {
+                return nil
             }
         }
         guard number.contains(where: \.isNumber) else { return nil }
         return URL(string: "tel:\(number)")
+    }
+
+    private static func isPhoneNumberSeparator(_ character: Character) -> Bool {
+        character.isWhitespace
+            || character.unicodeScalars.allSatisfy { $0.properties.generalCategory == .dashPunctuation }
+            || "\u{2212}./()\u{FF0E}\u{FF0F}\u{FF08}\u{FF09}".contains(character)
+    }
+
+    /// Whether a pause or wait marker, or "x", "ext" or "extension" followed by the extension's digits, starts at
+    /// the given index.
+    private static func isExtensionOrPause(at index: Int, in characters: [Character]) -> Bool {
+        if ",;#".contains(characters[index]) { return true }
+        let rest = String(characters[index...]).lowercased()
+        guard let marker = ["extension", "ext", "x"].first(where: { rest.hasPrefix($0) }) else { return false }
+        let extensionNumber = rest.dropFirst(marker.count).drop { $0 == "." || $0.isWhitespace }
+        return extensionNumber.first.flatMap(Self.decimalDigit(of:)) != nil
     }
 
     private static func decimalDigit(of character: Character) -> Int? {

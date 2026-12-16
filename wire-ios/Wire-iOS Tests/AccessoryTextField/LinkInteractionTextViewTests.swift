@@ -140,8 +140,43 @@ final class LinkInteractionTextViewTests: XCTestCase {
             LinkInteractionTextView.telURL(forPhoneNumber: "\u{0660}\u{0661}\u{0662}"),
             URL(string: "tel:012")
         )
-        XCTAssertEqual(LinkInteractionTextView.telURL(forPhoneNumber: "123\u{00B2}4"), URL(string: "tel:123"))
+        XCTAssertNil(LinkInteractionTextView.telURL(forPhoneNumber: "123\u{00B2}4"))
         XCTAssertNil(LinkInteractionTextView.telURL(forPhoneNumber: "+"))
+    }
+
+    func testTelURLSkipsAllDashesAndRejectsPartialNumbers() {
+        XCTAssertEqual(
+            LinkInteractionTextView.telURL(forPhoneNumber: "1 (800) 555\u{2212}1212"),
+            URL(string: "tel:18005551212")
+        )
+        XCTAssertEqual(
+            LinkInteractionTextView.telURL(forPhoneNumber: "030\u{2014}123\u{2012}4567"),
+            URL(string: "tel:0301234567")
+        )
+        XCTAssertEqual(
+            LinkInteractionTextView.telURL(forPhoneNumber: "+1 408 555 0123 extension 12"),
+            URL(string: "tel:+14085550123")
+        )
+        XCTAssertNil(LinkInteractionTextView.telURL(forPhoneNumber: "1-800-FLOWERS"))
+        XCTAssertNil(LinkInteractionTextView.telURL(forPhoneNumber: "1-800-555-1212 x"))
+        XCTAssertNil(LinkInteractionTextView.telURL(forPhoneNumber: "*21*0301234567#"))
+    }
+
+    func testAccessibilityActionForTypedTelURLCallsTheNumber() throws {
+        let recorder = InteractionRecorder()
+        sut.interactionDelegate = recorder
+        var systemURLs: [URL] = []
+        sut.openSystemURL = { systemURLs.append($0) }
+        sut.attributedText = NSAttributedString(string: "call tel:+14085550123 now")
+
+        let actions = sut.makeAccessibilityLinkActions { _ in true }
+
+        XCTAssertEqual(actions.count, 1)
+        let action = try XCTUnwrap(actions.first)
+        XCTAssertTrue(action.name.hasPrefix(L10n.Accessibility.Conversation.ContentAction.call))
+        XCTAssertTrue(try XCTUnwrap(action.actionHandler)(action))
+        XCTAssertEqual(systemURLs, [URL(string: "tel:+14085550123")!])
+        XCTAssertTrue(recorder.openedURLs.isEmpty)
     }
 
     func testAccessibilityActionForDetectedLinkIgnoresSystemLinkAttributeAddedLater() throws {
