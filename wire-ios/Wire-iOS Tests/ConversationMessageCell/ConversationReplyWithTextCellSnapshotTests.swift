@@ -186,7 +186,7 @@ final class ConversationReplyWithTextCellSnapshotTests: ConversationMessageSnaps
         XCTAssertTrue(cell.isAccessibilityElement)
         let automationViews = try XCTUnwrap(cell.automationElements as? [UIView])
         func identifiers(in view: UIView) -> [String] {
-            [view.accessibilityIdentifier].compactMap { $0 } + view.subviews.flatMap(identifiers(in:))
+            [view.accessibilityIdentifier].compactMap(\.self) + view.subviews.flatMap(identifiers(in:))
         }
         let automationIdentifiers = automationViews.flatMap(identifiers(in:))
         XCTAssertTrue(automationIdentifiers.contains("original.sender"))
