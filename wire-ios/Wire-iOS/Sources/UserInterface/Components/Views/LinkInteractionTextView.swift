@@ -26,6 +26,253 @@ protocol TextViewInteractionDelegate: AnyObject {
 
 final class LinkInteractionTextView: UITextView {
     weak var interactionDelegate: TextViewInteractionDelegate?
+    private var accessibilityLinkGeneration = UUID()
+
+    /// Makes previously created actions do nothing, for example after the cell was reused for another message.
+    func invalidateAccessibilityLinkActions() {
+        accessibilityLinkGeneration = UUID()
+    }
+
+    /// Presents the confirmation alert for markdown links. Replaceable in tests, so no alert is shown on screen.
+    var presentConfirmationAlert: (UIAlertController) -> Void = { $0.presentOverAll(animated: true) }
+
+    /// Opens phone numbers, email addresses and street addresses found in the text.
+    /// Replaceable in tests, so no real app is opened.
+    var openSystemURL: (URL) -> Void = { UIApplication.shared.open($0) }
+
+    /// Creates one VoiceOver action per link, mention, phone number, email address and street address.
+    ///
+    /// Links and mentions use the app's normal link interaction route. Phone numbers, email addresses and street
+    /// addresses are opened by the system, like a tap on them does.
+    func makeAccessibilityLinkActions(
+        isAvailable: @escaping (URL) -> Bool
+    ) -> [UIAccessibilityCustomAction] {
+        guard let attributedText, interactionDelegate != nil else { return [] }
+        let generation = accessibilityLinkGeneration
+        var actions: [UIAccessibilityCustomAction] = []
+        var destinations: Set<String> = []
+        var names: [String: Int] = [:]
+
+        for link in accessibilityLinks(in: attributedText) {
+            let url = link.url
+            let range = link.range
+            guard isAvailable(url) else { continue }
+
+            // Skip repeated links with the same destination and text, and number links that share a visible text
+            // but lead elsewhere, so every action name is unique.
+            let text = attributedText.attributedSubstring(from: range).string
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !text.isEmpty,
+                  destinations.insert("\(url.absoluteString)\n\(text)").inserted
+            else { continue }
+
+            let baseName = "\(link.kind.actionTitle(for: url)): \(Self.actionNameText(for: text))"
+            let count = (names[baseName] ?? 0) + 1
+            names[baseName] = count
+            let name = count == 1 ? baseName : "\(baseName) (\(count.formatted()))"
+
+            actions.append(UIAccessibilityCustomAction(name: name) { [weak self] _ in
+                // The action may run long after it was created: only act if the text it was made for is still shown.
+                guard let self,
+                      generation == accessibilityLinkGeneration,
+                      let currentText = self.attributedText,
+                      NSMaxRange(range) <= currentText.length,
+                      currentText.attributedSubstring(from: range).string
+                          .trimmingCharacters(in: .whitespacesAndNewlines) == text,
+                      isAvailable(url)
+                else { return false }
+
+                return performAccessibilityAction(for: link, in: currentText)
+            })
+        }
+        return actions
+    }
+
+    private struct AccessibilityLink {
+
+        enum Kind {
+            /// A link or mention attributed by the message formatter.
+            case attributed
+            case web
+            case phoneNumber
+            case email
+            case address
+
+            func actionTitle(for url: URL) -> String {
+                switch self {
+                case .attributed where url.isMention:
+                    L10n.Accessibility.Conversation.ContentAction.openProfile
+                case .attributed, .web:
+                    L10n.Accessibility.Conversation.ContentAction.visitLink
+                case .phoneNumber:
+                    L10n.Accessibility.Conversation.ContentAction.call
+                case .email:
+                    L10n.Accessibility.Conversation.ContentAction.sendEmail
+                case .address:
+                    L10n.Accessibility.Conversation.ContentAction.showInMaps
+                }
+            }
+        }
+
+        let kind: Kind
+        let url: URL
+        let range: NSRange
+    }
+
+    private static let contentDetector = try? NSDataDetector(
+        types: NSTextCheckingResult.CheckingType([.link, .phoneNumber, .address]).rawValue
+    )
+
+    /// Returns the formatter's attributed links, plus the links, phone numbers, email addresses and street
+    /// addresses that only UITextView's data detection would make interactive.
+    ///
+    /// The text view detects those asynchronously after the text is set, which is usually after the actions were
+    /// created, and may add its own `.link` attributes for them. Those system attributes are ignored, so the
+    /// actions don't depend on that timing.
+    private func accessibilityLinks(in text: NSAttributedString) -> [AccessibilityLink] {
+        let fullRange = NSRange(location: 0, length: text.length)
+        var links: [AccessibilityLink] = []
+        text.enumerateAttribute(.link, in: fullRange) { value, range, _ in
+            // Markdown links keep their attribute whatever the scheme, so they still get the confirmation alert.
+            guard let url = value as? URL,
+                  !dataDetectedURLSchemes.contains(url.scheme ?? "")
+                  || text.ranges(containing: .link, inRange: range) == [range]
+            else { return }
+            links.append(AccessibilityLink(kind: .attributed, url: url, range: range))
+        }
+
+        let attributedRanges = links.map(\.range)
+        let detectedLinks = (Self.contentDetector?.matches(in: text.string, range: fullRange) ?? [])
+            .compactMap { match -> AccessibilityLink? in
+                guard !attributedRanges.contains(where: { NSIntersectionRange($0, match.range).length > 0 })
+                else { return nil }
+                return detectedLink(for: match, in: text.string)
+            }
+
+        return (links + detectedLinks).sorted { $0.range.location < $1.range.location }
+    }
+
+    private func detectedLink(for match: NSTextCheckingResult, in text: String) -> AccessibilityLink? {
+        switch match.resultType {
+        case .link:
+            guard let url = match.url else { return nil }
+            switch url.scheme?.lowercased() {
+            case "mailto":
+                return AccessibilityLink(kind: .email, url: url, range: match.range)
+            case "tel":
+                // A typed `tel:` URL is a phone number, which the text view's link interaction doesn't open.
+                let number = URLComponents(url: url, resolvingAgainstBaseURL: false)?.path
+                guard let telURL = number.flatMap(Self.telURL(forPhoneNumber:)) else { return nil }
+                return AccessibilityLink(kind: .phoneNumber, url: telURL, range: match.range)
+            default:
+                return AccessibilityLink(kind: .web, url: url, range: match.range)
+            }
+
+        case .phoneNumber:
+            guard let url = match.phoneNumber.flatMap(Self.telURL(forPhoneNumber:)) else { return nil }
+            return AccessibilityLink(kind: .phoneNumber, url: url, range: match.range)
+
+        case .address:
+            guard let addressRange = Range(match.range, in: text) else { return nil }
+            var components = URLComponents()
+            components.scheme = "maps"
+            components.host = ""
+            components.queryItems = [URLQueryItem(name: "q", value: String(text[addressRange]))]
+            guard let url = components.url else { return nil }
+            return AccessibilityLink(kind: .address, url: url, range: match.range)
+
+        default:
+            return nil
+        }
+    }
+
+    /// Shortens long link texts in the middle, so the action name stays readable but still starts with the
+    /// visible text.
+    static func actionNameText(for text: String) -> String {
+        let maximumLength = 80
+        guard text.count > maximumLength else { return text }
+        return "\(text.prefix(maximumLength - 21))…\(text.suffix(20))"
+    }
+
+    /// Builds a `tel:` URL from a detected phone number, so the call prompt shows the number from the message.
+    ///
+    /// Decimal digits of any script become ASCII digits and a leading plus sign is kept. Spaces, dashes and common
+    /// separators are skipped, and an extension or pause (e.g. "ext. 12", "x12", ",") is dropped. Any other
+    /// character, such as the letters of a vanity number, returns `nil` rather than a URL for a partial number.
+    /// A trunk prefix after the country code, as in "+49 (0)30 1234567", is dropped because it isn't dialled from
+    /// abroad.
+    static func telURL(forPhoneNumber phoneNumber: String) -> URL? {
+        let withoutTrunkPrefix = phoneNumber.replacingOccurrences(
+            of: "^(\\s*[+\u{FF0B}]\\s*\\d{1,3})\\s*[(\u{FF08}]\\s*[0\u{FF10}]\\s*[)\u{FF09}]",
+            with: "$1 ",
+            options: .regularExpression
+        )
+        let characters = Array(withoutTrunkPrefix)
+        var number = ""
+        for (index, character) in characters.enumerated() {
+            if number.isEmpty, character == "+" || character == "\u{FF0B}" {
+                number.append("+")
+            } else if let digit = Self.decimalDigit(of: character) {
+                number.append(String(digit))
+            } else if Self.isPhoneNumberSeparator(character) {
+                continue
+            } else if Self.isExtensionOrPause(at: index, in: characters) {
+                break
+            } else {
+                return nil
+            }
+        }
+        guard number.contains(where: \.isNumber) else { return nil }
+        return URL(string: "tel:\(number)")
+    }
+
+    private static func isPhoneNumberSeparator(_ character: Character) -> Bool {
+        character.isWhitespace
+            || character.unicodeScalars.allSatisfy { $0.properties.generalCategory == .dashPunctuation }
+            || "\u{2212}./()\u{FF0E}\u{FF0F}\u{FF08}\u{FF09}".contains(character)
+    }
+
+    /// Whether a pause or wait marker, or "x", "ext" or "extension" followed by the extension's digits, starts at
+    /// the given index.
+    private static func isExtensionOrPause(at index: Int, in characters: [Character]) -> Bool {
+        if ",;#".contains(characters[index]) { return true }
+        let rest = String(characters[index...]).lowercased()
+        guard let marker = ["extension", "ext", "x"].first(where: { rest.hasPrefix($0) }) else { return false }
+        let extensionNumber = rest.dropFirst(marker.count).drop { $0 == "." || $0.isWhitespace }
+        return extensionNumber.first.flatMap(Self.decimalDigit(of:)) != nil
+    }
+
+    private static func decimalDigit(of character: Character) -> Int? {
+        guard character.unicodeScalars.count == 1,
+              let scalar = character.unicodeScalars.first,
+              scalar.properties.numericType == .decimal,
+              let value = scalar.properties.numericValue
+        else { return nil }
+        return Int(value)
+    }
+
+    private func performAccessibilityAction(for link: AccessibilityLink, in currentText: NSAttributedString) -> Bool {
+        switch link.kind {
+        case .attributed:
+            var currentRange = NSRange()
+            let currentURL = currentText.attribute(
+                .link,
+                at: link.range.location,
+                longestEffectiveRange: &currentRange,
+                in: NSRange(location: 0, length: currentText.length)
+            ) as? URL
+            guard currentURL == link.url, currentRange == link.range else { return false }
+            return performDefaultLinkInteraction(for: link.url, in: link.range).isSuccess
+
+        case .web:
+            return performDefaultLinkInteraction(for: link.url, in: link.range).isSuccess
+
+        case .phoneNumber, .email, .address:
+            guard !UIMenuController.shared.isMenuVisible else { return false }
+            openSystemURL(link.url)
+            return true
+        }
+    }
 
     override var selectedTextRange: UITextRange? {
         get { nil }
@@ -146,8 +393,29 @@ final class LinkInteractionTextView: UITextView {
             return false
         }
 
-        confirmationAlert(for: url).presentOverAll(animated: true)
+        presentConfirmationAlert(confirmationAlert(for: url))
         return true
+    }
+
+    private enum LinkInteractionResult {
+        case blocked
+        case confirmationPresented
+        case handled
+        case systemDefault
+
+        var isSuccess: Bool {
+            switch self {
+            case .handled, .confirmationPresented: true
+            case .blocked, .systemDefault: false
+            }
+        }
+    }
+
+    private func performDefaultLinkInteraction(for url: URL, in range: NSRange) -> LinkInteractionResult {
+        guard !UIMenuController.shared.isMenuVisible else { return .blocked }
+        if showAlertIfNeeded(for: url, in: range) { return .confirmationPresented }
+        if dataDetectedURLSchemes.contains(url.scheme ?? "") { return .systemDefault }
+        return interactionDelegate?.textView(self, open: url) == true ? .handled : .systemDefault
     }
 }
 
@@ -180,21 +448,7 @@ extension LinkInteractionTextView: UITextViewDelegate {
 
         switch interaction {
         case .invokeDefaultAction:
-
-            guard !UIMenuController.shared.isMenuVisible else {
-                return false // Don't open link/show alert if menu controller is visible
-            }
-
-            let performLinkInteraction: () -> Bool = {
-                // if alert shown, link opening is handled in alert actions
-                if self.showAlertIfNeeded(for: URL, in: characterRange) { return false }
-
-                // data detector links should be handle by the system
-                return self.dataDetectedURLSchemes
-                    .contains(URL.scheme ?? "") || !(self.interactionDelegate?.textView(self, open: URL) ?? false)
-            }
-
-            return performLinkInteraction()
+            return performDefaultLinkInteraction(for: URL, in: characterRange) == .systemDefault
 
         case .presentActions,
              .preview:

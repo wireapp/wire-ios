@@ -360,6 +360,18 @@ internal enum L10n {
         /// Use code format
         internal static let description = L10n.tr("Accessibility", "conversation.codeButton.description", fallback: "Use code format")
       }
+      internal enum ContentAction {
+        /// Call
+        internal static let call = L10n.tr("Accessibility", "conversation.contentAction.call", fallback: "Call")
+        /// Open Profile
+        internal static let openProfile = L10n.tr("Accessibility", "conversation.contentAction.openProfile", fallback: "Open Profile")
+        /// Send email
+        internal static let sendEmail = L10n.tr("Accessibility", "conversation.contentAction.sendEmail", fallback: "Send email")
+        /// Show in Maps
+        internal static let showInMaps = L10n.tr("Accessibility", "conversation.contentAction.showInMaps", fallback: "Show in Maps")
+        /// Visit Link
+        internal static let visitLink = L10n.tr("Accessibility", "conversation.contentAction.visitLink", fallback: "Visit Link")
+      }
       internal enum Create {
         internal enum Channel {
           /// Go back to new conversation overview
@@ -455,6 +467,14 @@ internal enum L10n {
         internal static let description = L10n.tr("Accessibility", "conversation.profileImage.description", fallback: "Profile picture")
         /// Double tap to open profile
         internal static let hint = L10n.tr("Accessibility", "conversation.profileImage.hint", fallback: "Double tap to open profile")
+      }
+      internal enum Reply {
+        /// In reply to %@
+        internal static func description(_ p1: Any) -> String {
+          return L10n.tr("Accessibility", "conversation.reply.description", String(describing: p1), fallback: "In reply to %@")
+        }
+        /// Open original message
+        internal static let openOriginal = L10n.tr("Accessibility", "conversation.reply.openOriginal", fallback: "Open original message")
       }
       internal enum ScrollToBottomButton {
         /// Scroll to the bottom of the conversation
