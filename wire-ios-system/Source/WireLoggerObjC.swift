@@ -36,8 +36,8 @@ public final class WireLoggerObjC: NSObject {
     }
 
     /// Call only with fixed diagnostic text; never pass payloads, identifiers, paths, or raw errors.
-    @objc(logWarning:tag:)
-    public static func logWarning(_ message: String, tag: String) {
+    @objc(logWarningPublic:tag:)
+    public static func logWarningPublic(_ message: String, tag: String) {
         WireLogger(tag: tag).warn(message, attributes: .safePublic)
     }
 

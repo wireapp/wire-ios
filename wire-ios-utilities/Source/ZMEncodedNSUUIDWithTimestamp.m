@@ -136,7 +136,7 @@ static unsigned long ReferenceTimestamp = 1388534400; // 01 Jan 2014 00:00:00
 {
     
     if(self.encodedData.length != BUFFER_SIZE) {
-        [WireLoggerObjC logWarning:@"Trying to decrypt data of invalid length." tag:WireLoggerObjC.proteusTag];
+        [WireLoggerObjC logWarningPublic:@"Trying to decrypt data of invalid length." tag:WireLoggerObjC.proteusTag];
     }
     RequireString((BUFFER_SIZE / kCCBlockSizeAES128 ) * kCCBlockSizeAES128 == BUFFER_SIZE, "Data to dencrypt is not a multiple of the block size");
     

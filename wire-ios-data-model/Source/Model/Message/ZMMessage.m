@@ -380,13 +380,13 @@ NSString * const ZMSystemMessageConversationScheduledDeletionDateKey = @"convers
 {
     NSUUID *nonce = [self nonceFromPostPayload:payload];
     if (nonce != nil && ![self.nonce isEqual:nonce]) {
-        [WireLoggerObjC logWarning:@"Message response nonce does not match." tag:WireLoggerObjC.messageProcessingTag];
+        [WireLoggerObjC logWarningPublic:@"Message response nonce does not match." tag:WireLoggerObjC.messageProcessingTag];
         return;
     }
     
     NSDate *timestamp = [payload dateFor:@"time"];
     if (timestamp == nil) {
-        [WireLoggerObjC logWarning:@"Message response has no timestamp." tag:WireLoggerObjC.messageProcessingTag];
+        [WireLoggerObjC logWarningPublic:@"Message response has no timestamp." tag:WireLoggerObjC.messageProcessingTag];
     } else {
         self.serverTimestamp = timestamp;
     }

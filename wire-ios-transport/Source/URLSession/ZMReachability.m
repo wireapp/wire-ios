@@ -81,7 +81,7 @@ NSString * const ZMReachabilityChangedNotificationName = @"ZMReachabilityChanged
         self.reachabilityReferences = nil;
         self.referenceToFlag = nil;
     } else {
-        [WireLoggerObjC logWarning:@"Reachability is already torn down." tag:WireLoggerObjC.networkTag];
+        [WireLoggerObjC logWarningPublic:@"Reachability is already torn down." tag:WireLoggerObjC.networkTag];
     }
 }
 
@@ -194,7 +194,7 @@ static CFStringRef copyDescription(const void *info)
         BOOL serverReachable = (0 != (flags & flagsofInterest));
 
         if(!serverReachable) {
-            [WireLoggerObjC logWarning:@"Server is not reachable." tag:WireLoggerObjC.networkTag];
+            [WireLoggerObjC logWarningPublic:@"Server is not reachable." tag:WireLoggerObjC.networkTag];
         }
         globalReachable &= serverReachable;
 
