@@ -203,7 +203,7 @@ final class LinkInteractionTextView: UITextView {
     /// abroad.
     static func telURL(forPhoneNumber phoneNumber: String) -> URL? {
         let withoutTrunkPrefix = phoneNumber.replacingOccurrences(
-            of: "^(\\s*[+\u{FF0B}]\\s*\\d{1,3})\\s*[(\u{FF08}]\\s*0\\s*[)\u{FF09}]",
+            of: "^(\\s*[+\u{FF0B}]\\s*\\d{1,3})\\s*[(\u{FF08}]\\s*[0\u{FF10}]\\s*[)\u{FF09}]",
             with: "$1 ",
             options: .regularExpression
         )
