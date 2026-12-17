@@ -6,7 +6,6 @@ require 'securerandom'
 require 'set'
 require 'fastlane/action'
 require_relative 'framework'
-require_relative '../scripts/ci_signing'
 
 opt_out_usage
 default_platform(:ios)
@@ -41,8 +40,12 @@ platform :ios do
     def create_keychain_if_needed
         return unless is_running_on_ci
 
-        @ci_signing = CISigning.new
-        @ci_signing.create
+        require_relative '../.ci-plugins/shared_keychain/lib/fastlane/plugin/shared_keychain'
+        @ci_signing = acquire_shared_keychain(
+            name: 'wire-ci-signing',
+            state_file: File.expand_path('.post_build/signing-keychain.json', __dir__),
+            password: ENV.fetch('KEYCHAIN_PASSWORD')
+        )
     end
 
     def delete_keychain_if_needed

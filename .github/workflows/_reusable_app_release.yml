@@ -149,6 +149,14 @@ jobs:
           lfs: 'false'
           token: ${{ secrets.SUBMODULE_PAT }}
           submodules: recursive
+      - name: Check out shared keychain plugin
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: wireapp/fastlane-plugin-shared_keychain
+          ref: 9af9c2f6073f809b0b6534c863068a75fd8fbd40
+          token: ${{ secrets.WIRE_INTERNAL_GITHUB_TOKEN }}
+          persist-credentials: false
+          path: .ci-plugins/shared_keychain
       - name: Download changelog     
         if: ${{ inputs.produce_changelog }}
         id: download_changelog
