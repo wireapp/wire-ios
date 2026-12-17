@@ -434,6 +434,10 @@ final class ComposeViewController: UIViewController {
 
             case .timedOut:
                 WireLogger.shareExtension.error("progress event: timed out")
+                // The unsent messages were cancelled, so the user can try again.
+                isSending = false
+                updateSendButton()
+
                 popConfigurationViewController()
 
                 let alert = UIAlertController(
