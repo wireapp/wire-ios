@@ -142,6 +142,10 @@ final class ProfileHeaderViewController: UIViewController {
         fatalError("init(coder:) is not supported")
     }
 
+    override func loadView() {
+        view = AccessibilityOrderedView()
+    }
+
     override func viewDidLoad() {
         imageView.isAccessibilityElement = true
         imageView.accessibilityElementsHidden = false
@@ -228,6 +232,7 @@ final class ProfileHeaderViewController: UIViewController {
         view.backgroundColor = UIColor.clear
 
         configureConstraints()
+        configureAccessibilityOrder()
         applyUserStatus()
         applyOptions()
 
@@ -264,6 +269,27 @@ final class ProfileHeaderViewController: UIViewController {
             qrCodeButton.heightAnchor.constraint(equalToConstant: 32),
             qrCodeButton.widthAnchor.constraint(equalToConstant: 40)
         ])
+    }
+
+    /// The QR code button isn't part of the stack view, so VoiceOver would only reach it after all stacked elements.
+    /// The order is evaluated on demand because the visibility of the elements changes while the view is displayed.
+    private func configureAccessibilityOrder() {
+        (view as? AccessibilityOrderedView)?.orderedElements = { [weak self] in
+            guard let self else { return [] }
+            return [
+                nameLabel,
+                qrCodeButton,
+                handleLabel,
+                teamNameLabel,
+                imageView,
+                userStatusViewController.view,
+                guestIndicatorStack,
+                externalIndicator,
+                federatedIndicator,
+                groupRoleIndicator,
+                warningView
+            ]
+        }
     }
 
     private func applyUserStatus() {
@@ -561,6 +587,23 @@ private extension ProfileHeaderViewController {
         let hasProfileImage = !imageView.showsInitialsOnly &&
             (user.previewImageData != nil || user.completeImageData != nil)
         imageView.accessibilityValue = hasProfileImage ? "image" : "initials"
+    }
+
+}
+
+// MARK: - AccessibilityOrderedView
+
+/// Returns its accessibility elements in a given order, leaving out hidden views.
+///
+/// Overrides `accessibilityElements` instead of using `accessibilityElementsBlock`, which isn't available on a view
+/// while no assistive technology has loaded the accessibility runtime.
+private final class AccessibilityOrderedView: UIView {
+
+    var orderedElements: () -> [UIView] = { [] }
+
+    override var accessibilityElements: [Any]? {
+        get { orderedElements().filter { !$0.isHidden } }
+        set { super.accessibilityElements = newValue }
     }
 
 }
