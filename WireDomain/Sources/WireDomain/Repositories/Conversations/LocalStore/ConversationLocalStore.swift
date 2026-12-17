@@ -413,9 +413,7 @@ public final class ConversationLocalStore: ConversationLocalStoreProtocol {
         }
 
         await context.perform {
-            localConversation.addParticipantsAndUpdateConversationState(
-                usersAndRoles: usersAndRoles
-            )
+            localConversation.applyMemberJoin(usersAndRoles: usersAndRoles)
         }
     }
 

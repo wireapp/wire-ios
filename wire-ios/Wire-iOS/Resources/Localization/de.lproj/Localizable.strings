@@ -1834,6 +1834,9 @@
 "error.conversation.offline" = "Es scheint ein Problem mit der Internetverbindung zu geben. Bitte stellen Sie sicher, dass sie funktioniert.";
 "error.conversation.oneonone.cannot_start" = "Sie können die Unterhaltung mit %@ im Moment nicht beginnen. %@ muss Wire zuerst öffnen oder sich neu anmelden. Bitte versuchen Sie es später noch einmal.";
 "error.conversation.missing_legalhold_consent" = "Aufgrund der gesetzlichen Aufbewahrung können nur Team-Mitglieder zu dieser Unterhaltung hinzugefügt werden.";
+"error.conversation.not_found.title" = "Unterhaltung nicht verfügbar";
+"error.conversation.not_found.message" = "Diese Unterhaltung existiert möglicherweise nicht mehr. Sie können sie aus Ihrer Unterhaltungsliste entfernen.";
+"error.conversation.not_found.remove_from_list" = "Aus Liste entfernen";
 "error.message.send.missing_legalhold_consent" = "Sie können diese Nachricht nicht senden, weil Sie mindestens ein veraltetes Gerät haben, das die gesetzliche Aufbewahrung nicht unterstützt. Bitte aktualisieren Sie all Ihre Geräte oder entfernen Sie sie in den App-Einstellungen.";
 "error.message.send.title" = "Nachrichten können nicht gesendet werden";
 

@@ -288,6 +288,34 @@ class ConversationListObserverTests: NotificationDispatcherTestBase {
         }
     }
 
+    func testThatItNotifiesObserversWhenARemovedConversationBecomesVisibleAgain() throws {
+        // given
+        let conversation = ZMConversation.insertNewObject(in: uiMOC)
+        conversation.conversationType = .group
+        conversation.isDeletedRemotely = true
+        uiMOC.saveOrRollback()
+
+        let conversationList = ZMConversation.conversationsExcludingArchived(in: uiMOC)
+        XCTAssertEqual(conversationList.items.count, 0)
+
+        token = ConversationListChangeInfo.addListObserver(
+            testObserver,
+            for: conversationList,
+            managedObjectContext: uiMOC
+        )
+
+        // when
+        conversation.isDeletedRemotely = false
+        uiMOC.saveOrRollback()
+
+        // then
+        XCTAssertEqual(conversationList.items, [conversation])
+        XCTAssertEqual(testObserver.changes.count, 1)
+        let change = try XCTUnwrap(testObserver.changes.first)
+        XCTAssertEqual(change.insertedIndexes, IndexSet(integer: 0))
+        XCTAssertEqual(change.deletedIndexes, IndexSet())
+    }
+
     func testThatAConversationThatGetsAddedToTheListIsLaterRemovedWhenItChangesNotToMatchThePredicate() {
         // given
         let conversation = ZMConversation.insertNewObject(in: uiMOC)
