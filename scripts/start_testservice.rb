@@ -9,8 +9,7 @@ require 'net/http'
 require 'fileutils'
 require 'timeout'
 
-# Port zero lets the kernel allocate a port without a check-then-bind race.
-# Discover only this child's listener, never a service left by another job.
+# Let the OS choose a free port, then check the port opened by the Java process we started.
 module Testservice
   def self.start(command:, config:, directory:, timeout: 90)
     directory = File.expand_path(directory)

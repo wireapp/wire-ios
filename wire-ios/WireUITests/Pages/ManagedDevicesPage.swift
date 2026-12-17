@@ -64,13 +64,23 @@ class ManagedDevicesPage: PageModel {
     ) throws -> ConversationsPage {
         manageDevicesButton.tap()
         let removeButtons = app.images.matching(identifier: Locators.ManageDevicesPage.removeDevice.rawValue)
-        guard removeButtons.firstMatch.waitForExistence(timeout: 5),
-              let oldestDevice = removeButtons.allElementsBoundByIndex.last else {
+        guard removeButtons.firstMatch.waitForExistence(timeout: 5) else {
             throw RuntimeError("No removable device found")
         }
-        // RemoveClientsViewModel orders devices by activation date, newest first.
-        oldestDevice.waitAndTap()
-        app.buttons[Locators.ManageDevicesPage.deleteDevice.rawValue].firstMatch.waitAndTap()
+
+        // Devices are sorted newest first. Scroll before choosing the last removable row.
+        let table = app.tables.firstMatch
+        table.swipeUp()
+        guard let oldestDevice = removeButtons.allElementsBoundByIndex.last else {
+            throw RuntimeError("No removable device found after scrolling")
+        }
+        for _ in 0 ..< 5 where !oldestDevice.isHittable {
+            table.swipeUp()
+        }
+        guard oldestDevice.waitAndTap(),
+              app.buttons[Locators.ManageDevicesPage.deleteDevice.rawValue].firstMatch.waitAndTap() else {
+            throw RuntimeError("Could not remove the oldest device")
+        }
 
         return try ConversationsPage()
     }
