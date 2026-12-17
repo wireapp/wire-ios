@@ -18,7 +18,7 @@
 
 import XCTest
 
-/// [core-messenger]
+/// [core]
 final class SSOTests: WireUITestCase {
 
     private func registerTeamOwnerWithSSOEnabled() async throws -> UserInfo {

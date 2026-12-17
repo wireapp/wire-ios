@@ -23,7 +23,7 @@ import WireLocators
 import WireNetwork
 import XCTest
 
-/// [collaboration]
+/// [calling]
 final class DeleteMeetingTests: WireUITestCase {
 
     private enum DeleteRole: Equatable {

@@ -18,7 +18,7 @@
 
 import XCTest
 
-/// [core-messenger]
+/// [core]
 final class FederationTests: WireUITestCase {
 
     /// [critical]

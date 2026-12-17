@@ -21,7 +21,7 @@ import WireLocators
 import WireNetwork
 import XCTest
 
-/// [collaboration]
+/// [calling]
 final class JoinMeetingCallTests: WireUITestCase, MeetingJoinTesting {
 
     @MainActor

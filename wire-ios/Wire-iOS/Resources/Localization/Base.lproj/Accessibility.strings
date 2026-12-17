@@ -34,6 +34,15 @@
 "conversation.verifiedIcon.description" = "Verified";
 "conversation.linkPreviewImage.description" = "Preview image for link to %@";
 "conversation.linkPreviewImage.fallbackDescription" = "Link preview image";
+// Accessibility label prefix for a reply. %@ is the name of the quoted message's sender.
+"conversation.reply.description" = "In reply to %@";
+"conversation.reply.openOriginal" = "Open original message";
+// VoiceOver action names for mentions, links, phone numbers, email addresses and street addresses in a message. Followed by ": " and the visible text.
+"conversation.contentAction.openProfile" = "Open Profile";
+"conversation.contentAction.visitLink" = "Visit Link";
+"conversation.contentAction.call" = "Call";
+"conversation.contentAction.sendEmail" = "Send email";
+"conversation.contentAction.showInMaps" = "Show in Maps";
 
 "conversation.messageStatus.sending" = "Sending";
 "conversation.messageStatus.sent" = "Sent";
@@ -367,3 +376,6 @@
 "adminSelection.searchBar.clearButton.description" = "Clear search";
 "adminSelection.candidateRow.hint" = "Double tap to select as new admin";
 "adminSelection.deleteGroupButton.hint" = "Deletes the group permanently";
+
+"reaction.add_hint" = "Adds this reaction to the message.";
+"reaction.remove_hint" = "Removes your reaction from the message.";

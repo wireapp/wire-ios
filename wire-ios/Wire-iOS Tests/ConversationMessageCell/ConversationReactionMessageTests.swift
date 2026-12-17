@@ -16,6 +16,7 @@
 // along with this program. If not, see http://www.gnu.org/licenses/.
 //
 
+import WireLocators
 import WireTestingPackage
 import XCTest
 
@@ -46,6 +47,89 @@ final class ConversationReactionMessageTests: ConversationMessageSnapshotTestCas
         snapshotHelper = nil
         sut = nil
         super.tearDown()
+    }
+
+    func testReactionAccessibilityMetadata() {
+        let toggle = ReactionToggle(emoji: "👍", count: 4, userSession: userSession)
+
+        XCTAssertTrue(toggle.isAccessibilityElement)
+        XCTAssertEqual(
+            toggle.accessibilityIdentifier,
+            Locators.ActiveConversationPage.reactionOnMessageIdentifier(emoji: "👍")
+        )
+        XCTAssertEqual(toggle.accessibilityLabel, "👍")
+        XCTAssertEqual(toggle.accessibilityValue, "4")
+        XCTAssertTrue(toggle.accessibilityTraits.contains(.button))
+        XCTAssertFalse(toggle.accessibilityTraits.contains(.selected))
+        XCTAssertEqual(toggle.accessibilityHint, L10n.Accessibility.Reaction.addHint)
+    }
+
+    func testReactionAccessibilityUpdatesSelectedState() {
+        let toggle = ReactionToggle(emoji: "👍", count: 1, userSession: userSession)
+
+        toggle.isToggled = true
+        XCTAssertTrue(toggle.accessibilityTraits.contains(.button))
+        XCTAssertTrue(toggle.accessibilityTraits.contains(.selected))
+        XCTAssertEqual(toggle.accessibilityHint, L10n.Accessibility.Reaction.removeHint)
+
+        toggle.isToggled = false
+        XCTAssertFalse(toggle.accessibilityTraits.contains(.selected))
+        XCTAssertEqual(toggle.accessibilityHint, L10n.Accessibility.Reaction.addHint)
+    }
+
+    func testReactionAccessibilityActivationDispatchesExistingTargets() {
+        var toggleCount = 0
+        var additionalTargetCount = 0
+        let toggle = ReactionToggle(emoji: "👍", count: 1, userSession: userSession) { toggleCount += 1 }
+        toggle.addAction(UIAction { _ in additionalTargetCount += 1 }, for: .touchUpInside)
+
+        XCTAssertTrue(toggle.accessibilityActivate())
+        XCTAssertEqual(toggleCount, 1)
+        XCTAssertEqual(additionalTargetCount, 1)
+
+        toggle.sendActions(for: .touchUpInside)
+        XCTAssertEqual(toggleCount, 2)
+        XCTAssertEqual(additionalTargetCount, 2)
+    }
+
+    func testDisabledReactionAccessibilityActivationDoesNotDispatch() {
+        var toggleCount = 0
+        let toggle = ReactionToggle(emoji: "👍", count: 1, userSession: userSession) { toggleCount += 1 }
+        toggle.isEnabled = false
+
+        XCTAssertFalse(toggle.accessibilityActivate())
+        XCTAssertEqual(toggleCount, 0)
+        XCTAssertFalse(toggle.isEnabled)
+    }
+
+    func testReconfigurationRefreshesReactionAccessibilityCountAndSelection() throws {
+        func toggles(in view: UIView) -> [ReactionToggle] {
+            if let toggle = view as? ReactionToggle { return [toggle] }
+            return view.subviews.flatMap { toggles(in: $0) }
+        }
+
+        sut.configure(with: .init(
+            reactions: [.init(emoji: "👍", count: 1, isSelfUserReacting: false)],
+            userSession: userSession
+        ), animated: false)
+        let originalToggle = try XCTUnwrap(toggles(in: sut).first)
+        XCTAssertEqual(originalToggle.accessibilityValue, "1")
+
+        sut.configure(with: .init(
+            reactions: [.init(emoji: "👍", count: 3, isSelfUserReacting: true)],
+            userSession: userSession
+        ), animated: false)
+        let currentToggles = toggles(in: sut)
+        let currentToggle = try XCTUnwrap(currentToggles.first)
+        XCTAssertEqual(currentToggles.count, 1)
+        XCTAssertFalse(currentToggle === originalToggle)
+        XCTAssertEqual(currentToggle.accessibilityValue, "3")
+        XCTAssertEqual(
+            currentToggle.accessibilityIdentifier,
+            Locators.ActiveConversationPage.reactionOnMessageIdentifier(emoji: "👍")
+        )
+        XCTAssertTrue(currentToggle.accessibilityTraits.contains(.selected))
+        XCTAssertEqual(currentToggle.accessibilityHint, L10n.Accessibility.Reaction.removeHint)
     }
 
     // MARK: - Snapshot Tests

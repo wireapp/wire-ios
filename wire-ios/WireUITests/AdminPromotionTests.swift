@@ -20,7 +20,7 @@ import WireFoundation
 import WireUtilities
 import XCTest
 
-/// [core-messenger]
+/// [messenger]
 class AdminPromotionTests: WireUITestCase {
 
     private let userHelper = UserHelper.default

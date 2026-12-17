@@ -163,7 +163,8 @@ class SharedDriveFilesPage: PageModel {
     }
 
     var fileNameText: String {
-        fileMetadataText.label
+        XCTAssertTrue(fileMetadataText.waitForExistence(timeout: 15), "No file appeared in Shared Drive")
+        return fileMetadataText.label
     }
 
     func openMoreOptionsOnFileAndDelete() throws -> SharedDriveFilesPage {

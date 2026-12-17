@@ -38,6 +38,8 @@
 "wireMeetings.list.actions.joinNow" = "Join now";
 "wireMeetings.list.emptyState.next.title" = "No upcoming meetings yet";
 "wireMeetings.list.emptyState.next.subtitle" = "Start a meeting with team members";
+"wireMeetings.list.emptyState.joinOnly.title" = "No meeting today.";
+"wireMeetings.list.emptyState.joinOnly.subtitle" = "If someone invites you, it will appear here.";
 "wireMeetings.list.emptyState.past.title" = "No past meetings yet";
 "wireMeetings.list.emptyState.past.subtitle" = "You'll find all previous meetings here.";
 "wireMeetings.list.startedAt" = "Started at %@";

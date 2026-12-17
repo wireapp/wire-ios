@@ -301,7 +301,6 @@ final class ConversationTableViewDataSource: NSObject {
                 continue
             }
             if let cell = tableView.cellForRow(at: IndexPath(row: row, section: section)) {
-                cell.accessibilityCustomActions = sectionController.actionController?.makeAccessibilityActions()
                 description.configureCell(cell, animated: true)
             }
         }

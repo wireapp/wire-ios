@@ -18,6 +18,7 @@
 
 import XCTest
 
+/// [messenger]
 final class ConversationTests: WireUITestCase {
 
     @MainActor

@@ -22,6 +22,19 @@ import XCTest
 
 final class ZMUserSessionTests_Authentication: ZMUserSessionTestsBase {
 
+    func testCloseCompletesOnMainQueueAfterClosingStores() {
+        let completed = expectation(description: "session closed")
+        let context = uiMOC
+
+        sut.close(deleteCookie: false) {
+            XCTAssertTrue(Thread.isMainThread)
+            XCTAssertFalse(context.zm_isUserInterfaceContext)
+            completed.fulfill()
+        }
+
+        wait(for: [completed], timeout: 10)
+    }
+
     override func setUp() {
         super.setUp()
 

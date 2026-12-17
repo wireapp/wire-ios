@@ -17,7 +17,6 @@
 //
 
 import CommonCrypto
-import CryptoKit
 import Foundation
 
 /// Advanced Encryption Standard errors
@@ -39,18 +38,6 @@ public extension Data {
             return nil
         }
         self = decodedData
-    }
-
-    func zmMD5Digest() -> Data {
-        var md5Hash = Insecure.MD5()
-
-        // We may have a lot of data to hash, so compute in chunks of 512 bytes.
-        for range in (startIndex ..< endIndex).chunked(by: 512) {
-            md5Hash.update(data: self[range])
-        }
-
-        let digest = md5Hash.finalize()
-        return Data(digest)
     }
 
     func zmHMACSHA256Digest(key: Data) -> Data {
@@ -140,23 +127,6 @@ public extension Data {
 
     static func randomEncryptionKey() -> Data {
         NSData.randomEncryptionKey()
-    }
-
-}
-
-private extension Range where Index == Int {
-
-    func chunked(by chunkSize: Int) -> [Self] {
-        guard chunkSize > 0 else { return [] }
-
-        let numberOfWholeChunks = endIndex / chunkSize
-        let numberOfChunks = endIndex.isMultiple(of: chunkSize) ? numberOfWholeChunks : numberOfWholeChunks + 1
-
-        return (0 ..< numberOfChunks).map { chunkIndex in
-            let start = chunkIndex * chunkSize
-            let end = Swift.min(start + chunkSize, endIndex)
-            return start ..< end
-        }
     }
 
 }

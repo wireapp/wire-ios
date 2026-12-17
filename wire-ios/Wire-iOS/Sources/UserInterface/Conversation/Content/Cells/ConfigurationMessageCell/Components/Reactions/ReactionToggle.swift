@@ -50,6 +50,7 @@ final class ReactionToggle: UIControl {
         didSet {
             guard oldValue != isToggled else { return }
             updateAppearance(accentColor: accentColor)
+            updateAccessibilityState()
         }
     }
 
@@ -96,7 +97,10 @@ final class ReactionToggle: UIControl {
         updateAppearance(accentColor: accentColor)
         addTarget(self, action: #selector(didToggle), for: .touchUpInside)
 
-        setupAccessibility(value: emoji)
+        setupAccessibility(
+            value: emoji,
+            count: count
+        )
         addAccentColorChangeObserver(userSession: userSession)
     }
 
@@ -141,9 +145,33 @@ final class ReactionToggle: UIControl {
 
     // MARK: - Accessibility
 
-    private func setupAccessibility(value: String) {
+    private func setupAccessibility(
+        value: String,
+        count: UInt
+    ) {
         isAccessibilityElement = true
         accessibilityIdentifier = Locators.ActiveConversationPage.reactionOnMessageIdentifier(emoji: value)
+        accessibilityLabel = value
+        accessibilityValue = String(count)
+        updateAccessibilityState()
+    }
+
+    private func updateAccessibilityState() {
+        accessibilityTraits.insert(.button)
+        if isToggled {
+            accessibilityTraits.insert(.selected)
+        } else {
+            accessibilityTraits.remove(.selected)
+        }
+        accessibilityHint = isToggled
+            ? L10n.Accessibility.Reaction.removeHint
+            : L10n.Accessibility.Reaction.addHint
+    }
+
+    override func accessibilityActivate() -> Bool {
+        guard isEnabled else { return false }
+        sendActions(for: .touchUpInside)
+        return true
     }
 
 }

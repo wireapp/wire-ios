@@ -36,6 +36,10 @@ final class MessageReplyAttachmentsView: UIView {
     private var previewImageView: UIImageView?
     private var subscriptions = Set<AnyCancellable>()
 
+    /// Describes what the preview currently shows, for VoiceOver.
+    /// Changes when the latest availability of the attachments differs from the cached one.
+    private(set) var accessibilitySummary: String?
+
     // MARK: - Object lifecycle
 
     init(
@@ -79,6 +83,7 @@ final class MessageReplyAttachmentsView: UIView {
     // MARK: - Private
 
     private func setup(attachments: [MultipartMessageData.Attachment]) {
+        typealias MessagePreview = L10n.Localizable.Conversation.InputBar.MessagePreview
         switch attachments.count {
         case 0:
             let image = UIImage(named: "ReplyPreviewFileNotAvailable")!
@@ -86,17 +91,22 @@ final class MessageReplyAttachmentsView: UIView {
                 .withTintColor(ColorTheme.Backgrounds.onBackground)
             let text = L10n.Localizable.Content.Message.Reply.Files.notAvailable
             setupGenericView(icon: image, text: text)
+            accessibilitySummary = text
         case 1 where attachments[0].isVideo || attachments[0].isImage:
             setupImagePreview(for: attachments[0])
+            accessibilitySummary = attachments[0].isVideo ? MessagePreview.video : MessagePreview.image
         case 1:
             let (icon, filename) = attachments[0].filePreviewInfo
             setupGenericView(icon: icon, text: filename)
+            // The icon shows the file type, so VoiceOver announces that it is a file before its name.
+            accessibilitySummary = filename.isEmpty ? MessagePreview.file : "\(MessagePreview.file), \(filename)"
         default:
             let image = UIImage(named: "WireDriveFilesIcon")!
                 .withRenderingMode(.alwaysTemplate)
                 .withTintColor(ColorTheme.Backgrounds.onBackground)
             let text = L10n.Localizable.Content.Message.Reply.Files.count("\(attachments.count)")
             setupGenericView(icon: image, text: text)
+            accessibilitySummary = text
         }
     }
 
