@@ -63,12 +63,7 @@ class FilesAppPage: PageModel {
     }
 
     var messageField: XCUIElement {
-        let textView = filesApp.textViews[Locators.ShareExtensionPage.messageField.rawValue].firstMatch
-        if textView.exists {
-            return textView
-        }
-
-        return filesApp.textViews.firstMatch
+        filesApp.textFields[Locators.ShareExtensionPage.messageField.rawValue].firstMatch
     }
 
     private func displayedFileName(from fileName: String) -> String {

@@ -24,8 +24,8 @@
 "general.ok" = "確認";
 
 // Conversation Selection
-"share_extension.conversation_selection.account" = "帳戶：";
-"share_extension.conversation_selection.title" = "對話：";
+"share_extension.conversation_selection.account" = "帳戶";
+"share_extension.conversation_selection.title" = "對話";
 "share_extension.conversation_selection.empty.value" = "選擇";
 
 "share_extension.send_button.title" = "發送";

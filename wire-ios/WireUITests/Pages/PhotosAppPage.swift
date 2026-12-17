@@ -60,12 +60,7 @@ class PhotosAppPage: PageModel {
     }
 
     var messageField: XCUIElement {
-        let textView = photosApp.textViews[Locators.ShareExtensionPage.messageField.rawValue].firstMatch
-        if textView.exists {
-            return textView
-        }
-
-        return photosApp.textViews.firstMatch
+        photosApp.textFields[Locators.ShareExtensionPage.messageField.rawValue].firstMatch
     }
 
     var shareExtensionSearchField: XCUIElement {

@@ -24,8 +24,8 @@
 "general.ok" = "OK";
 
 // Conversation Selection
-"share_extension.conversation_selection.account" = "Акаунт:";
-"share_extension.conversation_selection.title" = "Розмова:";
+"share_extension.conversation_selection.account" = "Акаунт";
+"share_extension.conversation_selection.title" = "Розмова";
 "share_extension.conversation_selection.empty.value" = "Вибрати";
 
 "share_extension.send_button.title" = "Надіслати";
