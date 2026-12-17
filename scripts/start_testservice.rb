@@ -49,13 +49,17 @@ module Testservice
         sleep 0.2
       end
     rescue Exception
-      Process.kill('TERM', pid) rescue Errno::ESRCH
       begin
-        Timeout.timeout(5) { Process.wait(pid) }
-      rescue Timeout::Error
-        Process.kill('KILL', pid) rescue Errno::ESRCH
-        Process.wait(pid) rescue Errno::ECHILD
-      rescue Errno::ECHILD
+        unless Process.waitpid(pid, Process::WNOHANG)
+          Process.kill('TERM', pid)
+          waiter = Process.detach(pid)
+          unless waiter.join(5)
+            Process.kill('KILL', pid)
+            waiter.join
+          end
+        end
+      rescue Errno::ECHILD, Errno::ESRCH
+        # The child exited before cleanup.
       end
       FileUtils.rm_f(File.join(directory, 'testservice.pid'))
       raise

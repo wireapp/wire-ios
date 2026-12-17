@@ -57,6 +57,20 @@ class StartTestserviceTest < Minitest::Test
     end
   end
 
+  def test_unresponsive_service_is_reaped_after_readiness_timeout
+    Dir.mktmpdir do |directory|
+      child = "Signal.trap('TERM', 'IGNORE'); File.write('child.pid', Process.pid.to_s); sleep 30"
+      error = assert_raises(RuntimeError) do
+        Testservice.start(command: [RbConfig.ruby, '-e', child, '--'],
+                          config: config_path, directory: directory, timeout: 1)
+      end
+      assert_equal 'Testservice readiness timed out', error.message
+      pid = Integer(File.read(File.join(directory, 'child.pid')))
+      assert_raises(Errno::ESRCH) { Process.kill(0, pid) }
+      refute File.exist?(File.join(directory, 'testservice.pid'))
+    end
+  end
+
   def config_path
     File.expand_path('../../testservice/testservice-config.yml', __dir__)
   end
