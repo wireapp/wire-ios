@@ -138,6 +138,12 @@ final class ConversationReplyWithTextCell: UIView, ConversationMessageCell, Text
         set { super.accessibilityLabel = newValue }
     }
 
+    /// VoiceOver reads the bubble as one element, but UI tests still look for the quote's and the text's subviews.
+    override var automationElements: [Any]? {
+        get { [replyContainer, messageTextView] }
+        set { super.automationElements = newValue }
+    }
+
     var selectionView: UIView? { self }
 
     var selectionRect: CGRect {

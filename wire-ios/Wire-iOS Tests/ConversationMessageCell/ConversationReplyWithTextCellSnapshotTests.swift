@@ -173,6 +173,27 @@ final class ConversationReplyWithTextCellSnapshotTests: ConversationMessageSnaps
         XCTAssertTrue(label.hasSuffix("Nice shot"))
     }
 
+    func testReplyKeepsQuoteAndTextReachableForUITests() throws {
+        let quote = MockMessageFactory.textMessage(withText: "We should refactor this code")
+        quote.senderUser = MockUserType.createConnectedUser(name: "Bob", color: .green)
+        let cell = ConversationReplyWithTextCell(frame: .zero)
+        cell.configure(with: .init(
+            quotedMessage: quote, accentColor: .blue, messageReplyAttachmentsViewModel: nil,
+            attributedText: NSAttributedString(string: "That's a great point!"),
+            isObfuscated: false, userSession: nil
+        ), animated: false)
+
+        XCTAssertTrue(cell.isAccessibilityElement)
+        let automationViews = try XCTUnwrap(cell.automationElements as? [UIView])
+        func identifiers(in view: UIView) -> [String] {
+            [view.accessibilityIdentifier].compactMap { $0 } + view.subviews.flatMap(identifiers(in:))
+        }
+        let automationIdentifiers = automationViews.flatMap(identifiers(in:))
+        XCTAssertTrue(automationIdentifiers.contains("original.sender"))
+        XCTAssertTrue(automationIdentifiers.contains("quote.type.text"))
+        XCTAssertTrue(automationIdentifiers.contains("message"))
+    }
+
     func testReplyAccessibilityLabelMentionsEditedQuote() throws {
         let quoteUser = MockUserType.createConnectedUser(name: "Bob", color: .green)
         let quote = MockMessageFactory.textMessage(withText: "We should refactor this code")
