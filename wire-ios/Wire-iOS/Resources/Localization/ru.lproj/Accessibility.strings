@@ -34,6 +34,15 @@
 "conversation.verifiedIcon.description" = "Верифицировано";
 "conversation.linkPreviewImage.description" = "Предпросмотр изображения для ссылки на %@";
 "conversation.linkPreviewImage.fallbackDescription" = "Ссылка на изображение предпросмотра";
+// Accessibility label prefix for a reply. %@ is the name of the quoted message's sender.
+"conversation.reply.description" = "In reply to %@";
+"conversation.reply.openOriginal" = "Open original message";
+// VoiceOver action names for mentions, links, phone numbers, email addresses and street addresses in a message. Followed by ": " and the visible text.
+"conversation.contentAction.openProfile" = "Открыть профиль";
+"conversation.contentAction.visitLink" = "Перейти по ссылке";
+"conversation.contentAction.call" = "Звонок";
+"conversation.contentAction.sendEmail" = "Send email";
+"conversation.contentAction.showInMaps" = "Show in Maps";
 
 "conversation.messageStatus.sending" = "Отправка";
 "conversation.messageStatus.sent" = "Отправлено";

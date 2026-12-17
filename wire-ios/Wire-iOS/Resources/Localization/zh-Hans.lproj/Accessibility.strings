@@ -34,6 +34,15 @@
 "conversation.verifiedIcon.description" = "已验证";
 "conversation.linkPreviewImage.description" = "Preview image for link to %@";
 "conversation.linkPreviewImage.fallbackDescription" = "Link preview image";
+// Accessibility label prefix for a reply. %@ is the name of the quoted message's sender.
+"conversation.reply.description" = "In reply to %@";
+"conversation.reply.openOriginal" = "Open original message";
+// VoiceOver action names for mentions, links, phone numbers, email addresses and street addresses in a message. Followed by ": " and the visible text.
+"conversation.contentAction.openProfile" = "打开个人资料";
+"conversation.contentAction.visitLink" = "打开链接";
+"conversation.contentAction.call" = "通话";
+"conversation.contentAction.sendEmail" = "Send email";
+"conversation.contentAction.showInMaps" = "Show in Maps";
 
 "conversation.messageStatus.sending" = "Sending";
 "conversation.messageStatus.sent" = "Sent";

@@ -35,14 +35,14 @@
 "conversation.linkPreviewImage.description" = "Vorschaubild für den Link zu %@";
 "conversation.linkPreviewImage.fallbackDescription" = "Link-Vorschaubild";
 // Accessibility label prefix for a reply. %@ is the name of the quoted message's sender.
-"conversation.reply.description" = "Antwort auf %@";
-"conversation.reply.openOriginal" = "Originalnachricht öffnen";
+"conversation.reply.description" = "In reply to %@";
+"conversation.reply.openOriginal" = "Open original message";
 // VoiceOver action names for mentions, links, phone numbers, email addresses and street addresses in a message. Followed by ": " and the visible text.
 "conversation.contentAction.openProfile" = "Profil öffnen";
 "conversation.contentAction.visitLink" = "Link öffnen";
 "conversation.contentAction.call" = "Anrufen";
-"conversation.contentAction.sendEmail" = "E-Mail senden";
-"conversation.contentAction.showInMaps" = "In Karten anzeigen";
+"conversation.contentAction.sendEmail" = "Send email";
+"conversation.contentAction.showInMaps" = "Show in Maps";
 
 "conversation.messageStatus.sending" = "Wird gesendet";
 "conversation.messageStatus.sent" = "Gesendet";
