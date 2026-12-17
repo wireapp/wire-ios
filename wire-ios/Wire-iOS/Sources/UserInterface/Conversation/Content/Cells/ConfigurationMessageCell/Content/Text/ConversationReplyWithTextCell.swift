@@ -133,6 +133,7 @@ final class ConversationReplyWithTextCell: UIView, ConversationMessageCell, Text
         isAccessibilityConfigured = false
         accessibilityQuotedMessage = nil
         messageTextView.invalidateAccessibilityLinkActions()
+        replyContentView.onPrepareForReuse()
     }
 
     /// The cell description resets the label to `nil`, so the reply's own label is used as a fallback.

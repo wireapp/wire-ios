@@ -272,6 +272,40 @@ final class ConversationReplyWithTextCellSnapshotTests: ConversationMessageSnaps
         XCTAssertTrue(updatedLabel.hasSuffix("Nice files"), updatedLabel)
     }
 
+    func testReplyContentShowsOnlyTheLatestAttachmentPreview() {
+        let fetchCachedNodeUseCase = MockWireDriveFetchCachedNodeUseCaseProtocol()
+        fetchCachedNodeUseCase.invokeNodeID_MockMethod = { _ in nil }
+        let fetchNodeUseCase = MockWireDriveFetchNodeUseCaseProtocol()
+        fetchNodeUseCase.invokeNodeID_MockMethod = { _ in nil }
+        let viewModel = MessageReplyAttachmentsViewModel(
+            fetchCachedNodeUseCase: fetchCachedNodeUseCase,
+            fetchNodeUseCase: fetchNodeUseCase
+        )
+        func configuration(quoting quote: MockMessage) -> ConversationReplyContentView.Configuration {
+            quote.senderUser = mockOtherUser
+            return .init(
+                quotedMessage: quote,
+                accentColor: .blue,
+                messageReplyAttachmentsViewModel: viewModel,
+                isSentBySelfUser: false,
+                senderAccentColor: .default,
+                quotedMessageWasDeleted: false
+            )
+        }
+        let attachmentQuote: MockMessage = MockMessageFactory.multipartMessage(attachments: [
+            makeAttachment { $0.initialMetaData = .image(.with { _ in }) }
+        ])
+        let view = ConversationReplyContentView()
+
+        view.configure(with: configuration(quoting: attachmentQuote))
+        view.configure(with: configuration(quoting: attachmentQuote))
+        XCTAssertEqual(view.contentAttachmentsView.subviews.count, 1)
+
+        view.configure(with: configuration(quoting: MockMessageFactory.textMessage(withText: "Plain text")))
+        XCTAssertTrue(view.contentAttachmentsView.subviews.isEmpty)
+        XCTAssertNil(view.messageReplyAttachmentView)
+    }
+
     // MARK: - Text quote variations
 
     /// Other user replies to another user's text message (default blue accent color).

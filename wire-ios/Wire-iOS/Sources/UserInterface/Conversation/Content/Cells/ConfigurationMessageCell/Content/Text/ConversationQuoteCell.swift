@@ -237,6 +237,7 @@ final class ConversationReplyContentView: UIView {
 
     func onPrepareForReuse() {
         messageReplyAttachmentView?.cancelPreviewDownload()
+        messageReplyAttachmentView = nil
         contentAttachmentsView.removeSubviews()
     }
 
@@ -304,6 +305,8 @@ final class ConversationReplyContentView: UIView {
         senderComponent.isHidden = !object.showDetails
         timestampLabel.isHidden = !object.showDetails
         restrictionLabel.isHidden = !object.showRestriction
+        // Removes the previous attachment preview, which would otherwise stay below the new one.
+        onPrepareForReuse()
         contentAttachmentsView.isHidden = true
 
         let quotedAccentColor = object.quotedMessage?.senderUser?.wireAccentColor ?? .default
