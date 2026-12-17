@@ -145,6 +145,10 @@ final class LinkInteractionTextViewTests: XCTestCase {
             URL(string: "tel:+442079460000")
         )
         XCTAssertEqual(
+            LinkInteractionTextView.telURL(forPhoneNumber: "\u{FF0B}44\u{FF08}\u{FF10}\u{FF09}20 7946 0000"),
+            URL(string: "tel:+442079460000")
+        )
+        XCTAssertEqual(
             LinkInteractionTextView.telURL(forPhoneNumber: "(0)30 1234567"),
             URL(string: "tel:0301234567")
         )
