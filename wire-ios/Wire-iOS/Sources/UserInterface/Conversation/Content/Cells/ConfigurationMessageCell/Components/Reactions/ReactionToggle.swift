@@ -97,7 +97,10 @@ final class ReactionToggle: UIControl {
         updateAppearance(accentColor: accentColor)
         addTarget(self, action: #selector(didToggle), for: .touchUpInside)
 
-        setupAccessibility(value: emoji)
+        setupAccessibility(
+            value: emoji,
+            count: count
+        )
         addAccentColorChangeObserver(userSession: userSession)
     }
 
@@ -142,12 +145,12 @@ final class ReactionToggle: UIControl {
 
     // MARK: - Accessibility
 
-    private func setupAccessibility(value: String) {
+    private func setupAccessibility(
+        value: String,
+        count: UInt
+    ) {
         isAccessibilityElement = true
-<<<<<<< HEAD
         accessibilityIdentifier = Locators.ActiveConversationPage.reactionOnMessageIdentifier(emoji: value)
-=======
-        accessibilityIdentifier = "value: \(value), count: \(count)"
         accessibilityLabel = value
         accessibilityValue = String(count)
         updateAccessibilityState()
@@ -169,7 +172,6 @@ final class ReactionToggle: UIControl {
         guard isEnabled else { return false }
         sendActions(for: .touchUpInside)
         return true
->>>>>>> a84204b9d3 (fix: expose reactions and group-start information accessibly - WPB-14757 (#5483))
     }
 
 }

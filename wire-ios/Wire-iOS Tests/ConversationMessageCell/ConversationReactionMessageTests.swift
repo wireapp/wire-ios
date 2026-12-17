@@ -16,6 +16,7 @@
 // along with this program. If not, see http://www.gnu.org/licenses/.
 //
 
+import WireLocators
 import WireTestingPackage
 import XCTest
 
@@ -52,7 +53,10 @@ final class ConversationReactionMessageTests: ConversationMessageSnapshotTestCas
         let toggle = ReactionToggle(emoji: "👍", count: 4, userSession: userSession)
 
         XCTAssertTrue(toggle.isAccessibilityElement)
-        XCTAssertEqual(toggle.accessibilityIdentifier, "value: 👍, count: 4")
+        XCTAssertEqual(
+            toggle.accessibilityIdentifier,
+            Locators.ActiveConversationPage.reactionOnMessageIdentifier(emoji: "👍")
+        )
         XCTAssertEqual(toggle.accessibilityLabel, "👍")
         XCTAssertEqual(toggle.accessibilityValue, "4")
         XCTAssertTrue(toggle.accessibilityTraits.contains(.button))
@@ -120,7 +124,10 @@ final class ConversationReactionMessageTests: ConversationMessageSnapshotTestCas
         XCTAssertEqual(currentToggles.count, 1)
         XCTAssertFalse(currentToggle === originalToggle)
         XCTAssertEqual(currentToggle.accessibilityValue, "3")
-        XCTAssertEqual(currentToggle.accessibilityIdentifier, "value: 👍, count: 3")
+        XCTAssertEqual(
+            currentToggle.accessibilityIdentifier,
+            Locators.ActiveConversationPage.reactionOnMessageIdentifier(emoji: "👍")
+        )
         XCTAssertTrue(currentToggle.accessibilityTraits.contains(.selected))
         XCTAssertEqual(currentToggle.accessibilityHint, L10n.Accessibility.Reaction.removeHint)
     }
