@@ -38,6 +38,8 @@
 "wireMeetings.list.actions.joinNow" = "Присоединиться";
 "wireMeetings.list.emptyState.next.title" = "Предстоящих встреч пока нет";
 "wireMeetings.list.emptyState.next.subtitle" = "Начать встречу с членами команды";
+"wireMeetings.list.emptyState.joinOnly.title" = "No meeting today.";
+"wireMeetings.list.emptyState.joinOnly.subtitle" = "If someone invites you, it will appear here.";
 "wireMeetings.list.emptyState.past.title" = "Прошлых встреч пока нет";
 "wireMeetings.list.emptyState.past.subtitle" = "Здесь вы найдете все предыдущие встречи.";
 "wireMeetings.list.startedAt" = "Начиная с %@";
