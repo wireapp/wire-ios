@@ -166,8 +166,10 @@ extension ConversationContentViewController {
             delegate?.conversationContentViewController(self, didTriggerReplyingTo: message)
         case .openQuote:
             if let quote = message.textMessageData?.quoteMessage {
-                scroll(to: quote) { _ in
+                scroll(to: quote) { cell in
                     self.dataSource.highlight(message: quote)
+                    // The highlight is only visual, so VoiceOver focus moves to the original message.
+                    UIAccessibility.post(notification: .layoutChanged, argument: cell)
                 }
             }
         case .openDetails:
