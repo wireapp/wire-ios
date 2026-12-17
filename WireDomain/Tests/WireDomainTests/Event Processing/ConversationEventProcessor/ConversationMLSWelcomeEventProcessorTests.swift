@@ -92,7 +92,7 @@ final class ConversationMLSWelcomeEventProcessorTests: XCTestCase {
         conversationRepository.fetchOrCreateConversationIdDomain_MockValue = conversation
         conversationLocalStore.storeMLSConversationEstablishedMlsGroupIDEpochConversation_MockMethod = { _, _, _ in }
         conversationLocalStore.updateOrCreateMLSGroupGroupID_MockMethod = { _ in }
-        mlsService.uploadKeyPackagesIfNeeded_MockMethod = {}
+        mlsService.scheduleKeyPackageRefill_MockMethod = {}
         conversationLocalStore.fetchOtherUserIDInOneOnOneConversationConversation_MockValue = Scaffolding.qualifiedID
         oneOnOneResolver
             .resolveOneOnOneConversationWith_MockMethod = { _ in
@@ -113,7 +113,7 @@ final class ConversationMLSWelcomeEventProcessorTests: XCTestCase {
             1
         )
         XCTAssertEqual(conversationLocalStore.updateOrCreateMLSGroupGroupID_Invocations.count, 1)
-        XCTAssertEqual(mlsService.uploadKeyPackagesIfNeeded_Invocations.count, 1)
+        XCTAssertEqual(mlsService.scheduleKeyPackageRefill_Invocations.count, 1)
         XCTAssertEqual(conversationLocalStore.fetchOtherUserIDInOneOnOneConversationConversation_Invocations.count, 1)
         XCTAssertEqual(oneOnOneResolver.resolveOneOnOneConversationWith_Invocations.count, 1)
     }

@@ -676,6 +676,7 @@ public final class ZMUserSession: NSObject {
         syncAgent.delegate = self
 
         mlsService.setResetBrokenMLSConversationDelegate(clientSessionComponent.initiateResetMLSConversationUseCase)
+        observeMLSMigrationForKeyPackageRefill(featureConfigRepository: clientSessionComponent.featureConfigRepository)
 
         // Finish setting up the final strategies.
         if
@@ -1387,6 +1388,7 @@ extension ZMUserSession: SyncAgentDelegate {
                 WireLogger.mls.warn("`qualifiedClientID` is missing for selfClient")
             }
 
+<<<<<<< HEAD
             // always check if need to upload key packages if needed
             await mlsService.uploadKeyPackagesIfNeeded()
             while mlsFeature.isEnabled,
@@ -1394,11 +1396,30 @@ extension ZMUserSession: SyncAgentDelegate {
                   await MainActor.run(body: { [application] in application.applicationState == .active }) {
                 guard await mlsService.recoverPendingConversationBatchIfNeeded() else { break }
             }
+=======
+            // always check if need to upload key packages if needed.
+            // Runs in the background, as uploading up to 1000 key packages shouldn't delay the rest of the startup.
+            mlsService.scheduleKeyPackageRefill()
+>>>>>>> 7ba0c5fada (feat: increase MLS key packages to 1000 during MLS migration - WPB-29838 (#5679))
             await resolveOneOnOneConversationsIfNeeded()
             await recurringActionService.performActionsIfNeeded()
         }
 
         performPostQuickSyncE2EIActions()
+    }
+
+    /// Refills key packages as soon as an MLS migration is enabled, since the client then keeps
+    /// a larger pool of key packages (see ``MLSServiceInterface/uploadKeyPackagesIfNeeded()``).
+    private func observeMLSMigrationForKeyPackageRefill(
+        featureConfigRepository: any FeatureConfigRepositoryProtocol
+    ) {
+        featureConfigRepository.observeFeatureStates()
+            .filter { $0.name == .mlsMigration && $0.isEnabled }
+            .sink { [weak self] _ in
+                WireLogger.mls.info("MLS migration is enabled, checking key packages")
+                self?.mlsService.scheduleKeyPackageRefill()
+            }
+            .store(in: &cancellables)
     }
 
     private func resolveOneOnOneConversationsIfNeeded() async {
