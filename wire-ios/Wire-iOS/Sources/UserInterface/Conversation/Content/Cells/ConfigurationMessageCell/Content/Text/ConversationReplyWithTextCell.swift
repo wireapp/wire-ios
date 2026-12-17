@@ -102,7 +102,9 @@ final class ConversationReplyWithTextCell: UIView, ConversationMessageCell, Text
     private var accentColorChangeHandler: AccentColorChangeHandler?
     private var isObfuscated = true
     private var canOpenQuotedMessage = false
-    private var replyAccessibilityLabel: String?
+    private var isAccessibilityConfigured = false
+    /// Kept to build the reply's label when VoiceOver asks for it.
+    private var accessibilityQuotedMessage: ZMConversationMessage?
 
     var contentAccessibilityActions: [UIAccessibilityCustomAction] {
         guard !isObfuscated else { return [] }
@@ -128,13 +130,15 @@ final class ConversationReplyWithTextCell: UIView, ConversationMessageCell, Text
     func prepareForReuse() {
         isObfuscated = true
         canOpenQuotedMessage = false
-        replyAccessibilityLabel = nil
+        isAccessibilityConfigured = false
+        accessibilityQuotedMessage = nil
         messageTextView.invalidateAccessibilityLinkActions()
     }
 
     /// The cell description resets the label to `nil`, so the reply's own label is used as a fallback.
+    /// It is built on demand because the quoted attachments' availability can change after configuration.
     override var accessibilityLabel: String? {
-        get { super.accessibilityLabel ?? replyAccessibilityLabel }
+        get { super.accessibilityLabel ?? (isAccessibilityConfigured ? makeReplyAccessibilityLabel() : nil) }
         set { super.accessibilityLabel = newValue }
     }
 
@@ -309,24 +313,29 @@ final class ConversationReplyWithTextCell: UIView, ConversationMessageCell, Text
     /// Exposes the whole bubble as one element, like `ConversationTextMessageCell`, so VoiceOver reads the quote
     /// and the reply together and offers the cell's actions only once.
     private func setupAccessibility(object: Configuration) {
-        let senderName = object.quotedMessage?.senderName
+        isAccessibilityElement = true
+        isAccessibilityConfigured = true
+        accessibilityQuotedMessage = object.quotedMessage
+        accessibilityHint = nil
+    }
+
+    private func makeReplyAccessibilityLabel() -> String {
+        let senderName = accessibilityQuotedMessage?.senderName
         let quote = [
             senderName.map { L10n.Accessibility.Conversation.Reply.description($0) }
                 ?? L10n.Localizable.Content.Message.originalLabel,
             replyContentView.senderComponent.isHidden ? nil : replyContentView.senderComponent.indicatorLabel,
             replyContentView.contentTextView.isHidden ? nil : replyContentView.contentTextView.attributedText?.string,
-            quotedMediaDescription(for: object.quotedMessage),
+            quotedMediaDescription(for: accessibilityQuotedMessage),
             replyContentView.restrictionLabel.isHidden ? nil : replyContentView.restrictionLabel.text,
             replyContentView.timestampLabel.isHidden ? nil : replyContentView.timestampLabel.text
         ]
         let parts = quote + [messageTextView.attributedText.string]
 
-        isAccessibilityElement = true
-        replyAccessibilityLabel = parts
+        return parts
             .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
             .filter { !$0.isEmpty }
             .joined(separator: ", ")
-        accessibilityHint = nil
     }
 
     /// Describes a quoted image, video or attachment, which the quote shows without text.
@@ -336,14 +345,8 @@ final class ConversationReplyWithTextCell: UIView, ConversationMessageCell, Text
             return quotedMessage?.isVideo == true ? MessagePreview.video : MessagePreview.image
         }
         guard !replyContentView.contentAttachmentsView.isHidden else { return nil }
-        return (quotedMessage?.multipartMessageData?.attachments ?? [])
-            .map { attachment in
-                let contentType = attachment.contentType ?? ""
-                if contentType.hasPrefix("image/") { return MessagePreview.image }
-                if contentType.hasPrefix("video/") { return MessagePreview.video }
-                return MessagePreview.file
-            }
-            .joined(separator: ", ")
+        // Matches the preview, which hides deleted and recycled files and updates once their availability is known.
+        return replyContentView.messageReplyAttachmentView?.accessibilitySummary
     }
 
     // MARK: - Reply tap
