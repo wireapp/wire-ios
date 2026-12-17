@@ -7,6 +7,7 @@ require 'set'
 require 'fastlane/action'
 require_relative 'framework'
 require_relative '../scripts/ci_signing'
+require_relative '../scripts/validate_ci_signing'
 
 opt_out_usage
 default_platform(:ios)
@@ -41,6 +42,7 @@ platform :ios do
     def create_keychain_if_needed
         return unless is_running_on_ci
 
+        @signing_baseline = CISigning.snapshot unless ENV.fetch('SIGNING_VALIDATION_ROLE', '').empty?
         @ci_signing = CISigning.new
         @ci_signing.create
     end
@@ -394,6 +396,60 @@ platform :ios do
         save_app_name('Playground')
         build_and_upload_app(options)
         `export TEMP='BUILD_INSTALL_LINK=#{ENV['PLAYGROUND_TESTFLIGHT_LINK']}' && echo $TEMP >> ./.post_build/.env`
+    end
+
+    desc "Validate concurrent CI signing without distributing a build"
+    lane :validate_signing do
+        UI.user_error!('Signing validation requires CI') unless is_running_on_ci
+        validation = SigningValidation.new(baseline: @signing_baseline)
+        begin
+            xcodes(select_for_current_build_only: true)
+            options = {
+                build_type: 'Playground',
+                build_number: (ENV.fetch('GITHUB_RUN_NUMBER').to_i * 2 + (validation.role == 'a' ? 0 : 1)).to_s
+            }
+            prepare_for_release(options)
+            identities = @ci_signing.identities
+            UI.user_error!('No signing identity was imported') if identities.empty?
+            @ci_signing.verify_signing_access
+            validation.checkpoint('prepared')
+            validation.record('ready', 'keychain' => @ci_signing.path, 'registration' => @ci_signing.registration_path)
+            peer = validation.wait_for_peer('ready')
+            UI.user_error!('Runners must share a keychain with distinct registrations') unless
+                peer.fetch('keychain') == @ci_signing.path && peer.fetch('registration') != @ci_signing.registration_path
+            validation.record('archive-started')
+            validation.wait_for_peer('archive-started')
+
+            if validation.role == 'b'
+                build_for_release(options.merge(skip_package_ipa: true))
+                validation.record('archived')
+                validation.wait_for_peer('cleaned')
+                UI.user_error!('Peer cleanup removed the active keychain') unless File.file?(@ci_signing.path)
+                @ci_signing.verify_signing_access
+                validation.checkpoint('export-after-peer-cleanup')
+                ipa = build_for_release(options.merge(skip_build_archive: true))
+            else
+                ipa = build_for_release(options)
+            end
+            delete_keychain_if_needed
+            validation.checkpoint('cleaned')
+            validation.verify_ipa(ipa, identities)
+            validation.wait_for_peer('cleaned')
+            CISigning.with_lock do
+                [@ci_signing.registration_path, peer.fetch('registration')].each do |registration|
+                    UI.user_error!('Signing registration was not released') if File.exist?(registration)
+                end
+                # Other delivery jobs may still be using the same keychain.
+                if Dir[File.join(File.dirname(@ci_signing.path), 'registration-*')].empty?
+                    UI.user_error!('Unused signing keychain was not removed') if
+                        File.exist?(@ci_signing.path) || CISigning.search_list.include?(@ci_signing.path)
+                end
+            end
+            validation.checkpoint('passed')
+        rescue
+            validation.record('failed')
+            raise
+        end
     end
 
     desc "Build & Upload Testflight Beta build"
@@ -758,6 +814,8 @@ platform :ios do
                 output_name: build.filename,
                 include_bitcode: false,
                 include_symbols: true,
+                skip_package_ipa: options[:skip_package_ipa] || false,
+                skip_build_archive: options[:skip_build_archive] || false,
                 xcargs: xcargs.join(' '),
                 cloned_source_packages_path: ENV['PACKAGES_DIR'],
                 disable_package_automatic_updates: true,
