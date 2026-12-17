@@ -16,7 +16,9 @@
 // along with this program. If not, see http://www.gnu.org/licenses/.
 //
 
+import GenericMessageProtocol
 import WireLinkPreview
+import WireMessagingDomainSupport
 import XCTest
 
 @testable import Wire
@@ -171,6 +173,137 @@ final class ConversationReplyWithTextCellSnapshotTests: ConversationMessageSnaps
         let label = try XCTUnwrap(cell.accessibilityLabel)
         XCTAssertTrue(label.contains(L10n.Localizable.Conversation.InputBar.MessagePreview.image))
         XCTAssertTrue(label.hasSuffix("Nice shot"))
+    }
+
+    func testReplyKeepsQuoteAndTextReachableForUITests() throws {
+        let quote = MockMessageFactory.textMessage(withText: "We should refactor this code")
+        quote.senderUser = MockUserType.createConnectedUser(name: "Bob", color: .green)
+        let cell = ConversationReplyWithTextCell(frame: .zero)
+        cell.configure(with: .init(
+            quotedMessage: quote, accentColor: .blue, messageReplyAttachmentsViewModel: nil,
+            attributedText: NSAttributedString(string: "That's a great point!"),
+            isObfuscated: false, userSession: nil
+        ), animated: false)
+
+        XCTAssertTrue(cell.isAccessibilityElement)
+        let automationViews = try XCTUnwrap(cell.automationElements as? [UIView])
+        func identifiers(in view: UIView) -> [String] {
+            [view.accessibilityIdentifier].compactMap(\.self) + view.subviews.flatMap(identifiers(in:))
+        }
+        let automationIdentifiers = automationViews.flatMap(identifiers(in:))
+        XCTAssertTrue(automationIdentifiers.contains("original.sender"))
+        XCTAssertTrue(automationIdentifiers.contains("quote.type.text"))
+        XCTAssertTrue(automationIdentifiers.contains("message"))
+    }
+
+    func testReplyAccessibilityLabelMentionsEditedQuote() throws {
+        let quoteUser = MockUserType.createConnectedUser(name: "Bob", color: .green)
+        let quote = MockMessageFactory.textMessage(withText: "We should refactor this code")
+        quote.senderUser = quoteUser
+        quote.updatedAt = Date()
+        let cell = ConversationReplyWithTextCell(frame: .zero)
+        cell.configure(with: .init(
+            quotedMessage: quote, accentColor: .blue, messageReplyAttachmentsViewModel: nil,
+            attributedText: NSAttributedString(string: "That's a great point!"),
+            isObfuscated: false, userSession: nil
+        ), animated: false)
+        cell.accessibilityLabel = nil
+
+        let label = try XCTUnwrap(cell.accessibilityLabel)
+        XCTAssertTrue(label.hasPrefix(
+            L10n.Accessibility.Conversation.Reply.description("Bob")
+                + ", " + L10n.Localizable.Content.Message.Reply.editedMessage + ", "
+        ))
+
+        quote.updatedAt = nil
+        cell.configure(with: .init(
+            quotedMessage: quote, accentColor: .blue, messageReplyAttachmentsViewModel: nil,
+            attributedText: NSAttributedString(string: "That's a great point!"),
+            isObfuscated: false, userSession: nil
+        ), animated: false)
+        cell.accessibilityLabel = nil
+
+        let uneditedLabel = try XCTUnwrap(cell.accessibilityLabel)
+        XCTAssertFalse(uneditedLabel.contains(L10n.Localizable.Content.Message.Reply.editedMessage))
+    }
+
+    func testReplyAccessibilityLabelDescribesVisibleQuotedAttachments() throws {
+        typealias MessagePreview = L10n.Localizable.Conversation.InputBar.MessagePreview
+        // Checked before the latest availability is fetched, so the cached (here: unknown) state is shown.
+        let image = makeAttachment { $0.initialMetaData = .image(.with { _ in }) }
+        let file = makeAttachment {
+            $0.contentType = "application/pdf"
+            $0.initialName = "Annual-Report.pdf"
+        }
+
+        let singleImageLabel = try XCTUnwrap(makeReplyCell(quotingAttachments: [image]).accessibilityLabel)
+        XCTAssertTrue(singleImageLabel.contains(MessagePreview.image), singleImageLabel)
+
+        let singleFileLabel = try XCTUnwrap(makeReplyCell(quotingAttachments: [file]).accessibilityLabel)
+        XCTAssertTrue(singleFileLabel.contains("\(MessagePreview.file), Annual-Report"), singleFileLabel)
+
+        let multipleLabel = try XCTUnwrap(makeReplyCell(quotingAttachments: [image, file]).accessibilityLabel)
+        XCTAssertTrue(multipleLabel.contains(L10n.Localizable.Content.Message.Reply.Files.count("2")), multipleLabel)
+        XCTAssertFalse(multipleLabel.contains(MessagePreview.image), multipleLabel)
+        XCTAssertTrue(multipleLabel.hasSuffix("Nice files"), multipleLabel)
+    }
+
+    func testReplyAccessibilityLabelUpdatesWhenQuotedAttachmentsBecomeUnavailable() throws {
+        let attachments = [
+            makeAttachment { $0.initialMetaData = .image(.with { _ in }) },
+            makeAttachment { $0.initialMetaData = .image(.with { _ in }) }
+        ]
+        // The fetch use case finds no nodes, so the preview filters out both attachments.
+        let cell = makeReplyCell(quotingAttachments: attachments)
+        let filesCount = L10n.Localizable.Content.Message.Reply.Files.count("2")
+        let notAvailable = L10n.Localizable.Content.Message.Reply.Files.notAvailable
+        let initialLabel = try XCTUnwrap(cell.accessibilityLabel)
+        XCTAssertTrue(initialLabel.contains(filesCount), initialLabel)
+        XCTAssertFalse(initialLabel.contains(notAvailable), initialLabel)
+
+        // Spins the main run loop so the preview's main-actor task can apply the latest availability.
+        let deadline = Date().addingTimeInterval(5)
+        while cell.accessibilityLabel?.contains(notAvailable) != true, Date() < deadline {
+            RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+        }
+
+        let updatedLabel = try XCTUnwrap(cell.accessibilityLabel)
+        XCTAssertFalse(updatedLabel.contains(filesCount), updatedLabel)
+        XCTAssertTrue(updatedLabel.hasSuffix("Nice files"), updatedLabel)
+    }
+
+    func testReplyContentShowsOnlyTheLatestAttachmentPreview() {
+        let fetchCachedNodeUseCase = MockWireDriveFetchCachedNodeUseCaseProtocol()
+        fetchCachedNodeUseCase.invokeNodeID_MockMethod = { _ in nil }
+        let fetchNodeUseCase = MockWireDriveFetchNodeUseCaseProtocol()
+        fetchNodeUseCase.invokeNodeID_MockMethod = { _ in nil }
+        let viewModel = MessageReplyAttachmentsViewModel(
+            fetchCachedNodeUseCase: fetchCachedNodeUseCase,
+            fetchNodeUseCase: fetchNodeUseCase
+        )
+        func configuration(quoting quote: MockMessage) -> ConversationReplyContentView.Configuration {
+            quote.senderUser = mockOtherUser
+            return .init(
+                quotedMessage: quote,
+                accentColor: .blue,
+                messageReplyAttachmentsViewModel: viewModel,
+                isSentBySelfUser: false,
+                senderAccentColor: .default,
+                quotedMessageWasDeleted: false
+            )
+        }
+        let attachmentQuote: MockMessage = MockMessageFactory.multipartMessage(attachments: [
+            makeAttachment { $0.initialMetaData = .image(.with { _ in }) }
+        ])
+        let view = ConversationReplyContentView()
+
+        view.configure(with: configuration(quoting: attachmentQuote))
+        view.configure(with: configuration(quoting: attachmentQuote))
+        XCTAssertEqual(view.contentAttachmentsView.subviews.count, 1)
+
+        view.configure(with: configuration(quoting: MockMessageFactory.textMessage(withText: "Plain text")))
+        XCTAssertTrue(view.contentAttachmentsView.subviews.isEmpty)
+        XCTAssertNil(view.messageReplyAttachmentView)
     }
 
     // MARK: - Text quote variations
@@ -451,6 +584,38 @@ final class ConversationReplyWithTextCellSnapshotTests: ConversationMessageSnaps
     }
 
     // MARK: - Helpers
+
+    private func makeAttachment(configure: (inout CellAsset) -> Void) -> Attachment {
+        Attachment.with {
+            $0.content = .cellAsset(.with {
+                $0.uuid = UUID().uuidString
+                configure(&$0)
+            })
+        }
+    }
+
+    private func makeReplyCell(quotingAttachments attachments: [Attachment]) -> ConversationReplyWithTextCell {
+        let quote: MockMessage = MockMessageFactory.multipartMessage(attachments: attachments)
+        quote.senderUser = mockOtherUser
+        let fetchCachedNodeUseCase = MockWireDriveFetchCachedNodeUseCaseProtocol()
+        fetchCachedNodeUseCase.invokeNodeID_MockMethod = { _ in nil }
+        let fetchNodeUseCase = MockWireDriveFetchNodeUseCaseProtocol()
+        fetchNodeUseCase.invokeNodeID_MockMethod = { _ in nil }
+        let viewModel = MessageReplyAttachmentsViewModel(
+            fetchCachedNodeUseCase: fetchCachedNodeUseCase,
+            fetchNodeUseCase: fetchNodeUseCase
+        )
+
+        let cell = ConversationReplyWithTextCell(frame: .zero)
+        cell.configure(with: .init(
+            quotedMessage: quote, accentColor: .blue, messageReplyAttachmentsViewModel: viewModel,
+            attributedText: NSAttributedString(string: "Nice files"),
+            isObfuscated: false, userSession: nil
+        ), animated: false)
+        // The cell description resets the label after configuring the cell.
+        cell.accessibilityLabel = nil
+        return cell
+    }
 
     private func makeReplyMessage(
         replyText: String,
