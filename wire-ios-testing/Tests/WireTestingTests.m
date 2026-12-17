@@ -28,7 +28,7 @@
 - (void)testDiagnosticLogsDoNotFailTest {
     // Diagnostic output is not a test assertion. Check failures must also remain nonfatal.
     [WireLoggerObjC logWarning:@"Expected warning from logging test." tag:@"test"];
-    [WireLoggerObjC logError:@"Expected error from logging test." tag:@"test"];
+    [WireLoggerObjC logErrorPublic:@"Expected error from logging test." tag:@"test"];
     Check(NO);
 }
 

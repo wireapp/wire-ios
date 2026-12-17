@@ -628,7 +628,7 @@ const NSUInteger ZMConversationMaxTextMessageLength = ZMConversationMaxEncodedTe
     ZMMessage *lastMessageCanBeMarkedUnread = [self lastMessageCanBeMarkedUnread];
     
     if (lastMessageCanBeMarkedUnread == nil) {
-        [WireLoggerObjC logError:@"Cannot mark conversation as read without a message." tag:WireLoggerObjC.messageProcessingTag];
+        [WireLoggerObjC logErrorPublic:@"Cannot mark conversation as read without a message." tag:WireLoggerObjC.messageProcessingTag];
         return;
     }
     

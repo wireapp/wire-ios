@@ -141,7 +141,7 @@
                     break;
             }
         } else {
-            [WireLoggerObjC logError:@"Unexpected transport session error domain." tag:WireLoggerObjC.networkTag];
+            [WireLoggerObjC logErrorPublic:@"Unexpected transport session error domain." tag:WireLoggerObjC.networkTag];
             return ZMTransportResponseStatusTryAgainLater;
         }
     }

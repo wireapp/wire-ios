@@ -30,8 +30,8 @@ public final class WireLoggerObjC: NSObject {
     public static let proteusTag = WireLogger.proteus.tag
 
     /// Call only with fixed diagnostic text; never pass payloads, identifiers, paths, or raw errors.
-    @objc(logError:tag:)
-    public static func logError(_ message: String, tag: String) {
+    @objc(logErrorPublic:tag:)
+    public static func logErrorPublic(_ message: String, tag: String) {
         WireLogger(tag: tag).error(message, attributes: .safePublic)
     }
 

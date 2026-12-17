@@ -461,7 +461,7 @@ totalBytesExpectedToSend:(int64_t)totalBytesExpectedToSend
     NSURLSessionTask *task;
     
     if (self.tornDown) {
-        [WireLoggerObjC logError:@"Cannot create request task after session teardown." tag:WireLoggerObjC.networkTag];
+        [WireLoggerObjC logErrorPublic:@"Cannot create request task after session teardown." tag:WireLoggerObjC.networkTag];
         return nil;
     }
     

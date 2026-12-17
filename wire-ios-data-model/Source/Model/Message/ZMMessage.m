@@ -324,7 +324,7 @@ NSString * const ZMSystemMessageConversationScheduledDeletionDateKey = @"convers
     if (sender != nil && !sender.isZombieObject && self.managedObjectContext == sender.managedObjectContext) {
         self.sender = sender;
     } else {
-        [WireLoggerObjC logError:@"Sender is missing or belongs to a different context." tag:WireLoggerObjC.messageProcessingTag];
+        [WireLoggerObjC logErrorPublic:@"Sender is missing or belongs to a different context." tag:WireLoggerObjC.messageProcessingTag];
     }
     
     [self updateQuoteRelationships];
