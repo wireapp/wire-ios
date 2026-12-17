@@ -7,7 +7,10 @@ require 'securerandom'
 require 'shellwords'
 require 'tmpdir'
 
-# Registrations protect the shared identity; the lock is never held while building.
+# Manages one signing keychain for concurrent CI jobs sharing a macOS account.
+# The first job creates the keychain. Each job registers before signing and
+# releases its registration after export or on failure. The last job deletes
+# the keychain. Setup and cleanup take a lock, so builds can run concurrently.
 class CISigning
   STATE_FILE = File.expand_path('../fastlane/.post_build/signing-keychain.json', __dir__)
   DIRECTORY_NAME = "wire-ci-signing-#{Process.uid}"
