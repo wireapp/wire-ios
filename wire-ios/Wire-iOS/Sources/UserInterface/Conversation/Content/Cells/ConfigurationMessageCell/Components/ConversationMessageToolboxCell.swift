@@ -83,6 +83,8 @@ final class ConversationMessageToolboxCell: UIView, ConversationMessageCell, Mes
         if object.isRedundant {
             toolboxView.setAllContentHidden()
         }
+        // A redundant toolbox is collapsed and shows nothing, so VoiceOver must not focus it.
+        accessibilityElementsHidden = object.isRedundant
     }
 
     func messageToolboxDidRequestOpeningDetails(
