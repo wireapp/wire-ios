@@ -101,6 +101,54 @@ final class ConversationReplyWithTextCell: UIView, ConversationMessageCell, Text
     weak var delegate: ConversationMessageCellDelegate?
     weak var actionController: ConversationMessageActionController?
     private var accentColorChangeHandler: AccentColorChangeHandler?
+    private var isObfuscated = true
+    private var canOpenQuotedMessage = false
+    private var isAccessibilityConfigured = false
+    /// Kept to build the reply's label when VoiceOver asks for it.
+    private var accessibilityQuotedMessage: ZMConversationMessage?
+
+    var contentAccessibilityActions: [UIAccessibilityCustomAction] {
+        guard !isObfuscated else { return [] }
+        let linkActions = messageTextView.makeAccessibilityLinkActions { [weak self] url in
+            guard let self, !isObfuscated else { return false }
+            return !url.isMention || message?.textMessageData?.mentions.contains {
+                $0.location == url.mentionLocation
+            } == true
+        }
+        guard canOpenQuotedMessage else { return linkActions }
+
+        // The whole bubble is one VoiceOver element, so a double tap can't reach the quote box.
+        let openQuotedMessage = UIAccessibilityCustomAction(
+            name: L10n.Accessibility.Conversation.Reply.openOriginal
+        ) { [weak self] _ in
+            guard let self, canOpenQuotedMessage, message != nil else { return false }
+            onReplyTap()
+            return true
+        }
+        return [openQuotedMessage] + linkActions
+    }
+
+    func prepareForReuse() {
+        isObfuscated = true
+        canOpenQuotedMessage = false
+        isAccessibilityConfigured = false
+        accessibilityQuotedMessage = nil
+        messageTextView.invalidateAccessibilityLinkActions()
+        replyContentView.onPrepareForReuse()
+    }
+
+    /// The cell description resets the label to `nil`, so the reply's own label is used as a fallback.
+    /// It is built on demand because the quoted attachments' availability can change after configuration.
+    override var accessibilityLabel: String? {
+        get { super.accessibilityLabel ?? (isAccessibilityConfigured ? makeReplyAccessibilityLabel() : nil) }
+        set { super.accessibilityLabel = newValue }
+    }
+
+    /// VoiceOver reads the bubble as one element, but UI tests still look for the quote's and the text's subviews.
+    override var automationElements: [Any]? {
+        get { [replyContainer, messageTextView] }
+        set { super.automationElements = newValue }
+    }
 
     var selectionView: UIView? { self }
 
@@ -155,6 +203,9 @@ final class ConversationReplyWithTextCell: UIView, ConversationMessageCell, Text
     // MARK: - ConversationMessageCell
 
     func configure(with object: Configuration, animated: Bool) {
+        isObfuscated = object.isObfuscated
+        canOpenQuotedMessage = object.quotedMessage != nil && !object.quotedMessageWasDeleted
+        messageTextView.invalidateAccessibilityLinkActions()
         var replyConfig = ConversationReplyContentView.Configuration(
             quotedMessage: object.quotedMessage,
             accentColor: object.accentColor,
@@ -178,7 +229,7 @@ final class ConversationReplyWithTextCell: UIView, ConversationMessageCell, Text
         applyStyle(isSentBySelfUser: object.isSentBySelfUser, accentColor: object.senderAccentColor)
         configureTextColor(forOwnMessage: object.isSentBySelfUser)
         addAccentColorChangeObserver(userSession: object.userSession)
-        setupAccessibility(accessibilityLabel: messageTextView.attributedText.string)
+        setupAccessibility(object: object)
     }
 
     // MARK: - Styling
@@ -261,10 +312,43 @@ final class ConversationReplyWithTextCell: UIView, ConversationMessageCell, Text
             }
     }
 
-    private func setupAccessibility(accessibilityLabel: String) {
-        isAccessibilityElement = false
-        self.accessibilityLabel = accessibilityLabel
+    /// Exposes the whole bubble as one element, like `ConversationTextMessageCell`, so VoiceOver reads the quote
+    /// and the reply together and offers the cell's actions only once.
+    private func setupAccessibility(object: Configuration) {
+        isAccessibilityElement = true
+        isAccessibilityConfigured = true
+        accessibilityQuotedMessage = object.quotedMessage
         accessibilityHint = nil
+    }
+
+    private func makeReplyAccessibilityLabel() -> String {
+        let senderName = accessibilityQuotedMessage?.senderName
+        let quote = [
+            senderName.map { L10n.Accessibility.Conversation.Reply.description($0) }
+                ?? L10n.Localizable.Content.Message.originalLabel,
+            replyContentView.senderComponent.isHidden ? nil : replyContentView.senderComponent.indicatorLabel,
+            replyContentView.contentTextView.isHidden ? nil : replyContentView.contentTextView.attributedText?.string,
+            quotedMediaDescription(for: accessibilityQuotedMessage),
+            replyContentView.restrictionLabel.isHidden ? nil : replyContentView.restrictionLabel.text,
+            replyContentView.timestampLabel.isHidden ? nil : replyContentView.timestampLabel.text
+        ]
+        let parts = quote + [messageTextView.attributedText.string]
+
+        return parts
+            .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+            .joined(separator: ", ")
+    }
+
+    /// Describes a quoted image, video or attachment, which the quote shows without text.
+    private func quotedMediaDescription(for quotedMessage: ZMConversationMessage?) -> String? {
+        typealias MessagePreview = L10n.Localizable.Conversation.InputBar.MessagePreview
+        if !replyContentView.assetThumbnail.isHidden {
+            return quotedMessage?.isVideo == true ? MessagePreview.video : MessagePreview.image
+        }
+        guard !replyContentView.contentAttachmentsView.isHidden else { return nil }
+        // Matches the preview, which hides deleted and recycled files and updates once their availability is known.
+        return replyContentView.messageReplyAttachmentView?.accessibilitySummary
     }
 
     // MARK: - Reply tap

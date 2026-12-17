@@ -277,6 +277,24 @@ final class ConversationMessageCellTableViewAdapter<
         cellView.prepareForReuse()
     }
 
+    /// Without accessible subviews, UIKit exposes the cell itself as an empty element,
+    /// so a cell view that hides its accessibility elements must hide the whole cell.
+    override var accessibilityElementsHidden: Bool {
+        get { super.accessibilityElementsHidden || cellView.accessibilityElementsHidden }
+        set { super.accessibilityElementsHidden = newValue }
+    }
+
+    /// Content actions are created only when VoiceOver asks for them, so their text detection doesn't run for
+    /// every configured cell, and they always match the cell's current content.
+    override var accessibilityCustomActions: [UIAccessibilityCustomAction]? {
+        get {
+            let contentActions = cellView.contentAccessibilityActions
+            guard !contentActions.isEmpty else { return super.accessibilityCustomActions }
+            return (super.accessibilityCustomActions ?? []) + contentActions
+        }
+        set { super.accessibilityCustomActions = newValue }
+    }
+
     override func systemLayoutSizeFitting(
         _ targetSize: CGSize,
         withHorizontalFittingPriority horizontalFittingPriority: UILayoutPriority,
