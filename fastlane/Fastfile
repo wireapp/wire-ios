@@ -41,6 +41,8 @@ platform :ios do
         return unless is_running_on_ci
 
         require_relative '../.ci-plugins/shared_keychain/lib/fastlane/plugin/shared_keychain'
+        require_relative '../scripts/validate_ci_signing'
+        @signing_baseline = SharedKeychain::Lease.snapshot
         @ci_signing = acquire_shared_keychain(
             name: 'wire-ci-signing',
             state_file: File.expand_path('.post_build/signing-keychain.json', __dir__),
@@ -399,6 +401,68 @@ platform :ios do
         `export TEMP='BUILD_INSTALL_LINK=#{ENV['PLAYGROUND_TESTFLIGHT_LINK']}' && echo $TEMP >> ./.post_build/.env`
     end
 
+    desc "Validate concurrent CI signing without distributing a build"
+    lane :validate_signing do
+        UI.user_error!('Signing validation requires CI') unless is_running_on_ci
+        validation = SigningValidation.new(baseline: @signing_baseline)
+        begin
+            xcodes(select_for_current_build_only: true)
+            options = {
+                build_type: 'Playground',
+                build_number: (ENV.fetch('GITHUB_RUN_NUMBER').to_i * 2 + (validation.role == 'a' ? 0 : 1)).to_s
+            }
+            prepare_for_release(options)
+            identities = @ci_signing.identities
+            UI.user_error!('No signing identity was imported') if identities.empty?
+            @ci_signing.verify_signing_access
+            validation.checkpoint('prepared')
+            if validation.role == 'single'
+                ipa = build_for_release(options)
+                delete_keychain_if_needed
+                validation.verify_ipa(ipa, identities)
+                raise 'Registration remains' if File.exist?(@ci_signing.registration_path)
+                validation.checkpoint('passed')
+                next
+            end
+            validation.record('ready', 'keychain' => @ci_signing.path, 'registration' => @ci_signing.registration_path)
+            peer = validation.wait_for_peer('ready')
+            UI.user_error!('Runners must share a keychain with distinct registrations') unless
+                peer.fetch('keychain') == @ci_signing.path && peer.fetch('registration') != @ci_signing.registration_path
+            validation.record('archive-started')
+            validation.wait_for_peer('archive-started')
+
+            if validation.role == 'b'
+                build_for_release(options.merge(skip_package_ipa: true))
+                validation.record('archived')
+                validation.wait_for_peer('cleaned')
+                UI.user_error!('Peer cleanup removed the active keychain') unless File.file?(@ci_signing.path)
+                @ci_signing.verify_signing_access
+                validation.checkpoint('export-after-peer-cleanup')
+                ipa = build_for_release(options.merge(skip_build_archive: true))
+            else
+                ipa = build_for_release(options)
+            end
+            delete_keychain_if_needed
+            validation.checkpoint('cleaned')
+            validation.verify_ipa(ipa, identities)
+            validation.wait_for_peer('cleaned')
+            SharedKeychain::Lease.with_lock do
+                [@ci_signing.registration_path, peer.fetch('registration')].each do |registration|
+                    UI.user_error!('Signing registration was not released') if File.exist?(registration)
+                end
+                # Other delivery jobs may still be using the same keychain.
+                if Dir[File.join(File.dirname(@ci_signing.path), 'registration-*')].empty?
+                    UI.user_error!('Unused signing keychain was not removed') if
+                        File.exist?(@ci_signing.path) || SharedKeychain::Lease.search_list.include?(@ci_signing.path)
+                end
+            end
+            validation.checkpoint('passed')
+        rescue
+            validation.record('failed')
+            raise
+        end
+    end
+
     desc "Build & Upload Testflight Beta build"
     lane :testflight_beta do |options|
         options[:build_type] = "Beta"
@@ -748,6 +812,8 @@ platform :ios do
 
             sh "echo $HAS_PACKAGES_CACHE_HIT"
             build_app(
+                skip_package_ipa: options[:skip_package_ipa] || false,
+                skip_build_archive: options[:skip_build_archive] || false,
                 scheme: "Wire-iOS",
                 configuration: build.configuration,
                 export_method: export_method,

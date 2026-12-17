@@ -3,44 +3,50 @@ name: Playground
 on:
   workflow_dispatch:
     inputs:
-      mac_runner:
-        description: 'macOS runner'
-        type: choice
-        options:
-          - in-house
-          - github
-        default: in-house
-      runner_label:
-        description: 'Optional unique in-house runner label (overrides macOS runner selection)'
+      runner_a:
+        description: 'Unique label of the first in-house runner'
+        required: true
         type: string
-        default: ''
-      distribute_externals:
-        type: boolean
-        description: 'Distribute externally: Wire Employees and Externals - Non Wire Employees'
-        default: true
-      pr_number:
-        description: 'Source PR number (set by the /playground comment)'
+      runner_b:
+        description: 'Unique label of a second runner on the SAME Mac and macOS account'
+        required: false
         type: string
-        default: ''
-      jira_keys:
-        description: 'Space separated Jira keys to comment on (set by the /playground comment)'
-        type: string
-        default: ''
 
 permissions:
+  contents: read
   checks: write
 
 jobs:
-  playground:
+  validate_inputs:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Require distinct runner labels
+        env:
+          RUNNER_A: ${{ inputs.runner_a }}
+          RUNNER_B: ${{ inputs.runner_b }}
+        run: |
+          if [[ -z "$RUNNER_A" || "$RUNNER_A" == "$RUNNER_B" ]]; then
+            echo '::error::Supply two different, uniquely assigned runner labels.'
+            exit 1
+          fi
+
+  signing:
+    needs: validate_inputs
+    strategy:
+      fail-fast: false
+      matrix:
+        role: ${{ fromJSON(inputs.runner_b != '' && '["a","b"]' || '["single"]') }}
     uses: ./.github/workflows/_reusable_app_release.yml
     with:
-      countly_enabled: true
-      datadog_enabled: true
-      distribute_externals: ${{ inputs.distribute_externals }}
-      fastlane_action: playground
-      mac_runner: ${{ inputs.mac_runner || vars.DEFAULT_MAC_RUNNER }}
-      runner_label: ${{ inputs.runner_label }}
-      jira_keys: ${{ inputs.jira_keys }}
+      runner_label: ${{ matrix.role == 'b' && inputs.runner_b || inputs.runner_a }}
+      signing_validation_role: ${{ matrix.role }}
+      fastlane_action: validate_signing
+      produce_changelog: false
+      produce_debug_builds: false
+      skip_security_tests: true
+      countly_enabled: false
+      datadog_enabled: false
+      distribute_externals: false
     secrets:
       KEYCHAIN_PASSWORD: ${{ secrets.KEYCHAIN_PASSWORD }}
       APPSTORE_API_KEY_BASE64: ${{ secrets.APPSTORE_API_KEY_BASE64 }}
@@ -64,10 +70,8 @@ jobs:
       ALPHA_TESTFLIGHT_LINK: ${{ secrets.ALPHA_TESTFLIGHT_LINK }}
       COUNTLY_PRODUCTION_KEY: ${{ secrets.COUNTLY_PRODUCTION_KEY }}
       COUNTLY_INTERNAL_KEY: ${{ secrets.COUNTLY_INTERNAL_KEY }}
-      SUBMODULE_PAT: ${{ secrets.SUBMODULE_PAT }}
       CLIENT_NAME_C1_C2_C3: ${{ secrets.CLIENT_NAME_C1_C2_C3 }}
       CLIENT_ID_C1_C2_C3: ${{ secrets.CLIENT_ID_C1_C2_C3 }}
-      JIRA_TOKEN: ${{ secrets.JIRA_TOKEN }}
-      JIRA_COMMENT_TOKEN: ${{ secrets.JIRA_COMMENT_TOKEN }}
+      SUBMODULE_PAT: ${{ secrets.SUBMODULE_PAT }}
       WIRE_WEBHOOK_URL: ${{ secrets.WIRE_IOS_DELIVERY_URL }}
       WIRE_WEBHOOK_TOKEN: ${{ secrets.WIRE_IOS_DELIVERY_TOKEN }}
