@@ -149,23 +149,30 @@ final class GroupConversationHeaderViewSnapshotTests: ZMSnapshotTestCase {
         try assertGroupHeaderAccessibility(conversation: conversation, expectedLabel: heading)
     }
 
-    func testGroupStartMessageWithoutNameDoesNotDuplicateMessage() throws {
-        let systemMessage = try XCTUnwrap(MockMessageFactory.systemMessage(
-            with: .newConversation,
-            users: 1,
-            sender: MockUserType.createSelfUser(name: "Creator")
-        ))
-        let description = ConversationStartedSystemMessageCellDescription(message: systemMessage)
+    /// Without a user-defined name, the names of the other participants are used as the group name.
+    func testUnnamedGroupStartAccessibilityIncludesHeadingAndParticipants() throws {
+        let conversation = makeConversation(participantNames: ["Alice", "Bob"])
+        let description = ConversationStartedSystemMessageCellDescription(conversation: conversation)
+        let heading = try XCTUnwrap(description.configuration.title?.string)
+        let participants = try XCTUnwrap(description.configuration.message?.string)
+
+        XCTAssertTrue(heading.contains("Alice, Bob"))
+        XCTAssertTrue(participants.contains("Alice"))
+        XCTAssertTrue(participants.contains("Bob"))
+        try assertGroupHeaderAccessibility(
+            conversation: conversation,
+            expectedLabel: heading + "\n" + participants
+        )
+    }
+
+    func testUnnamedGroupStartWithoutParticipantsRetainsAccessibleMessage() throws {
+        let conversation = makeConversation()
+        let description = ConversationStartedSystemMessageCellDescription(conversation: conversation)
         let message = try XCTUnwrap(description.configuration.message?.string)
 
-        XCTAssertNil(systemMessage.systemMessageData?.text)
         XCTAssertNil(description.configuration.title)
         XCTAssertFalse(message.isEmpty)
-        XCTAssertEqual(description.accessibilityLabel, message)
-        let cell = ConversationStartedSystemMessageCellDescription.View()
-        description.configureContentView(cell)
-        XCTAssertTrue(cell.isAccessibilityElement)
-        XCTAssertEqual(cell.accessibilityLabel, message)
+        try assertGroupHeaderAccessibility(conversation: conversation, expectedLabel: message)
     }
 
     // MARK: - Helpers
