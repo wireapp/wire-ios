@@ -43,8 +43,7 @@ platform :ios do
         require_relative '../.ci-plugins/shared_keychain/lib/fastlane/plugin/shared_keychain'
         @ci_signing = acquire_shared_keychain(
             name: 'wire-ci-signing',
-            state_file: File.expand_path('.post_build/signing-keychain.json', __dir__),
-            password: ENV.fetch('KEYCHAIN_PASSWORD')
+            state_file: File.expand_path('.post_build/signing-keychain.json', __dir__)
         )
     end
 

@@ -36,8 +36,6 @@ on:
         default: ''
 
     secrets:
-      KEYCHAIN_PASSWORD:
-        required: true
       APPSTORE_API_KEY_BASE64:
         required: true
       MATCH_PASSWORD:
@@ -153,8 +151,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: wireapp/fastlane-plugin-shared_keychain
-          ref: 9af9c2f6073f809b0b6534c863068a75fd8fbd40
-          token: ${{ secrets.WIRE_INTERNAL_GITHUB_TOKEN }}
+          ref: 44713b8964d93e6bf76fbe79649795eccbc9817e
+          token: ${{ secrets.SUBMODULE_PAT }}
           persist-credentials: false
           path: .ci-plugins/shared_keychain
       - name: Download changelog     
@@ -203,8 +201,6 @@ jobs:
         env:
           HAS_PACKAGES_CACHE_HIT: ${{ steps.cache-swift-packages.outputs.cache-hit == 'true' }}
           FASTLANE_ACTION: ${{ inputs.fastlane_action }}
-          KEYCHAIN_PASSWORD: ${{ secrets.KEYCHAIN_PASSWORD }}
-          MATCH_KEYCHAIN_PASSWORD: ${{ secrets.KEYCHAIN_PASSWORD }}
           APPSTORE_API_KEY_BASE64: ${{ secrets.APPSTORE_API_KEY_BASE64 }}
           MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
           WIRE_INTERNAL_GITHUB_USER: ${{ secrets.WIRE_INTERNAL_GITHUB_USER }}
