@@ -74,7 +74,7 @@ Run the local service-isolation check with
 `ruby scripts/tests/start_testservice_test.rb` (requires localhost socket access).
 It checks separate ports and working directories, independent shutdown, and startup
 failure. It uses lightweight HTTP fixtures, not Kalium or the app. In-house UI jobs
-use the shared `tests` runner label. Before changing isolation behavior, verify
+require the `ui-tests` label. A runner with both `tests` and `ui-tests` can accept either job type. Before changing isolation behavior, verify
 independent overlapping UI runs on one host, including cleanup while the other run
 remains active, shared fixtures, and backend-service capacity.
 

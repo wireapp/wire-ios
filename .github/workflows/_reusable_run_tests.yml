@@ -92,6 +92,7 @@ jobs:
     runs-on: >-
       ${{
         inputs.mac_runner == 'github' && 'macos-26' ||
+        inputs.run_critical_flows && fromJSON('["self-hosted", "in-house", "ui-tests"]') ||
         fromJSON('["self-hosted", "in-house", "tests"]')
       }}
     # GitHub-hosted jobs use the default six-hour limit; other runners keep the configured timeout.
