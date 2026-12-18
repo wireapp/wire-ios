@@ -18,7 +18,18 @@
 
 import CoreFoundation
 import Security
+import WireFoundation
 import WireLogging
+
+public extension ZMUserAgent {
+
+    @objc
+    static func headers(withUserAgent userAgent: String) -> [String: String] {
+        var headers = WireClientHeaders.current
+        headers["User-Agent"] = userAgent
+        return headers
+    }
+}
 
 public enum EnqueueResult {
     case success
@@ -87,7 +98,9 @@ public final class UnauthenticatedTransportSession: NSObject, UnauthenticatedTra
         super.init()
 
         let configuration = URLSessionConfiguration.ephemeral
-        configuration.httpAdditionalHeaders = ["User-Agent": ZMUserAgent.userAgent(withAppVersion: applicationVersion)]
+        configuration.httpAdditionalHeaders = ZMUserAgent.headers(
+            withUserAgent: ZMUserAgent.userAgent(withAppVersion: applicationVersion)
+        )
 
         if let proxySettings = environment.proxy {
             let proxyDictionary = proxySettings.socks5Settings(
