@@ -183,6 +183,11 @@ class PhotosAppPage: PageModel {
         addMessage(message)
         sendButton.waitAndTap()
 
+        XCTAssertTrue(
+            photosApp.staticTexts[Locators.ShareExtensionPage.shareSucceeded.rawValue]
+                .waitForExistence(timeout: 30),
+            "A successful share should display a confirmation before dismissing"
+        )
         XCTAssertFalse(
             sendButton.waitForExistence(timeout: 5)
         )

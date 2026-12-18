@@ -77,6 +77,7 @@ final class ComposeViewController: UIViewController {
 
     /// Prevents a second send while the first one is in progress.
     private var isSending = false
+    private var isCompletingShare = false
 
     /// stores extensionContext?.attachments
     private var attachments: [AttachmentType: [NSItemProvider]] = [:]
@@ -416,6 +417,11 @@ final class ComposeViewController: UIViewController {
 
             case .done:
                 WireLogger.shareExtension.info("progress event: done")
+                // Cancellation also emits .done; only confirm messages that were actually sent.
+                if postContent.sentAllSendables {
+                    presentSendingSuccess()
+                    return
+                }
                 UIView.animate(withDuration: 0.3, delay: 0, options: .curveEaseIn, animations: {
                     self.view.alpha = 0
                     self.navigationController?.view.transform = CGAffineTransform(scaleX: 0.8, y: 0.8)
@@ -556,6 +562,24 @@ final class ComposeViewController: UIViewController {
 
     private func popConfigurationViewController() {
         navigationController?.popViewController(animated: true)
+    }
+
+    private func presentSendingSuccess() {
+        guard !isCompletingShare else { return }
+        isCompletingShare = true
+        view.endEditing(true)
+
+        let context = extensionContext
+        guard let navigationController else {
+            context?.completeRequest(returningItems: [], completionHandler: nil)
+            return
+        }
+
+        let confirmation = UIHostingController(rootView: ShareSuccessView {
+            context?.completeRequest(returningItems: [], completionHandler: nil)
+        })
+        confirmation.navigationItem.hidesBackButton = true
+        navigationController.setViewControllers([confirmation], animated: false)
     }
 
     private func presentSendingProgress(mode: SendingProgressViewController.ProgressMode) {
