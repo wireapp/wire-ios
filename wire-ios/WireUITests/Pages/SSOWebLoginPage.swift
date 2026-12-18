@@ -25,6 +25,13 @@ class SSOWebLoginPage: PageModel {
         usernameLabel
     }
 
+    // The SSO redirect to the identity provider can take longer than a normal page load.
+    override func assertHasLoaded() throws {
+        guard pageMainElement.waitForExistence(timeout: 30) else {
+            throw Failure.notLoaded(self)
+        }
+    }
+
     private var webView: XCUIElement {
         app.webViews.firstMatch
     }

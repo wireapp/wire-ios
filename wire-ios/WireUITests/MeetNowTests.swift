@@ -283,7 +283,8 @@ final class MeetNowTests: WireUITestCase {
         let attendingBadge = hostRow.descendants(matching: .any)[
             Locators.WireMeetings.MeetingDetails.attendingLabel.rawValue
         ]
-        XCTAssertTrue(attendingBadge.waitForExistence(timeout: 10), "The host meeting did not show the Attending badge")
+        // The list refreshes its current time once a minute, so a meeting that just started can lag behind.
+        XCTAssertTrue(attendingBadge.waitForExistence(timeout: 30), "The host meeting did not show the Attending badge")
         try assertMeetingRow(meeting, on: hostPage)
 
         // One simulator checks the accounts in sequence. It does not verify two simultaneous iOS devices.
