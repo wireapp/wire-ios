@@ -59,7 +59,7 @@ class FirstTimePage: PageModel {
         return self
     }
 
-    func acceptPopup(timeout: TimeInterval = 60) throws -> ConversationsPage {
+    func acceptPopup(timeout: TimeInterval = 30) throws -> ConversationsPage {
         // Sometimes the OK button take longer to disappear after tapping.
         guard conversationsButton.waitForExistence(timeout: timeout) else {
             throw NSError(
