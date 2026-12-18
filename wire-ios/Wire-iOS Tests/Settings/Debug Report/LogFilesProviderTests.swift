@@ -30,6 +30,34 @@ final class LogFilesProviderTests: XCTestCase {
         provider = LogFilesProvider()
     }
 
+    func test_removeLegacyCacheLogs_removesHistoricalFilesAndPreservesUnrelatedFiles() throws {
+        let fileManager = FileManager.default
+        let cache = fileManager.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try fileManager.createDirectory(at: cache, withIntermediateDirectories: true)
+        defer { try? fileManager.removeItem(at: cache) }
+
+        let legacyNames = ["current.log", "previous.log"] + (0 ..< 5).map { "previous_\($0).log.zip" }
+        let unrelatedNames = ["image.png", "previous_notes.log.zip", "current.log.backup"]
+        for name in legacyNames + unrelatedNames {
+            try Data("test".utf8).write(to: cache.appendingPathComponent(name))
+        }
+
+        try provider.removeLegacyCacheLogs(in: cache, fileManager: fileManager)
+
+        for name in legacyNames {
+            XCTAssertFalse(fileManager.fileExists(atPath: cache.appendingPathComponent(name).path), name)
+        }
+        for name in unrelatedNames {
+            XCTAssertTrue(fileManager.fileExists(atPath: cache.appendingPathComponent(name).path), name)
+        }
+        // Repeated cleanup and absent legacy files must be harmless.
+        try provider.removeLegacyCacheLogs(in: cache, fileManager: fileManager)
+    }
+
+    func test_removeLegacyCacheLogs_withoutCachesDirectoryDoesNothing() throws {
+        try provider.removeLegacyCacheLogs(in: nil, fileManager: .default)
+    }
+
     func test_removeLegacyLogArchives_removesArchiveDirectories() throws {
         // GIVEN
         let tempDir = URL(fileURLWithPath: NSTemporaryDirectory(), isDirectory: true)

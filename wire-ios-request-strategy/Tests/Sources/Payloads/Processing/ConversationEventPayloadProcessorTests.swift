@@ -73,9 +73,7 @@ final class ConversationEventPayloadProcessorTests: MessagingTestBase {
         )
 
         // When
-        disableZMLogError(true)
         await sut.processPayload(eventPayload, in: syncMOC)
-        disableZMLogError(false)
 
         // Then
         await syncMOC.perform {
@@ -1522,9 +1520,7 @@ final class ConversationEventPayloadProcessorTests: MessagingTestBase {
         )
 
         // When
-        disableZMLogError(true)
         await sut.processPayload(eventPayload, in: syncMOC)
-        disableZMLogError(false)
 
         // Then
         await syncMOC.perform {

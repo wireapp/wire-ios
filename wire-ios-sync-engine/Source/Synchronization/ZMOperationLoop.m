@@ -26,10 +26,8 @@
 
 #import <libkern/OSAtomic.h>
 #import <os/activity.h>
-#import "WireSyncEngineLogs.h"
 #import <WireSyncEngine/WireSyncEngine-Swift.h>
 
-static char* const ZMLogTag ZM_UNUSED = "OperationLoop";
 
 /// Max time to wait for pending blocks on the sync context when tearing down.
 static const NSTimeInterval ZMOperationLoopTearDownTimeout = 5.0;

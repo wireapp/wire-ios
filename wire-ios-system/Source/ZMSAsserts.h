@@ -26,7 +26,7 @@
  Asserts and checks.
  
  
- There are 3 kinds: Require, Verify, and Check. Require is a _hard_ check that will cause the app to stop / crash if it fails. Verify is graceful by either causing an action or logging a string. Check has no other side effects and are pulled out in production.
+ There are 3 kinds: Require, Verify, and Check. Require is a _hard_ check that will cause the app to stop / crash if it fails. Verify is graceful by either causing an action or logging a string. Check logs failures without changing control flow. Both Verify and Check can log in Release.
  
  Any check that fails will funnel through ZMLogDebugger(). Setting a symbolic breakpoint on that function will cause the debugger to stop on any check failing.
  
@@ -47,20 +47,20 @@
 
 #define Require(assertion) do { \
     if ( __builtin_expect(!(assertion), 0) ) { \
-        ZMCrash(#assertion, __FILE__, __LINE__); \
+        ZMCrash(#assertion, __FILE_NAME__, __LINE__); \
     } \
 } while (0)
 
 #define RequireString(assertion, frmt, ...) do { \
     if ( __builtin_expect(!(assertion), 0) ) { \
-        ZMCrashFormat(#assertion, __FILE__, __LINE__, frmt, ##__VA_ARGS__); \
+        ZMCrashFormat(#assertion, __FILE_NAME__, __LINE__, frmt, ##__VA_ARGS__); \
     } \
 } while (0)
 
 #define VerifyAction(assertion, action) \
     do { \
         if ( __builtin_expect(!(assertion), 0) ) { \
-            ZMDebugAssertMessage(@"Verify", #assertion, __FILE__, __LINE__); \
+            ZMDebugAssertMessage(@"Verify", #assertion, __FILE_NAME__, __LINE__); \
             action; \
         } \
     } while (0)
@@ -77,14 +77,14 @@
 #define VerifyString(assertion, frmt, ...) \
     do { \
         if ( __builtin_expect(!(assertion), 0) ) { \
-            ZMDebugAssertMessageWithFormat(@"Verify", #assertion, __FILE__, __LINE__, @frmt, ##__VA_ARGS__); \
+            ZMDebugAssertMessageWithFormat(@"Verify", #assertion, __FILE_NAME__, __LINE__, @frmt, ##__VA_ARGS__); \
         } \
     } while (0)
 
 #define VerifyActionString(assertion, action, frmt, ...) \
     do { \
         if ( __builtin_expect(!(assertion), 0) ) { \
-            ZMDebugAssertMessageWithFormat(@"Verify", #assertion, __FILE__, __LINE__, @frmt, ##__VA_ARGS__); \
+            ZMDebugAssertMessageWithFormat(@"Verify", #assertion, __FILE_NAME__, __LINE__, @frmt, ##__VA_ARGS__); \
             action; \
         } \
     } while (0)
@@ -92,32 +92,28 @@
 #define Check(assertion) \
     do { \
         if ( __builtin_expect(!(assertion), 0) ) { \
-            ZMDebugAssertMessage(@"Verify", #assertion, __FILE__, __LINE__); \
+            ZMDebugAssertMessage(@"Verify", #assertion, __FILE_NAME__, __LINE__); \
         } \
     } while (0)
 
 #define CheckString(assertion, frmt, ...) \
     do { \
         if ( __builtin_expect(!(assertion), 0) ) { \
-            ZMDebugAssertMessageWithFormat(@"Verify", #assertion, __FILE__, __LINE__, @frmt, ##__VA_ARGS__); \
+            ZMDebugAssertMessageWithFormat(@"Verify", #assertion, __FILE_NAME__, __LINE__, @frmt, ##__VA_ARGS__); \
         } \
     } while (0)
 
 #define ZMDebugAssertMessage(tag_, assertion, file_, line_) \
     do { \
-        NSString *message = [NSString stringWithFormat:@"Assertion (%s) failed.", assertion]; \
-        [ZMSLog logWithLevel:ZMLogLevelError message:^NSString * _Nonnull { \
-            return message; \
-        } tag:tag_ file:[NSString stringWithUTF8String:file_] line:(NSUInteger)line_]; \
+        NSString *message = [NSString stringWithFormat:@"[%s:%d] Assertion (%s) failed.", file_, line_, assertion]; \
+        [WireLoggerObjC assertionDumpLog:message]; \
     } while (0)
 
 #define ZMDebugAssertMessageWithFormat(tag_, assertion, file_, line_, format, ...) \
     do { \
-        NSString *prefix = [NSString stringWithFormat:@"Assertion (%s) failed. ", assertion]; \
+        NSString *prefix = [NSString stringWithFormat:@"[%s:%d] Assertion (%s) failed. ", file_, line_, assertion]; \
         NSString *message = [prefix stringByAppendingFormat:format, ##__VA_ARGS__]; \
-        [ZMSLog logWithLevel:ZMLogLevelError message:^NSString * _Nonnull { \
-            return message; \
-        } tag:tag_ file:[NSString stringWithUTF8String:file_] line:(NSUInteger)line_]; \
+        [WireLoggerObjC assertionDumpLog:message]; \
     } while (0)
 
 #pragma mark -

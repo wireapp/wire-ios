@@ -241,9 +241,7 @@
     
     // when
     __block ZMConnection *connection;
-    [self performIgnoringZMLogError:^{
-        connection = [ZMConnection insertNewSentConnectionToUser:user];
-    }];
+    connection = [ZMConnection insertNewSentConnectionToUser:user];
     XCTAssertFalse(connection.hasChanges);
     XCTAssertNotNil(connection);
     XCTAssertEqualObjects(connection.objectID, connectionMOID);

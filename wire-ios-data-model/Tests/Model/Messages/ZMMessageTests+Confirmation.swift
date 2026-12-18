@@ -580,9 +580,7 @@ extension ZMMessageTests_Confirmation {
 
         let convObserver = ConversationObserver(conversation: conversation)
         var messageObserver: MessageObserver!
-        performIgnoringZMLogError {
-            messageObserver = MessageObserver(message: sut)
-        }
+        messageObserver = MessageObserver(message: sut)
 
         // when
         let updateEvent = createMessageDeliveryConfirmationUpdateEvent(

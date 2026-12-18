@@ -16,6 +16,8 @@
 // along with this program. If not, see http://www.gnu.org/licenses/.
 //
 
+import WireLogging
+
 private extension Notification {
 
     var contextDidSaveData: [AnyHashable: AnyObject] {
@@ -111,8 +113,6 @@ public class ShareExtensionAnalyticsPersistence: NSObject {
     }
 }
 
-private let zmLog = ZMSLog(tag: "shared object store")
-
 // This class is needed to test unarchiving data saved before project rename
 // It has to be added to WireDataModel module because it won't be resolved otherwise
 class SharedObjectTestClass: NSObject, NSCoding {
@@ -144,17 +144,15 @@ public class SharedObjectStore<T>: NSObject, NSKeyedUnarchiverDelegate {
             current.append(object)
             let archived = try NSKeyedArchiver.archivedData(withRootObject: current, requiringSecureCoding: false)
             try archived.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
-            zmLog.debug("Stored object in shared container at \(url), object: \(object), all objects: \(current)")
             return true
         } catch {
-            zmLog.error("Failed to write to url: \(url), error: \(error), object: \(object)")
+            WireLogger.localStorage.error("Failed to write shared objects.", attributes: .safePublic)
             return false
         }
     }
 
     public func load() -> [T] {
         if !fileManager.fileExists(atPath: url.path) {
-            zmLog.debug("Skipping loading shared file as it does not exist")
             return []
         }
 
@@ -164,10 +162,9 @@ public class SharedObjectStore<T>: NSObject, NSKeyedUnarchiverDelegate {
             unarchiver.requiresSecureCoding = false
             unarchiver.delegate = self // If we are loading data saved before project rename the class will not be found
             let stored = unarchiver.decodeObject(forKey: NSKeyedArchiveRootObjectKey) as? [T]
-            zmLog.debug("Loaded shared objects from \(url): \(String(describing: stored))")
             return stored ?? []
         } catch {
-            zmLog.error("Failed to read from url: \(url), error: \(error)")
+            WireLogger.localStorage.error("Failed to read shared objects.", attributes: .safePublic)
             return []
         }
     }
@@ -189,9 +186,8 @@ public class SharedObjectStore<T>: NSObject, NSKeyedUnarchiverDelegate {
         do {
             guard fileManager.fileExists(atPath: url.path) else { return }
             try fileManager.removeItem(at: url)
-            zmLog.debug("Cleared shared objects from \(url)")
         } catch {
-            zmLog.error("Failed to remove item at url: \(url), error: \(error)")
+            WireLogger.localStorage.error("Failed to remove shared objects.", attributes: .safePublic)
         }
     }
 

@@ -145,9 +145,7 @@
 
     // when
     __block NSArray *events;
-    [self performIgnoringZMLogError:^{
-        events = [ZMUpdateEvent eventsArrayFromPushChannelData:data];
-    }];
+    events = [ZMUpdateEvent eventsArrayFromPushChannelData:data];
 
     // then
     XCTAssertEqual(events.count, 0u);
@@ -164,9 +162,7 @@
 
     // when
     __block NSArray *events;
-    [self performIgnoringZMLogError:^{
-        events = [ZMUpdateEvent eventsArrayFromPushChannelData:data];
-    }];
+    events = [ZMUpdateEvent eventsArrayFromPushChannelData:data];
     
     // then
     XCTAssertEqual(events.count, 0u);
@@ -182,9 +178,7 @@
 
     // when
     __block NSArray *events;
-    [self performIgnoringZMLogError:^{
-        events = [ZMUpdateEvent eventsArrayFromPushChannelData:data];
-    }];
+    events = [ZMUpdateEvent eventsArrayFromPushChannelData:data];
     
     // then
     XCTAssertEqual(events.count, 0u);
@@ -198,9 +192,7 @@
 
     // when
     __block NSArray *events;
-    [self performIgnoringZMLogError:^{
-        events = [ZMUpdateEvent eventsArrayFromPushChannelData:data];
-    }];
+    events = [ZMUpdateEvent eventsArrayFromPushChannelData:data];
     
     // then
     XCTAssertEqual(events.count, 0u);
@@ -224,9 +216,7 @@
 
     // when
     __block NSArray *events;
-    [self performIgnoringZMLogError:^{
-        events = [ZMUpdateEvent eventsArrayFromPushChannelData:data];
-    }];
+    events = [ZMUpdateEvent eventsArrayFromPushChannelData:data];
 
     // then
     XCTAssertEqual(events.count, 1u);
@@ -366,9 +356,7 @@
 
     // when
     __block ZMUpdateEvent *event;
-    [self performIgnoringZMLogError:^{
-        event = [ZMUpdateEvent eventFromEventStreamPayload:payload uuid:nil];
-    }];
+    event = [ZMUpdateEvent eventFromEventStreamPayload:payload uuid:nil];
 
     // then
     XCTAssertNil(event);
@@ -391,9 +379,7 @@
 
     // when
     __block ZMUpdateEvent *event;
-    [self performIgnoringZMLogError:^{
-        event = [ZMUpdateEvent eventFromEventStreamPayload:payload uuid:nil];
-    }];
+    event = [ZMUpdateEvent eventFromEventStreamPayload:payload uuid:nil];
 
     // then
     XCTAssertNil(event);
@@ -409,9 +395,7 @@
 
     // when
     __block ZMUpdateEvent *event;
-    [self performIgnoringZMLogError:^{
-        event = [ZMUpdateEvent eventFromEventStreamPayload:payload uuid:nil];
-    }];
+    event = [ZMUpdateEvent eventFromEventStreamPayload:payload uuid:nil];
 
     // then
     XCTAssertNil(event);
@@ -424,9 +408,7 @@
 
     // when
     __block ZMUpdateEvent *event;
-    [self performIgnoringZMLogError:^{
-        event = [ZMUpdateEvent eventFromEventStreamPayload:payload uuid:nil];
-    }];
+    event = [ZMUpdateEvent eventFromEventStreamPayload:payload uuid:nil];
 
     // then
     XCTAssertNil(event);

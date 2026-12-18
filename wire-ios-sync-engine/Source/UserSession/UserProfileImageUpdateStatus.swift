@@ -57,8 +57,6 @@ protocol UserProfileImageUploadStateChangeDelegate: AnyObject {
 
 public final class UserProfileImageUpdateStatus: NSObject {
 
-    fileprivate var log = ZMSLog(tag: "UserProfileImageUpdateStatus")
-
     enum ImageState {
         case ready
         case preprocessing
@@ -141,7 +139,6 @@ public final class UserProfileImageUpdateStatus: NSObject {
         queue: OperationQueue,
         delegate: UserProfileImageUploadStateChangeDelegate?
     ) {
-        log.debug("Created")
         self.queue = queue
         self.preprocessor = preprocessor
         self.syncMOC = managedObjectContext
@@ -158,7 +155,6 @@ extension UserProfileImageUpdateStatus {
     func setState(state newState: ProfileUpdateState) {
         let currentState = state
         guard currentState.canTransition(to: newState) else {
-            log.debug("Invalid transition: [\(currentState)] -> [\(newState)], ignoring")
             // Trying to transition to invalid state - ignore
             return
         }
@@ -167,7 +163,6 @@ extension UserProfileImageUpdateStatus {
     }
 
     private func didTransition(from oldState: ProfileUpdateState, to currentState: ProfileUpdateState) {
-        log.debug("Transition: [\(oldState)] -> [\(currentState)]")
         changeDelegate?.didTransition(from: oldState, to: currentState)
         switch (oldState, currentState) {
         case (_, .ready):
@@ -241,7 +236,6 @@ extension UserProfileImageUpdateStatus {
     }
 
     private func didTransition(from oldState: ImageState, to currentState: ImageState, for size: ProfileImageSize) {
-        log.debug("Transition [\(size)]: [\(oldState)] -> [\(currentState)]")
         changeDelegate?.didTransition(from: oldState, to: currentState, for: size)
         switch (oldState, currentState) {
         case let (_, .upload(image)):

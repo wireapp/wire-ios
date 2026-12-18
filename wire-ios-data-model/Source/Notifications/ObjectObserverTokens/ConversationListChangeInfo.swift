@@ -19,8 +19,6 @@
 import Foundation
 import WireSystem
 
-private var zmLog = ZMSLog(tag: "ConversationListObserverCenter")
-
 extension ConversationList {
 
     func toOrderedSetState() -> OrderedSetState<ZMConversation> {
@@ -79,20 +77,12 @@ public extension ConversationListChangeInfo {
         managedObjectContext: NSManagedObjectContext
     ) -> NSObjectProtocol {
 
-        if let list {
-            zmLog.debug("Registering observer \(observer) for list \(list.identifier)")
-        } else {
-            zmLog.debug("Registering observer \(observer) for all lists")
-        }
-
         return ManagedObjectObserverToken(
             name: .conversationListDidChange,
             managedObjectContext: managedObjectContext,
             object: list
         ) { [weak observer] note in
             guard let observer, let aList = note.object as? ConversationList else { return }
-
-            zmLog.debug("Notifying registered observer \(observer) about changes in list: \(aList.identifier)")
 
             if let changeInfo = note.userInfo["conversationListChangeInfo"] as? ConversationListChangeInfo {
                 observer.conversationListDidChange(changeInfo)

@@ -298,20 +298,16 @@ final class AppLockControllerTests: ZMBaseManagedObjectTest {
         )
 
         // Can't evaluate (no device passcode).
-        performIgnoringZMLogError {
-            self.assert(
-                input: (passcodePreference: .deviceOnly, canEvaluate: false, biometricsChanged: true),
-                output: .unavailable
-            )
-        }
+        assert(
+            input: (passcodePreference: .deviceOnly, canEvaluate: false, biometricsChanged: true),
+            output: .unavailable
+        )
 
         // Can't evaluate (no device passcode).
-        performIgnoringZMLogError {
-            self.assert(
-                input: (passcodePreference: .deviceOnly, canEvaluate: false, biometricsChanged: false),
-                output: .unavailable
-            )
-        }
+        assert(
+            input: (passcodePreference: .deviceOnly, canEvaluate: false, biometricsChanged: false),
+            output: .unavailable
+        )
     }
 
     func test_ItEvaluatesAuthentication_WithCorrectCustomPasscode() throws {

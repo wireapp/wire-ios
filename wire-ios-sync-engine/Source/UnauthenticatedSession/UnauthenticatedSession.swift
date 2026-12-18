@@ -34,8 +34,6 @@ public protocol UserInfoParser: AnyObject {
     func reportBackupImportDidSucceed(_ didSucceed: Bool)
 }
 
-private let log = ZMSLog(tag: "UnauthenticatedSession")
-
 @objcMembers
 public class UnauthenticatedSession: NSObject {
 

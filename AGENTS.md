@@ -145,6 +145,9 @@ Code generation: Sourcery generates mocks (`AutoMockable`), SwiftGen generates s
 
 ## Conventions
 
+- Objective-C logging via `WireLoggerObjC` selectors `logErrorPublic:tag:` and `logWarningPublic:tag:` is public in Release. Use fixed diagnostic text and shared tag constants. Never include user data, credentials, payloads, local paths, or raw errors.
+- Treat assertion messages as public. Use source filenames without directories and only safe formatted values such as numeric error codes. Standalone UUIDs are allowed in diagnostics when unassociated with personal information.
+
 - **Commits and PR titles** must reference a JIRA issue: `fix: description - WPB-XXXXX` - see [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/)
 - Write scripts (CI, tooling, automation) in Ruby when possible, under `scripts/`, using only the standard library; avoid inline JS/Python in workflows
 - Code review uses [conventional comments](https://conventionalcomments.org/)

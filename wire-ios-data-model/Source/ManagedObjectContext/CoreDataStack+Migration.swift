@@ -17,6 +17,7 @@
 //
 
 import Foundation
+import WireLogging
 
 extension CoreDataStack {
 
@@ -48,7 +49,7 @@ extension CoreDataStack {
             guard fileManager.fileExists(atPath: url.path) else { return }
             try fileManager.removeItem(at: url)
         } catch {
-            Logging.localStorage.debug("error removing directory: \(error)")
+            // Ignored: best-effort cleanup
         }
     }
 
@@ -131,7 +132,7 @@ extension CoreDataStack {
         do {
             try await task.value
         } catch {
-            Logging.localStorage.error("Migrating local store failed: \(error)")
+            WireLogger.localStorage.error("Migrating local store failed.", attributes: .safePublic)
 
             // Clean up temporary migration store
             removeDirectory(at: Self.migrationDirectory)

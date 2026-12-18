@@ -17,11 +17,9 @@
 //
 
 #import "ZMExponentialBackoff.h"
-#import "ZMTLogging.h"
 
 @import WireSystem;
 
-static NSString* ZMLogTag ZM_UNUSED = ZMT_LOG_TAG_NETWORK_LOW_LEVEL;
 
 
 
@@ -36,13 +34,6 @@ static NSString* ZMLogTag ZM_UNUSED = ZMT_LOG_TAG_NETWORK_LOW_LEVEL;
 @property (nonatomic) BOOL needsTearDown;
 
 @end
-
-static int suspendCount;
-
-#define LogResume() \
-	ZMLogDebug(@"RSRSRSRS Back-off resume    suspend count = %d   %@", --suspendCount, NSStringFromSelector(_cmd));
-#define LogSuspend() \
-	ZMLogDebug(@"RSRSRSRS Back-off suspend   suspend count = %d   %@", ++suspendCount, NSStringFromSelector(_cmd));
 
 
 @implementation ZMExponentialBackoff
@@ -70,14 +61,11 @@ ZM_EMPTY_ASSERTING_INIT()
 - (void)performBlock:(dispatch_block_t)block;
 {
     if (self.timer == nil) {
-        ZMLogDebug(@"No back-off.");
         block();
     } else {
         [self.blocks addObject:[block copy]];
-        ZMLogDebug(@"Back-off active. Delaying. (%u)", (unsigned) self.blocks.count);
         if (self.blocks.count == 1) {
             dispatch_resume(self.timer);
-            LogResume();
         }
     }
 }
@@ -88,7 +76,6 @@ ZM_EMPTY_ASSERTING_INIT()
     [self.blocks removeAllObjects];
     if (! wasSuspended) {
         dispatch_suspend(self.timer);
-        LogSuspend();
     }
 }
 
@@ -99,9 +86,7 @@ ZM_EMPTY_ASSERTING_INIT()
     if (self.timer != nil) {
         if (wasSuspended) {
             dispatch_resume(self.timer);
-            LogResume();
         }
-        ZMLogDebug(@"Back-off cancel & release timer.");
         dispatch_source_cancel(self.timer);
         self.timer = nil; // Break reference loop
     }
@@ -110,7 +95,6 @@ ZM_EMPTY_ASSERTING_INIT()
 
 - (void)runAllBlocks;
 {
-    ZMLogDebug(@"Back-off was disabled. Running all (%u).", (unsigned) self.blocks.count);
     BOOL const wasSuspended = (self.blocks.count == 0);
     NSArray *blocks = [self.blocks copy];
     [self.blocks removeAllObjects];
@@ -119,7 +103,6 @@ ZM_EMPTY_ASSERTING_INIT()
     }
     if (! wasSuspended) {
         dispatch_suspend(self.timer);
-        LogSuspend();
     }
 }
 
@@ -128,7 +111,6 @@ ZM_EMPTY_ASSERTING_INIT()
     if (0 != self.backOffCounter) {
         self.backOffCounter = 0;
         self.timeInterval = self.calculateNewTimeInterval;
-        ZMLogInfo(@"Resetting back-off to level %ld interval %g ms", (long)self.backOffCounter, self.timeInterval * 1000.);
     }
 }
 
@@ -138,7 +120,6 @@ ZM_EMPTY_ASSERTING_INIT()
     self.backOffCounter -= MIN(MAX(0, self.backOffCounter), 2);
     if (oldCounter != self.backOffCounter) {
         self.timeInterval = self.calculateNewTimeInterval;
-        ZMLogInfo(@"Reducing back-off to level %ld interval %g ms", (long)self.backOffCounter, self.timeInterval * 1000.);
     }
 }
 
@@ -148,7 +129,6 @@ ZM_EMPTY_ASSERTING_INIT()
     self.backOffCounter = MIN(self.backOffCounter + 1, self.maximumBackoffCounter);
     if (oldCounter != self.backOffCounter) {
         self.timeInterval = self.calculateNewTimeInterval;
-        ZMLogInfo(@"Increasing back-off to level %ld interval %g ms", (long)self.backOffCounter, self.timeInterval * 1000.);
     }
 }
 
@@ -171,10 +151,8 @@ ZM_EMPTY_ASSERTING_INIT()
         dispatch_block_t block = self.blocks.firstObject;
         if (block != nil) {
             [self.blocks removeObjectAtIndex:0];
-            ZMLogDebug(@"-> Back-off timer fired. Executing block, %u remaining.", (unsigned) self.blocks.count);
             if (self.blocks.count == 0) {
                 dispatch_suspend(self.timer);
-                LogSuspend();
             }
             block();
         }
@@ -187,13 +165,10 @@ ZM_EMPTY_ASSERTING_INIT()
         return;
     }
     _timeInterval = timeInterval;
-    ZMLogDebug(@"Setting time interval to %g ms. %u blocks.", 1000. * _timeInterval, (unsigned) self.blocks.count);
     
     if ((timeInterval <= 0) && (self.timer != nil)) {
         [self runAllBlocks];
         dispatch_resume(self.timer);
-        LogResume();
-        ZMLogDebug(@"Back-off cancel & release timer.");
         dispatch_source_cancel(self.timer);
         self.timer = nil;
         return;
@@ -208,11 +183,8 @@ ZM_EMPTY_ASSERTING_INIT()
             ZMExponentialBackoff *backoff = weakSelf;
             [backoff timerFired];
         });
-        suspendCount = 0;
-        LogSuspend();
     } else if (self.blocks.count != 0) {
         dispatch_suspend(self.timer);
-        LogSuspend();
     }
     
     {
@@ -226,7 +198,6 @@ ZM_EMPTY_ASSERTING_INIT()
     }
     if (self.blocks.count != 0) {
         dispatch_resume(self.timer);
-        LogResume();
     }
 }
 

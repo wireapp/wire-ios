@@ -17,6 +17,7 @@
 //
 
 import Foundation
+import WireLogging
 
 extension CoreDataStack {
 
@@ -115,12 +116,10 @@ extension CoreDataStack {
     func clearStorageIfNecessary() {
         guard !accountDataFolderExists() else { return }
 
-        Logging.localStorage.info("Clearing storage on upgrade from legacy installation")
-
         do {
             try clearStorage()
         } catch {
-            Logging.localStorage.error("Failed to clear storage: \(error)")
+            WireLogger.localStorage.error("Failed to clear storage.", attributes: .safePublic)
         }
     }
 

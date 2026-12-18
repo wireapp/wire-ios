@@ -181,9 +181,7 @@ final class ZMConversationMessagesTests: ZMConversationTestsBase {
 
         // when
         var message: ZMConversationMessage?
-        performIgnoringZMLogError {
-            message = try? conversation.appendImage(image, nonce: UUID())
-        }
+        message = try? conversation.appendImage(image, nonce: UUID())
 
         // then
         XCTAssertNil(message)
