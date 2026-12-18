@@ -41,7 +41,7 @@ class ManagedDevicesPage: PageModel {
             return try ConversationsPage()
         }
 
-        return try removeFirstDeviceAndContinue(app: app, manageDevicesButton: manageDevicesButton)
+        return try removeOldestDeviceAndContinue(app: app, manageDevicesButton: manageDevicesButton)
     }
 
     func removeDeviceAndContinueIfShown() throws -> ConversationsPage {
@@ -58,13 +58,29 @@ class ManagedDevicesPage: PageModel {
         return try ConversationsPage()
     }
 
-    private static func removeFirstDeviceAndContinue(
+    private static func removeOldestDeviceAndContinue(
         app: XCUIApplication,
         manageDevicesButton: XCUIElement
     ) throws -> ConversationsPage {
         manageDevicesButton.tap()
-        app.images[Locators.ManageDevicesPage.removeDevice.rawValue].firstMatch.waitAndTap()
-        app.buttons[Locators.ManageDevicesPage.deleteDevice.rawValue].firstMatch.waitAndTap()
+        let removeButtons = app.images.matching(identifier: Locators.ManageDevicesPage.removeDevice.rawValue)
+        guard removeButtons.firstMatch.waitForExistence(timeout: 5) else {
+            throw RuntimeError("No removable device found")
+        }
+
+        // Devices are sorted newest first. Scroll before choosing the last removable row.
+        let table = app.tables.firstMatch
+        table.swipeUp()
+        guard let oldestDevice = removeButtons.allElementsBoundByIndex.last else {
+            throw RuntimeError("No removable device found after scrolling")
+        }
+        for _ in 0 ..< 5 where !oldestDevice.isHittable {
+            table.swipeUp()
+        }
+        guard oldestDevice.waitAndTap(),
+              app.buttons[Locators.ManageDevicesPage.deleteDevice.rawValue].firstMatch.waitAndTap() else {
+            throw RuntimeError("Could not remove the oldest device")
+        }
 
         return try ConversationsPage()
     }

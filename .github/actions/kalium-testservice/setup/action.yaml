@@ -9,6 +9,12 @@ inputs:
 runs:
   using: composite
   steps:
+    - name: Isolate Kalium state
+      shell: bash
+      run: |
+        set -euo pipefail
+        echo "TESTSERVICE_STATE_DIR=$(mktemp -d "$RUNNER_TEMP/kalium-service.XXXXXX")" >> "$GITHUB_ENV"
+        echo "GRADLE_USER_HOME=$RUNNER_TEMP/kalium-gradle" >> "$GITHUB_ENV"
     - name: Resolve Kalium ref
       id: kalium-ref
       shell: bash
@@ -52,8 +58,8 @@ runs:
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: |
-          ~/.gradle/caches
-          ~/.gradle/wrapper
+          ${{ runner.temp }}/kalium-gradle/caches
+          ${{ runner.temp }}/kalium-gradle/wrapper
         key: kalium-gradle-${{ runner.os }}-${{ runner.arch }}-${{ steps.kalium-ref.outputs.ref }}
         restore-keys: |
           kalium-gradle-${{ runner.os }}-${{ runner.arch }}-
@@ -122,17 +128,11 @@ runs:
         [[ -f "$CONFIG" ]] || { echo "::error::Config not found: $CONFIG" >&2; exit 1; }
         [[ -n "${JAR:-}" && -f "$JAR" ]] || { echo "::error::JAR not found: '${JAR:-}'" >&2; exit 1; }
 
-        nohup java -jar "$JAR" server "$CONFIG" >"$RUNNER_TEMP/testservice.log" 2>&1 &
-        echo $! > "$RUNNER_TEMP/testservice.pid"
-
-        for i in {1..90}; do
-          if curl -fsS "http://localhost:8080/api/v1/instances" >/dev/null 2>&1; then
-            echo "Kalium Testservice reachable at http://localhost:8080 after ${i}s"
-            exit 0
-          fi
-          sleep 1
-        done
-
-        echo "::error::Testservice not reachable" >&2
-        tail -n 200 "$RUNNER_TEMP/testservice.log" || true
-        exit 1
+        url=$(ruby "$GITHUB_WORKSPACE/scripts/start_testservice.rb" "$JAR" "$CONFIG" "$TESTSERVICE_STATE_DIR")
+        echo "TEST_SERVICE_URL=$url" >> "$GITHUB_ENV"
+        # xcconfig treats // as a comment; Xcode expands $() to empty.
+        TEST_SERVICE_URL="$url" ruby -e '
+          url = ENV.fetch("TEST_SERVICE_URL").gsub("//", "/$()/")
+          File.open(ARGV.fetch(0), "a") { |file| file.puts("TEST_SERVICE_URL=#{url}") }
+        ' "$GITHUB_WORKSPACE/wire-ios/WireUITests/env.xcconfig"
+        echo "Kalium Testservice reachable at $url"
