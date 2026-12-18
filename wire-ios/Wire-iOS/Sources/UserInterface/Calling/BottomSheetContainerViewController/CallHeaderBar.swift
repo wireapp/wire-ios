@@ -21,9 +21,41 @@ import WireDesign
 import WireLocators
 
 final class CallHeaderBar: UIView {
+
+    enum SecurityState: Equatable {
+        case connecting
+        case intro
+        case resting(duration: String)
+        case updating(CallSecurityKeyUpdates.Message)
+
+        var text: String {
+            switch self {
+            case .connecting: L10n.Localizable.Call.Security.connecting
+            case .intro: L10n.Localizable.Call.Security.intro
+            case let .resting(duration): L10n.Localizable.Call.Security.resting(duration)
+            case let .updating(message): message.text
+            }
+        }
+
+        var symbol: String {
+            switch self {
+            case .connecting: "arrow.clockwise"
+            case .intro, .resting: "lock.fill"
+            case .updating: "arrow.triangle.2.circlepath"
+            }
+        }
+    }
+
     private let verticalStackView = UIStackView(axis: .vertical)
     private let titleLabel = DynamicFontLabel(fontSpec: .normalSemiboldFont, color: SemanticColors.Label.textDefault)
-    private let timeLabel = DynamicFontLabel(fontSpec: .smallRegularFont, color: SemanticColors.Label.textDefault)
+    private let securityContent = UIStackView(axis: .horizontal)
+    private let securityText = UIStackView(axis: .horizontal)
+    private let securityLabel = DynamicFontLabel(style: .subline1, color: SemanticColors.Label.textDefault)
+    private let securityDetail = DynamicFontLabel(style: .subline1, color: SemanticColors.Label.textDefault)
+    private let securityIcon = UIImageView()
+    private let infoIcon = UIImageView(image: UIImage(systemName: "info.circle"))
+    private var securityState: SecurityState?
+    let securityButton = UIButton(type: .custom)
     private let bitrateLabel = BitRateLabel(
         fontSpec: .smallRegularFont,
         color: SemanticColors.Label.textCollectionSecondary
@@ -52,14 +84,71 @@ final class CallHeaderBar: UIView {
         addSubview(minimalizeButton)
         addSubview(verticalStackView)
         titleLabel.accessibilityTraits = .header
+        titleLabel.lineBreakMode = .byTruncatingTail
         verticalStackView.alignment = .center
         verticalStackView.spacing = 0.0
         verticalStackView.addArrangedSubview(titleLabel)
-        verticalStackView.addArrangedSubview(timeLabel)
+        verticalStackView.setCustomSpacing(8, after: titleLabel)
+        verticalStackView.addArrangedSubview(securityButton)
+        setupSecurityButton()
         verticalStackView.addArrangedSubview(bitrateLabel)
 
         bitrateLabel.accessibilityIdentifier = "bitrate-indicator"
-        timeLabel.accessibilityIdentifier = Locators.OngoingCallPage.timeLabel.rawValue
+    }
+
+    private func setupSecurityButton() {
+        securityButton.isHidden = true
+        securityButton.isAccessibilityElement = true
+        securityButton.accessibilityTraits = .button
+        securityContent.translatesAutoresizingMaskIntoConstraints = false
+        securityContent.isUserInteractionEnabled = false
+        securityContent.isLayoutMarginsRelativeArrangement = true
+        securityContent.directionalLayoutMargins = .init(top: 3, leading: 6, bottom: 3, trailing: 6)
+        securityContent.alignment = .center
+        securityContent.spacing = 4
+        securityContent.layer.cornerRadius = 6
+        securityButton.addSubview(securityContent)
+
+        for icon in [securityIcon, infoIcon] {
+            icon.preferredSymbolConfiguration = UIImage.SymbolConfiguration(textStyle: .caption1)
+            icon.adjustsImageSizeForAccessibilityContentSizeCategory = true
+            icon.maximumContentSizeCategory = .extraExtraExtraLarge
+            icon.setContentCompressionResistancePriority(.required, for: .horizontal)
+            icon.isAccessibilityElement = false
+        }
+        securityLabel.isAccessibilityElement = false
+        securityLabel.textAlignment = .center
+        securityLabel.numberOfLines = 0
+
+        securityDetail.isAccessibilityElement = false
+        securityDetail.textAlignment = .center
+        securityDetail.lineBreakMode = .byTruncatingMiddle
+        securityDetail.setContentCompressionResistancePriority(.defaultHigh - 1, for: .horizontal)
+
+        securityText.alignment = .center
+        securityText.spacing = 4
+        [securityLabel, securityDetail].forEach(securityText.addArrangedSubview)
+        [securityIcon, securityText, infoIcon].forEach(securityContent.addArrangedSubview)
+        registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (header: CallHeaderBar, _) in
+            header.updateSecurityTextLayout()
+        }
+        updateSecurityTextLayout()
+
+        NSLayoutConstraint.activate([
+            securityButton.widthAnchor.constraint(greaterThanOrEqualToConstant: 44).withPriority(.defaultHigh),
+            securityButton.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).withPriority(.defaultHigh),
+            securityContent.leadingAnchor.constraint(equalTo: securityButton.leadingAnchor),
+            securityContent.trailingAnchor.constraint(equalTo: securityButton.trailingAnchor),
+            securityContent.centerYAnchor.constraint(equalTo: securityButton.centerYAnchor),
+            securityContent.topAnchor.constraint(greaterThanOrEqualTo: securityButton.topAnchor),
+            securityContent.bottomAnchor.constraint(lessThanOrEqualTo: securityButton.bottomAnchor),
+            securityButton.widthAnchor.constraint(lessThanOrEqualTo: verticalStackView.widthAnchor)
+        ])
+    }
+
+    private func updateSecurityTextLayout() {
+        securityText.axis = traitCollection.preferredContentSizeCategory
+            .isAccessibilityCategory ? .vertical : .horizontal
     }
 
     private func setupConstraints() {
@@ -68,21 +157,96 @@ final class CallHeaderBar: UIView {
             verticalStackView.topAnchor.constraint(equalTo: safeAreaLayoutGuide.topAnchor, constant: 10.0),
             verticalStackView.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -6.0),
             minimalizeButton.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 20.0),
-            minimalizeButton.centerYAnchor.constraint(equalTo: centerYAnchor),
+            minimalizeButton.centerYAnchor.constraint(equalTo: titleLabel.centerYAnchor),
             minimalizeButton.widthAnchor.constraint(equalToConstant: 32.0),
             minimalizeButton.heightAnchor.constraint(equalToConstant: 32.0),
             verticalStackView.leadingAnchor.constraint(
-                greaterThanOrEqualTo: minimalizeButton.trailingAnchor,
-                constant: 6.0
+                greaterThanOrEqualTo: safeAreaLayoutGuide.leadingAnchor,
+                constant: 16
             ),
+            titleLabel.leadingAnchor.constraint(greaterThanOrEqualTo: minimalizeButton.trailingAnchor, constant: 6),
+            titleLabel.widthAnchor.constraint(lessThanOrEqualTo: verticalStackView.widthAnchor),
             verticalStackView.heightAnchor.constraint(greaterThanOrEqualToConstant: 32.0)
         ])
     }
 
-    func updateConfiguration(configuration: CallStatusViewInputType) {
+    func updateConfiguration(configuration: CallStatusViewInputType, securityState: SecurityState?) {
         titleLabel.text = configuration.title
-        timeLabel.text = configuration.displayString
         bitrateLabel.isHidden = !configuration.shouldShowBitrateLabel
         bitrateLabel.bitRateStatus = BitRateStatus(configuration.isConstantBitRate)
+        updateSecurityState(securityState)
+    }
+
+    private func updateSecurityState(_ state: SecurityState?) {
+        guard state != securityState else { return }
+        let previousState = securityState
+        securityState = state
+        securityButton.isHidden = state == nil
+        guard let state else { return }
+
+        securityButton.accessibilityIdentifier = state == .connecting
+            ? "call.security.connecting"
+            : Locators.OngoingCallPage.timeLabel.rawValue
+        securityButton.accessibilityLabel = state.text
+        securityButton.accessibilityHint = L10n.Localizable.Call.Security.explainerLink
+
+        let update = {
+            if case let .updating(message) = state {
+                self.securityLabel.text = L10n.Localizable.Call.Security.updating
+                self.securityDetail.text = "· \(message.detail)"
+                self.securityDetail.isHidden = false
+            } else {
+                self.securityLabel.text = state.text
+                self.securityDetail.isHidden = true
+            }
+            self.securityIcon.image = UIImage(systemName: state.symbol)
+            let green = SemanticColors.Label.textSecurityEnabled
+            let neutral = SemanticColors.Label.textDefault
+            self.securityIcon.tintColor = state == .connecting ? SemanticColors.Label.textCollectionSecondary : green
+            self.infoIcon.tintColor = SemanticColors.Label.textCollectionSecondary
+            switch state {
+            case .connecting:
+                self.securityLabel.textColor = SemanticColors.Label.textCollectionSecondary
+                self.securityContent.backgroundColor = nil
+                self.infoIcon.isHidden = true
+            case .intro, .updating:
+                self.securityLabel.textColor = green
+                self.securityContent.backgroundColor = SemanticColors.View.backgroundSecurityEnabled
+                self.infoIcon.isHidden = true
+            case .resting:
+                self.securityLabel.textColor = neutral
+                self.securityContent.backgroundColor = nil
+                self.infoIcon.isHidden = false
+            }
+        }
+        if case .resting = previousState, case .resting = state {
+            update()
+        } else if previousState != nil, window != nil, !UIAccessibility.isReduceMotionEnabled {
+            UIView.transition(
+                with: securityContent,
+                duration: 0.2,
+                options: .transitionCrossDissolve,
+                animations: update
+            )
+        } else {
+            update()
+        }
+    }
+}
+
+extension CallSecurityKeyUpdates.Message {
+    var text: String {
+        "\(L10n.Localizable.Call.Security.updating) · \(detail)"
+    }
+
+    var detail: String {
+        typealias Security = L10n.Localizable.Call.Security
+        return switch self {
+        case let .joined(name): Security.joined(name)
+        case let .left(name): Security.left(name)
+        case let .summary(joined, 0): Security.joinedCount(joined)
+        case let .summary(0, left): Security.leftCount(left)
+        case let .summary(joined, left): Security.mixedCount(joined, left)
+        }
     }
 }

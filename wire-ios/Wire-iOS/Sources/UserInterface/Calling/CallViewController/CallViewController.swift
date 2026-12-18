@@ -35,7 +35,7 @@ final class CallViewController: UIViewController {
     private var tapRecognizer: UITapGestureRecognizer!
     private let mediaManager: AVSMediaManagerInterface
     private let voiceChannel: VoiceChannel
-    private var callInfoConfiguration: CallInfoConfiguration
+    private(set) var callInfoConfiguration: CallInfoConfiguration
     private var preferedVideoPlaceholderState: CallVideoPlaceholderState = .statusTextHidden
     private let callInfoRootViewController: CallInfoRootViewController
     private weak var overlayTimer: Timer?

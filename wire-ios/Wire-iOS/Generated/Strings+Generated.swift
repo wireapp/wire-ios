@@ -1685,6 +1685,42 @@ internal enum L10n {
           }
         }
       }
+      internal enum Security {
+        /// Connecting securely
+        internal static let connecting = L10n.tr("Localizable", "call.security.connecting", fallback: "Connecting securely")
+        /// Wire's servers can't decrypt it. Keys are updated each time someone joins or leaves.
+        internal static let explainerBody = L10n.tr("Localizable", "call.security.explainer_body", fallback: "Wire's servers can't decrypt it. Keys are updated each time someone joins or leaves.")
+        /// How Wire encrypts calls
+        internal static let explainerLink = L10n.tr("Localizable", "call.security.explainer_link", fallback: "How Wire encrypts calls")
+        /// Only people in this call can see and hear it
+        internal static let intro = L10n.tr("Localizable", "call.security.intro", fallback: "Only people in this call can see and hear it")
+        /// %@ joined
+        internal static func joined(_ p1: Any) -> String {
+          return L10n.tr("Localizable", "call.security.joined", String(describing: p1), fallback: "%@ joined")
+        }
+        /// %d people joined
+        internal static func joinedCount(_ p1: Int) -> String {
+          return L10n.tr("Localizable", "call.security.joined_count", p1, fallback: "%d people joined")
+        }
+        /// %@ left
+        internal static func `left`(_ p1: Any) -> String {
+          return L10n.tr("Localizable", "call.security.left", String(describing: p1), fallback: "%@ left")
+        }
+        /// %d people left
+        internal static func leftCount(_ p1: Int) -> String {
+          return L10n.tr("Localizable", "call.security.left_count", p1, fallback: "%d people left")
+        }
+        /// %1$d joined, %2$d left
+        internal static func mixedCount(_ p1: Int, _ p2: Int) -> String {
+          return L10n.tr("Localizable", "call.security.mixed_count", p1, p2, fallback: "%1$d joined, %2$d left")
+        }
+        /// End-to-end encrypted · %@
+        internal static func resting(_ p1: Any) -> String {
+          return L10n.tr("Localizable", "call.security.resting", String(describing: p1), fallback: "End-to-end encrypted · %@")
+        }
+        /// Updating encryption keys
+        internal static let updating = L10n.tr("Localizable", "call.security.updating", fallback: "Updating encryption keys")
+      }
       internal enum Status {
         /// Connecting…
         internal static let connecting = L10n.tr("Localizable", "call.status.connecting", fallback: "Connecting…")

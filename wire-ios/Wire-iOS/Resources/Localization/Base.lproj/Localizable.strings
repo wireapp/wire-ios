@@ -867,6 +867,18 @@
 "call.status.constant_bitrate" = "Constant Bit Rate";
 "call.status.variable_bitrate" = "Variable Bit Rate";
 
+"call.security.connecting" = "Connecting securely";
+"call.security.intro" = "Only people in this call can see and hear it";
+"call.security.resting" = "End-to-end encrypted · %@";
+"call.security.explainer_body" = "Wire's servers can't decrypt it. Keys are updated each time someone joins or leaves.";
+"call.security.explainer_link" = "How Wire encrypts calls";
+"call.security.updating" = "Updating encryption keys";
+"call.security.joined" = "%@ joined";
+"call.security.left" = "%@ left";
+"call.security.joined_count" = "%d people joined";
+"call.security.left_count" = "%d people left";
+"call.security.mixed_count" = "%1$d joined, %2$d left";
+
 "call.participants.show_all" = "Participants (%d)";
 "call.participants.list.title" = "Participants";
 

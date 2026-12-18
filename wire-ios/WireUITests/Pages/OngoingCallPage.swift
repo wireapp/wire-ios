@@ -29,7 +29,7 @@ class OngoingCallPage: PageModel {
     }
 
     var timeLabel: XCUIElement {
-        app.staticTexts[Locators.OngoingCallPage.timeLabel.rawValue]
+        app.buttons[Locators.OngoingCallPage.timeLabel.rawValue]
     }
 
     var endCallButton: XCUIElement {
