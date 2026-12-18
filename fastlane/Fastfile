@@ -416,6 +416,14 @@ platform :ios do
             @ci_signing.verify_signing_access
             validation.checkpoint('prepared')
             if validation.role == 'single'
+                directory = File.dirname(@ci_signing.path)
+                deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 2400
+                until (Dir[File.join(directory, 'registration-*')] - [@ci_signing.registration_path]).any?
+                    raise 'No peer registration' if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
+                    sleep 3
+                end
+                validation.checkpoint('peer-registered')
+                @ci_signing.verify_signing_access
                 ipa = build_for_release(options)
                 delete_keychain_if_needed
                 validation.verify_ipa(ipa, identities)
