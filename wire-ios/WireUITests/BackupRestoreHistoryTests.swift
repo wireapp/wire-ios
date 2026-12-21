@@ -166,12 +166,23 @@ final class BackupRestoreHistoryTests: WireUITestCase {
         password: String,
         message: String
     ) throws -> ActiveConversationPage {
-        let activeConversationPage = try app.loginUser(
+        let firstTimePage = try app.loginUser(
             email: email,
             password: password
         )
-        .acceptPopup()
-        .openConversation()
+
+        // Logging back in on the same device can stay on the first-time screen forever.
+        // Relaunching without resetting data lets the app finish setting up the session.
+        if !firstTimePage.conversationsButton.waitForExistence(timeout: 30) {
+            app.terminate()
+            app.launchArguments.removeAll { $0 == "-resetData" }
+            app.launch()
+            _ = firstTimePage.acceptFirstTimeAlert()
+        }
+
+        let activeConversationPage = try firstTimePage
+            .acceptPopup()
+            .openConversation()
 
         let sentMessages = activeConversationPage.fetchMessages()
         XCTAssertFalse(
