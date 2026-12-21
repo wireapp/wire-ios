@@ -3,18 +3,6 @@
   "strings" : {
     "folderPicker.close.label" : {
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Close folder overview"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Close folder overview"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -33,18 +21,6 @@
             "value" : "Cerrar resumen de carpeta"
           }
         },
-        "et" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Close folder overview"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Close folder overview"
-          }
-        },
         "fr" : {
           "stringUnit" : {
             "state" : "new",
@@ -52,30 +28,6 @@
           }
         },
         "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Close folder overview"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Close folder overview"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Close folder overview"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Close folder overview"
-          }
-        },
-        "pl" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "Close folder overview"
@@ -93,34 +45,10 @@
             "value" : "Закрыть обзор папки"
           }
         },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Close folder overview"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Close folder overview"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Close folder overview"
-          }
-        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "关闭文件夹概览"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Close folder overview"
           }
         }
       }
