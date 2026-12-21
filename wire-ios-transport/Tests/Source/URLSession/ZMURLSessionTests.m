@@ -158,6 +158,7 @@ static NSString * const DataKey = @"data";
 - (void)testThatUserAgentIsAddedToAdditionalHeaders
 {
     XCTAssertEqualObjects(self.sut.configuration.HTTPAdditionalHeaders[@"User-Agent"], @"TestSession");
+    XCTAssertEqualObjects(self.sut.configuration.HTTPAdditionalHeaders[@"Wire-Client"], @"iOS");
 }
 
 - (void)testThatItCancelsTheTimerWhenTheTaskCompletes;

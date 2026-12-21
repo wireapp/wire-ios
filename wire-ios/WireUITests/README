@@ -37,13 +37,63 @@ java -version
 
 #### Verify Testservice is running
 
-Look for the following line in the logs:
+Each invocation uses its own temporary directory and an OS-assigned localhost port.
+Look for the following line in the output:
 
 ```text
-✅ Kalium Testservice reachable
+Kalium Testservice reachable at http://127.0.0.1:<port>
 ```
 
-Once the service is up, run the relevant UI tests locally.
+Copy the printed `TEST_SERVICE_URL` setting into `WireUITests/env.xcconfig` before
+running the UI tests. The printed value escapes `//` for xcconfig. An explicit
+`TEST_SERVICE_URL` overrides the default service for both local and CI tests.
+Keep the script running during testing; Ctrl+C stops only that invocation's service.
+
+### Concurrent runner isolation
+
+- CI creates simulators with unique UUIDs. Seeding and cleanup target those UUIDs;
+  Xcode selection uses the job's `DEVELOPER_DIR`.
+- Locally started Kalium services bind to loopback on an OS-assigned port, with
+  admin listeners disabled. Each service has a private working directory for its
+  config, runtime files, PID and logs. Readiness checks discover the spawned
+  process's listener. CI Gradle files live under `runner.temp`, not `~/.gradle`.
+- In-house CI currently uses the remote Kalium service. Kalium and calling-service
+  cleanup targets instances recorded by each test. User cleanup targets users and
+  teams created by the helper. Generated users and on-prem redirect domains use UUIDs.
+- SSO helpers create team-specific SAML clients and track their created Keycloak
+  users for cleanup; they do not reconfigure the shared realm.
+- `SSOTests/testSSOLoginWithClaimedDomain_TC_8967` uses the shared
+  `SSO_CLAIMED_USER_EMAIL` account and logs out in test teardown. SSO logout deletes
+  only the session's own backend client. If the account reaches its device limit,
+  the test removes the oldest removable device by activation date (the list is
+  newest first). Crashed runs or failed UI cleanup can still leave stale clients.
+  The oldest device can still be active, so sufficient account capacity remains
+  necessary for concurrent runs.
+
+Run the local service-isolation check with
+`ruby scripts/tests/start_testservice_test.rb` (requires localhost socket access).
+It checks separate ports and working directories, independent shutdown, and startup
+failure. It uses lightweight HTTP fixtures, not Kalium or the app. In-house UI jobs
+require the `ui-tests` label. A runner with both `tests` and `ui-tests` can accept either job type. Before changing isolation behavior, verify
+independent overlapping UI runs on one host, including cleanup while the other run
+remains active, shared fixtures, and backend-service capacity.
+
+### Simulator service startup failure
+
+On macOS 27.2.1, Xcode 26.6's `DTServiceHub` is rejected by AMFI's
+version-restriction check. The app can build successfully while UI tests hang with
+`DTServiceHubClient failed to bless service hub`. This is a host/toolchain issue,
+not an app-signing or test failure. Local verification succeeded in launching the
+test runner using the installed Xcode 27.2 via a command-scoped
+`DEVELOPER_DIR=/Applications/Xcode-27.2.app/Contents/Developer`.
+Keep the repository's Xcode version and the system-wide selection unchanged when
+using this local workaround. Existing test products can be reused with
+`xcodebuild test-without-building` and the matching workspace, scheme, test plan,
+DerivedData path, and a dedicated simulator destination.
+
+For claimed-domain SSO verification, allow one device slot per simultaneous login.
+The **Too Many Devices** fallback removes the oldest removable device; successful
+test teardown frees the slot used by that test.
 
 ### Mark and run tagged UI tests
 

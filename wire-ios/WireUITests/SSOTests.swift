@@ -140,6 +140,14 @@ final class SSOTests: WireUITestCase {
         // GIVEN
         let environmentVariables = try EnvironmentVariables()
 
+        addTeardownBlock { @MainActor () async throws in
+            // SSO logout deletes this session's backend client before returning to welcome.
+            try ConversationsPage()
+                .openSettings()
+                .openAccountSettings()
+                .logoutWithoutPassword()
+        }
+
         // WHEN
         _ = try await WelcomePage()
             .enterSSOCode(environmentVariables.ssoClaimedUserEmail)
