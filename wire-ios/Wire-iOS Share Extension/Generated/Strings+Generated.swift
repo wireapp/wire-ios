@@ -135,6 +135,10 @@ internal enum L10n {
       /// Sending…
       internal static let title = L10n.tr("Localizable", "share_extension.sending_progress.title", fallback: "Sending…")
     }
+    internal enum Sent {
+      /// Sent
+      internal static let title = L10n.tr("Localizable", "share_extension.sent.title", fallback: "Sent")
+    }
     internal enum Timeout {
       /// Check your Internet connection and try again. The attachments were saved in the conversation.
       internal static let message = L10n.tr("Localizable", "share_extension.timeout.message", fallback: "Check your Internet connection and try again. The attachments were saved in the conversation.")
