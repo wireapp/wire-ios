@@ -29,12 +29,12 @@ struct ShareSuccessView: View {
     var body: some View {
         VStack(spacing: 16) {
             Image(systemName: "checkmark.circle.fill")
-                .font(.largeTitle)
+                .font(for: .largeTitle)
                 .foregroundStyle(ColorTheme.Base.positive.color)
                 .accessibilityHidden(true)
 
             Text(L10n.ShareExtension.Sent.title)
-                .font(.title2.bold())
+                .font(for: .h2)
                 .foregroundStyle(ColorTheme.Backgrounds.onSurface.color)
                 .accessibilityIdentifier(Locators.ShareExtensionPage.shareSucceeded.rawValue)
         }
