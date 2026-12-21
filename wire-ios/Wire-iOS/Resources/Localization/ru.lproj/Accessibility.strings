@@ -377,3 +377,6 @@
 "adminSelection.searchBar.clearButton.description" = "Очистить поиск";
 "adminSelection.candidateRow.hint" = "Нажмите дважды, чтобы выбрать нового администратора";
 "adminSelection.deleteGroupButton.hint" = "Удаляет группу навсегда";
+
+"reaction.add_hint" = "Adds this reaction to the message.";
+"reaction.remove_hint" = "Removes your reaction from the message.";
