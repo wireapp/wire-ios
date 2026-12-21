@@ -42,11 +42,8 @@ struct ShareSuccessView: View {
         .background(ColorTheme.Backgrounds.surface.color.ignoresSafeArea())
         .task {
             UIAccessibility.post(notification: .screenChanged, argument: L10n.ShareExtension.Sent.title)
-            do {
-                try await Task.sleep(for: .seconds(UIAccessibility.isVoiceOverRunning ? 3 : 1.5))
-            } catch {
-                return
-            }
+            // Complete the request even if the task is cancelled, so the extension never stays open.
+            try? await Task.sleep(for: .seconds(UIAccessibility.isVoiceOverRunning ? 3 : 1.5))
             onCompletion()
         }
     }
