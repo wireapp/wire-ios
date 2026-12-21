@@ -144,6 +144,7 @@ class Conversation_DeletionTests: DatabaseTest {
         // THEN
         XCTAssertTrue(waitForCustomExpectations(withTimeout: 5))
         try assertIsDeletedRemotely(true, for: conversation)
+        try assertIsSelfAnActiveMember(false, in: conversation)
     }
 
     func testThatItKeepsConversation_WhenDeletionFailsForAnotherReason() throws {
@@ -231,6 +232,19 @@ class Conversation_DeletionTests: DatabaseTest {
         try syncMOC.performAndWait {
             let syncConversation: ZMConversation = try ZMConversation.existingObject(for: objectID, in: syncMOC)
             XCTAssertEqual(syncConversation.isDeletedRemotely, expected, file: file, line: line)
+        }
+    }
+
+    private func assertIsSelfAnActiveMember(
+        _ expected: Bool,
+        in conversation: ZMConversation,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) throws {
+        let objectID = conversation.objectID
+        try syncMOC.performAndWait {
+            let syncConversation: ZMConversation = try ZMConversation.existingObject(for: objectID, in: syncMOC)
+            XCTAssertEqual(syncConversation.isSelfAnActiveMember, expected, file: file, line: line)
         }
     }
 
