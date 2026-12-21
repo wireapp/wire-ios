@@ -1869,6 +1869,15 @@ extension SessionManager: UnauthenticatedSessionDelegate {
         accountManager.addAndSelect(account)
 
         Task { @MainActor in
+            #if DEBUG
+                // UI tests log back in right after logging out. While the previous deletion is pending the
+                // account is ignored, so wait for the deletion and add the account again.
+                if UITestConfig.environment != nil, accountManager.isPendingDeletion(account.userIdentifier) {
+                    await waitForPendingDeletion(of: account.userIdentifier)
+                    accountManager.addAndSelect(account)
+                }
+            #endif
+
             let userSession: ZMUserSession
             do {
                 userSession = try await activateSession(for: account, newEnvironment: newEnvironment)
@@ -1900,6 +1909,20 @@ extension SessionManager: UnauthenticatedSessionDelegate {
         }
     }
 }
+
+#if DEBUG
+    extension SessionManager {
+
+        /// Waits up to 30 seconds for a pending account deletion to complete.
+        fileprivate func waitForPendingDeletion(of accountID: UUID) async {
+            let deadline = ContinuousClock.now + .seconds(30)
+            while accountManager.isPendingDeletion(accountID), ContinuousClock.now < deadline {
+                try? await Task.sleep(for: .milliseconds(200))
+            }
+        }
+
+    }
+#endif
 
 // MARK: AccountDeletedObserver
 
