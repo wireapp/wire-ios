@@ -223,6 +223,38 @@ final class ActiveCallRouterTests: ZMSnapshotTestCase {
         XCTAssertNil(sut.scheduledPostCallAction)
     }
 
+    func testDismissesCallWhenSupportBrowserIsOpen() throws {
+        let root = UIViewController()
+        mainWindow.rootViewController = root
+        mainWindow.isHidden = false
+        defer { mainWindow.isHidden = true }
+
+        let voiceChannel = MockVoiceChannel(conversation: createOneOnOneConversation())
+        let selfClient = MockUserClient()
+        selfClient.remoteIdentifier = "selfClient123"
+        MockUser.mockSelf().clients = Set([selfClient])
+        sut.presentActiveCall(for: voiceChannel, animated: false)
+        let callPresented = XCTNSPredicateExpectation(predicate: NSPredicate { [self] _, _ in
+            sut.isActiveCallShown
+        }, object: nil)
+        wait(for: [callPresented], timeout: 2)
+
+        let call = try XCTUnwrap(root.presentedViewController)
+        let browser = UIViewController()
+        let browserPresented = expectation(description: "Browser presented")
+        call.present(browser, animated: false) { browserPresented.fulfill() }
+        wait(for: [browserPresented], timeout: 2)
+        XCTAssertTrue(call.presentedViewController === browser)
+
+        let dismissed = expectation(description: "Call dismissed")
+        sut.dismissActiveCall(animated: false) { dismissed.fulfill() }
+        wait(for: [dismissed], timeout: 1)
+
+        XCTAssertNil(root.presentedViewController)
+        XCTAssertNil(browser.presentingViewController)
+        XCTAssertFalse(sut.isActiveCallShown)
+    }
+
     private func createOneOnOneConversation() -> ZMConversation {
 
         let selfUser = ZMUser.selfUser(in: uiMOC)

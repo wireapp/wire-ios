@@ -56,7 +56,10 @@ final class JoinMeetingRetryTests: WireUITestCase, MeetingJoinTesting {
             capture("TC12030 repeated taps")
 
             // Require one established call and confirm that its controls respond.
-            XCTAssertEqual(app.buttons.matching(identifier: Locators.OngoingCallPage.timeLabel.rawValue).count, 1)
+            XCTAssertEqual(
+                app.buttons.matching(identifier: Locators.OngoingCallPage.securityStatusButton.rawValue).count,
+                1
+            )
             _ = try leaveCall(call)
         }
     }

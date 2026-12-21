@@ -18,6 +18,47 @@
 
 import UIKit
 import WireDesign
+import WireLocators
+#if DEBUG
+    import SwiftUI
+#endif
+
+private final class MultilineLinkControl: UIControl {
+    init(title: String) {
+        super.init(frame: .zero)
+
+        let label = UILabel()
+        label.font = .preferredFont(forTextStyle: .body)
+        label.adjustsFontForContentSizeCategory = true
+        label.textColor = ColorTheme.Buttons.Primary.enabled
+        label.numberOfLines = 0
+        label.attributedText = NSAttributedString(
+            string: title,
+            attributes: [.underlineStyle: NSUnderlineStyle.single.rawValue]
+        )
+        label.isAccessibilityElement = false
+        label.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(label)
+        NSLayoutConstraint.activate([
+            label.leadingAnchor.constraint(equalTo: leadingAnchor),
+            label.trailingAnchor.constraint(equalTo: trailingAnchor),
+            label.topAnchor.constraint(equalTo: topAnchor, constant: 4),
+            label.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -4)
+        ])
+        isAccessibilityElement = true
+        accessibilityLabel = title
+    }
+
+    override func accessibilityActivate() -> Bool {
+        sendActions(for: .touchUpInside)
+        return true
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+}
 
 final class CallSecurityExplainerViewController: UIViewController {
 
@@ -33,6 +74,8 @@ final class CallSecurityExplainerViewController: UIViewController {
         guard !parent.children.contains(where: { $0 is Self }) else { return }
         let controller = CallSecurityExplainerViewController()
         controller.sourceView = sourceView
+        // Keep the explainer in the call hierarchy so call termination and
+        // changes to the call UI can close or reposition it with the call.
         parent.addChild(controller)
         controller.view.translatesAutoresizingMaskIntoConstraints = false
         parent.view.addSubview(controller.view)
@@ -49,17 +92,17 @@ final class CallSecurityExplainerViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         view.accessibilityViewIsModal = true
-        scrim.backgroundColor = SemanticColors.View.backgroundCallOverlay.withAlphaComponent(0.55)
+        scrim.backgroundColor = ColorTheme.Backgrounds.transparentDark
         scrim.isAccessibilityElement = false
         scrim.addTarget(self, action: #selector(close), for: .touchUpInside)
 
-        sheet.backgroundColor = SemanticColors.View.backgroundDefault
+        sheet.backgroundColor = ColorTheme.Backgrounds.background
         sheet.layer.cornerRadius = 16
         sheet.layer.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
         sheet.clipsToBounds = true
 
         let grabber = UIView()
-        grabber.backgroundColor = SemanticColors.Label.textCollectionSecondary
+        grabber.backgroundColor = ColorTheme.Base.secondaryText
         grabber.layer.cornerRadius = 2
         let swipe = UISwipeGestureRecognizer(target: self, action: #selector(close))
         swipe.direction = .down
@@ -98,7 +141,7 @@ final class CallSecurityExplainerViewController: UIViewController {
 
     private func setupContent() {
         let icon = UIImageView(image: UIImage(systemName: "checkmark.shield.fill"))
-        icon.tintColor = SemanticColors.Icon.backgroundSecurityEnabledCheckMark
+        icon.tintColor = ColorTheme.Base.positive
         icon.contentMode = .scaleAspectFit
         icon.setContentHuggingPriority(.required, for: .horizontal)
         icon.isAccessibilityElement = false
@@ -106,7 +149,7 @@ final class CallSecurityExplainerViewController: UIViewController {
         titleLabel.text = L10n.Localizable.Call.Security.intro
         titleLabel.font = .preferredFont(forTextStyle: .headline)
         titleLabel.adjustsFontForContentSizeCategory = true
-        titleLabel.textColor = SemanticColors.Label.textDefault
+        titleLabel.textColor = ColorTheme.Backgrounds.onBackground
         titleLabel.numberOfLines = 0
         titleLabel.accessibilityTraits = .header
 
@@ -122,21 +165,12 @@ final class CallSecurityExplainerViewController: UIViewController {
         body.text = L10n.Localizable.Call.Security.explainerBody
         body.font = .preferredFont(forTextStyle: .body)
         body.adjustsFontForContentSizeCategory = true
-        body.textColor = SemanticColors.Label.textCollectionSecondary
+        body.textColor = ColorTheme.Base.secondaryText
         body.numberOfLines = 0
 
-        let link = UIButton(type: .system)
-        link.titleLabel?.font = .preferredFont(forTextStyle: .body)
-        link.titleLabel?.adjustsFontForContentSizeCategory = true
-        link.titleLabel?.numberOfLines = 0
-        link.tintColor = ColorTheme.Buttons.Primary.enabled
-        link.contentHorizontalAlignment = .leading
-        link.setAttributedTitle(NSAttributedString(
-            string: L10n.Localizable.Call.Security.explainerLink,
-            attributes: [.underlineStyle: NSUnderlineStyle.single.rawValue]
-        ), for: .normal)
+        let link = MultilineLinkControl(title: L10n.Localizable.Call.Security.explainerLink)
         link.accessibilityTraits = .link
-        link.accessibilityIdentifier = "call.security.explainer.link"
+        link.accessibilityIdentifier = Locators.OngoingCallPage.securityExplainerLink.rawValue
         link.addTarget(self, action: #selector(openLink), for: .touchUpInside)
         link.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
 
@@ -206,11 +240,7 @@ final class CallSecurityExplainerViewController: UIViewController {
 
     @objc
     private func openLink() {
-        guard let url =
-            URL(string: "https://support.wire.com/hc/en-us/articles/203690732-Are-calls-end-to-end-encrypted") else {
-            return
-        }
-        UIApplication.shared.open(url)
+        WireURLs.shared.callEncryptionInfoURL.open(from: self)
     }
 }
 
@@ -219,3 +249,12 @@ extension CallSecurityExplainerViewController: UIGestureRecognizerDelegate {
         scrollView.contentOffset.y <= -scrollView.adjustedContentInset.top
     }
 }
+
+#if DEBUG
+    #Preview("Call security explainer") {
+        let parent = UIViewController()
+        parent.view.backgroundColor = ColorTheme.Backgrounds.backgroundVariant
+        CallSecurityExplainerViewController.show(in: parent, sourceView: parent.view)
+        return parent
+    }
+#endif

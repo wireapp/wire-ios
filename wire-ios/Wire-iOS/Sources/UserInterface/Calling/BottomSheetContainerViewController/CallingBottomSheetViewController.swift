@@ -45,7 +45,7 @@ final class CallingBottomSheetViewController: BottomSheetContainerViewController
     private var callStateObserverToken: Any?
     private weak var callDurationTimer: Timer?
     private var callInfoConfiguration: CallInfoConfiguration?
-    private var securityEstablishedAt: Date?
+    private var securityEstablishedAt: TimeInterval?
     private var keyUpdates = CallSecurityKeyUpdates()
     private var lastVisibleKeyUpdate: CallSecurityKeyUpdates.Message?
     private var lastKeyUpdateAnnouncement: TimeInterval?
@@ -265,7 +265,9 @@ final class CallingBottomSheetViewController: BottomSheetContainerViewController
             return
         }
         guard securityEstablishedAt == nil else { return }
-        securityEstablishedAt = voiceChannel.callStartDate ?? .now
+        let now = ProcessInfo.processInfo.systemUptime
+        let callAge = max(0, Date.now.timeIntervalSince(voiceChannel.callStartDate ?? .now))
+        securityEstablishedAt = now - callAge
         updateSecurityParticipants(voiceChannel.participants)
         startCallDurationTimer()
     }
@@ -284,10 +286,11 @@ final class CallingBottomSheetViewController: BottomSheetContainerViewController
             people[participant.userId.serialized] = participant.user.name ?? L10n.Localizable.Conversation.Status
                 .someone
         }
+        let now = ProcessInfo.processInfo.systemUptime
         keyUpdates.update(
             people: people,
-            at: ProcessInfo.processInfo.systemUptime,
-            suppressChanges: Date.now.timeIntervalSince(securityEstablishedAt) < 5
+            at: now,
+            suppressChanges: now - securityEstablishedAt < 5
         )
         updateHeader()
     }
@@ -301,7 +304,7 @@ final class CallingBottomSheetViewController: BottomSheetContainerViewController
             state = .connecting
         case .established:
             keyUpdates.tick(at: now)
-            if let securityEstablishedAt, Date.now.timeIntervalSince(securityEstablishedAt) < 3 {
+            if let securityEstablishedAt, now - securityEstablishedAt < 3 {
                 state = .intro
             } else if let message = keyUpdates.message {
                 state = .updating(message)

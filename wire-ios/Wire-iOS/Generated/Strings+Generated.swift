@@ -1698,21 +1698,21 @@ internal enum L10n {
         internal static func joined(_ p1: Any) -> String {
           return L10n.tr("Localizable", "call.security.joined", String(describing: p1), fallback: "%@ joined")
         }
-        /// %d people joined
+        /// Plural format key: "%#@count@"
         internal static func joinedCount(_ p1: Int) -> String {
-          return L10n.tr("Localizable", "call.security.joined_count", p1, fallback: "%d people joined")
+          return L10n.tr("Localizable", "call.security.joined_count", p1, fallback: "Plural format key: \"%#@count@\"")
         }
         /// %@ left
         internal static func `left`(_ p1: Any) -> String {
           return L10n.tr("Localizable", "call.security.left", String(describing: p1), fallback: "%@ left")
         }
-        /// %d people left
+        /// Plural format key: "%#@count@"
         internal static func leftCount(_ p1: Int) -> String {
-          return L10n.tr("Localizable", "call.security.left_count", p1, fallback: "%d people left")
+          return L10n.tr("Localizable", "call.security.left_count", p1, fallback: "Plural format key: \"%#@count@\"")
         }
-        /// %1$d joined, %2$d left
+        /// Plural format key: "%#@joined_count@, %#@left_count@"
         internal static func mixedCount(_ p1: Int, _ p2: Int) -> String {
-          return L10n.tr("Localizable", "call.security.mixed_count", p1, p2, fallback: "%1$d joined, %2$d left")
+          return L10n.tr("Localizable", "call.security.mixed_count", p1, p2, fallback: "Plural format key: \"%#@joined_count@, %#@left_count@\"")
         }
         /// End-to-end encrypted · %@
         internal static func resting(_ p1: Any) -> String {
@@ -1720,6 +1720,10 @@ internal enum L10n {
         }
         /// Updating encryption keys
         internal static let updating = L10n.tr("Localizable", "call.security.updating", fallback: "Updating encryption keys")
+        /// %1$@ · %2$@
+        internal static func updatingDetail(_ p1: Any, _ p2: Any) -> String {
+          return L10n.tr("Localizable", "call.security.updating_detail", String(describing: p1), String(describing: p2), fallback: "%1$@ · %2$@")
+        }
       }
       internal enum Status {
         /// Connecting…

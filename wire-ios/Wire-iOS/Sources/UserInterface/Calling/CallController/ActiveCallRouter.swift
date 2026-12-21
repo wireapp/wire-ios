@@ -123,7 +123,9 @@ final class ActiveCallRouter<TopOverlayPresenter>
 
     func prepareForRootReplacement() {
         // Do not rely on dismiss completion during root swap
-        presentedActiveCallViewController?.dismiss(animated: false)
+        if let presented = presentedActiveCallViewController {
+            (presented.presentingViewController ?? presented).dismiss(animated: false)
+        }
         isPresentingActiveCall = false
         isActiveCallShown = false
         presentedActiveCallViewController = nil
@@ -191,7 +193,8 @@ extension ActiveCallRouter: ActiveCallRouterProtocol {
             return
         }
 
-        presented.dismiss(animated: animated) { [weak self] in
+        // Dismiss from the presenter so an open support browser closes with the call.
+        (presented.presentingViewController ?? presented).dismiss(animated: animated) { [weak self] in
             guard let self else { completion?(); return }
             activeCallDidDismiss(presented, completion: completion)
         }

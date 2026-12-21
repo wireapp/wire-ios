@@ -47,18 +47,18 @@ final class CallHeaderBar: UIView {
     }
 
     private let verticalStackView = UIStackView(axis: .vertical)
-    private let titleLabel = DynamicFontLabel(fontSpec: .normalSemiboldFont, color: SemanticColors.Label.textDefault)
+    private let titleLabel = DynamicFontLabel(style: .body2, color: ColorTheme.Backgrounds.onBackground)
     private let securityContent = UIStackView(axis: .horizontal)
     private let securityText = UIStackView(axis: .horizontal)
-    private let securityLabel = DynamicFontLabel(style: .subline1, color: SemanticColors.Label.textDefault)
-    private let securityDetail = DynamicFontLabel(style: .subline1, color: SemanticColors.Label.textDefault)
+    private let securityLabel = DynamicFontLabel(style: .subline1, color: ColorTheme.Backgrounds.onBackground)
+    private let securityDetail = DynamicFontLabel(style: .subline1, color: ColorTheme.Backgrounds.onBackground)
     private let securityIcon = UIImageView()
     private let infoIcon = UIImageView(image: UIImage(systemName: "info.circle"))
     private var securityState: SecurityState?
     let securityButton = UIButton(type: .custom)
     private let bitrateLabel = BitRateLabel(
-        fontSpec: .smallRegularFont,
-        color: SemanticColors.Label.textCollectionSecondary
+        style: .subline1,
+        color: ColorTheme.Base.secondaryText
     )
     let minimalizeButton = UIButton()
 
@@ -74,9 +74,9 @@ final class CallHeaderBar: UIView {
     }
 
     private func setupViews() {
-        backgroundColor = SemanticColors.View.backgroundDefault
+        backgroundColor = ColorTheme.Backgrounds.background
         minimalizeButton.setImage(UIImage(systemName: "chevron.down"), for: .normal)
-        minimalizeButton.tintColor = SemanticColors.View.backgroundDefaultBlack
+        minimalizeButton.tintColor = ColorTheme.Backgrounds.onBackground
         minimalizeButton.accessibilityLabel = L10n.Accessibility.Calling.HeaderBar.description
         minimalizeButton.accessibilityIdentifier = Locators.OngoingCallPage.minimizeCall.rawValue
         [minimalizeButton, titleLabel].forEach { $0.translatesAutoresizingMaskIntoConstraints = false }
@@ -185,33 +185,26 @@ final class CallHeaderBar: UIView {
         guard let state else { return }
 
         securityButton.accessibilityIdentifier = state == .connecting
-            ? "call.security.connecting"
-            : Locators.OngoingCallPage.timeLabel.rawValue
+            ? Locators.OngoingCallPage.connectingSecurityStatusButton.rawValue
+            : Locators.OngoingCallPage.securityStatusButton.rawValue
         securityButton.accessibilityLabel = state.text
         securityButton.accessibilityHint = L10n.Localizable.Call.Security.explainerLink
 
         let update = {
-            if case let .updating(message) = state {
-                self.securityLabel.text = L10n.Localizable.Call.Security.updating
-                self.securityDetail.text = "· \(message.detail)"
-                self.securityDetail.isHidden = false
-            } else {
-                self.securityLabel.text = state.text
-                self.securityDetail.isHidden = true
-            }
+            self.updateSecurityText(state)
             self.securityIcon.image = UIImage(systemName: state.symbol)
-            let green = SemanticColors.Label.textSecurityEnabled
-            let neutral = SemanticColors.Label.textDefault
-            self.securityIcon.tintColor = state == .connecting ? SemanticColors.Label.textCollectionSecondary : green
-            self.infoIcon.tintColor = SemanticColors.Label.textCollectionSecondary
+            let green = ColorTheme.Classified.onPositive
+            let neutral = ColorTheme.Backgrounds.onBackground
+            self.securityIcon.tintColor = state == .connecting ? ColorTheme.Base.secondaryText : green
+            self.infoIcon.tintColor = ColorTheme.Base.secondaryText
             switch state {
             case .connecting:
-                self.securityLabel.textColor = SemanticColors.Label.textCollectionSecondary
+                self.securityLabel.textColor = ColorTheme.Base.secondaryText
                 self.securityContent.backgroundColor = nil
                 self.infoIcon.isHidden = true
             case .intro, .updating:
                 self.securityLabel.textColor = green
-                self.securityContent.backgroundColor = SemanticColors.View.backgroundSecurityEnabled
+                self.securityContent.backgroundColor = ColorTheme.Classified.positive
                 self.infoIcon.isHidden = true
             case .resting:
                 self.securityLabel.textColor = neutral
@@ -232,11 +225,31 @@ final class CallHeaderBar: UIView {
             update()
         }
     }
+
+    private func updateSecurityText(_ state: SecurityState) {
+        let text = state.text
+        securityLabel.text = text
+        securityDetail.isHidden = true
+        guard case .updating = state else { return }
+
+        // Keep the detail independently truncatable when the localized title is at either end.
+        let title = L10n.Localizable.Call.Security.updating
+        let titleFirst = text.hasPrefix(title)
+        guard titleFirst || text.hasSuffix(title) else { return }
+
+        let detail = titleFirst ? text.dropFirst(title.count) : text.dropLast(title.count)
+        securityLabel.text = title
+        securityDetail.text = detail.trimmingCharacters(in: .whitespaces)
+        securityText.removeArrangedSubview(securityDetail)
+        securityText.insertArrangedSubview(securityDetail, at: titleFirst ? 1 : 0)
+        securityDetail.isHidden = false
+    }
 }
 
 extension CallSecurityKeyUpdates.Message {
     var text: String {
-        "\(L10n.Localizable.Call.Security.updating) · \(detail)"
+        typealias Security = L10n.Localizable.Call.Security
+        return Security.updatingDetail(Security.updating, detail)
     }
 
     var detail: String {

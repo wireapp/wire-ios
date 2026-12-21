@@ -25,11 +25,11 @@ import ZXingCpp
 class OngoingCallPage: PageModel {
 
     override var pageMainElement: XCUIElement {
-        timeLabel
+        securityStatusButton
     }
 
-    var timeLabel: XCUIElement {
-        app.buttons[Locators.OngoingCallPage.timeLabel.rawValue]
+    var securityStatusButton: XCUIElement {
+        app.buttons[Locators.OngoingCallPage.securityStatusButton.rawValue]
     }
 
     var endCallButton: XCUIElement {
@@ -119,7 +119,7 @@ class OngoingCallPage: PageModel {
 
     func verifyGroupNameAndTimerShowingOnceCallJoined(groupName: String) {
         XCTAssertTrue(
-            timeLabel.waitForExistence(timeout: 10),
+            securityStatusButton.waitForExistence(timeout: 10),
             "Call timer is not showing"
         )
         XCTAssertTrue(

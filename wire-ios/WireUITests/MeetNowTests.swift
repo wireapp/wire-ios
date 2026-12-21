@@ -79,7 +79,7 @@ final class MeetNowTests: WireUITestCase {
 
     @MainActor
     private func waitForCall(title: String) throws -> OngoingCallPage {
-        let timer = app.buttons[Locators.OngoingCallPage.timeLabel.rawValue]
+        let timer = app.buttons[Locators.OngoingCallPage.securityStatusButton.rawValue]
         let microphonePermission = springboard.alerts.buttons["Allow"].firstMatch
         let durationPattern = "\\b[0-9]+:[0-5][0-9]\\b"
         let callOrPermission = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
