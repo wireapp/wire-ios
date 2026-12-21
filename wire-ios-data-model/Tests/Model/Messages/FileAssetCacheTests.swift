@@ -383,6 +383,63 @@ class FileAssetCacheTests: XCTestCase {
         }
     }
 
+    func testThatItEncryptsAFileInChunks_WhenSizeIsNotAMultipleOfTheChunkSize() throws {
+        try assertThatEncryptedFileDecryptsToPlainData(
+            Data.secureRandomData(ofLength: UInt(FileAssetCache.encryptionChunkSize * 2 + 123))
+        )
+    }
+
+    func testThatItEncryptsAFileInChunks_WhenSizeIsAMultipleOfTheChunkSize() throws {
+        try assertThatEncryptedFileDecryptsToPlainData(
+            Data.secureRandomData(ofLength: UInt(FileAssetCache.encryptionChunkSize * 2))
+        )
+    }
+
+    func testThatItEncryptsATinyFile() throws {
+        try assertThatEncryptedFileDecryptsToPlainData(Data([0x2A]))
+    }
+
+    func testThatItEncryptsAnEmptyFile() throws {
+        try assertThatEncryptedFileDecryptsToPlainData(Data())
+    }
+
+    private func assertThatEncryptedFileDecryptsToPlainData(_ plainData: Data) throws {
+        // given
+        let message = createMessageForCaching()
+        sut.storeOriginalFile(data: plainData, for: message)
+
+        // when
+        let result = try XCTUnwrap(sut.encryptFileAndComputeSHA256Digest(message))
+
+        // then
+        let encryptedData = try XCTUnwrap(sut.encryptedFileData(for: message))
+
+        // IV + ciphertext, which is padded (PKCS7) to the next full block.
+        let blockSize = 16
+        XCTAssertEqual(encryptedData.count, blockSize + (plainData.count / blockSize + 1) * blockSize)
+        XCTAssertEqual(encryptedData.zmSHA256Digest(), result.sha256)
+        XCTAssertEqual(encryptedData.zmDecryptPrefixedPlainTextIV(key: result.otrKey), plainData)
+        XCTAssertNil(sut.originalFileData(for: message))
+    }
+
+    func testThatItReplacesAnExistingEncryptedFile_WhenEncryptingAgain() throws {
+        // given
+        let message = createMessageForCaching()
+        sut.storeOriginalFile(data: Data.secureRandomData(ofLength: 500), for: message)
+        _ = try XCTUnwrap(sut.encryptFileAndComputeSHA256Digest(message))
+
+        let plainData = Data.secureRandomData(ofLength: 600)
+        sut.storeOriginalFile(data: plainData, for: message)
+
+        // when
+        let result = try XCTUnwrap(sut.encryptFileAndComputeSHA256Digest(message))
+
+        // then
+        let encryptedData = try XCTUnwrap(sut.encryptedFileData(for: message))
+        XCTAssertEqual(encryptedData.zmSHA256Digest(), result.sha256)
+        XCTAssertEqual(encryptedData.zmDecryptPrefixedPlainTextIV(key: result.otrKey), plainData)
+    }
+
     // MARK: - Image encryption
 
     func testThatReturnsNilWhenEncryptingAMissingImageWithSHA256() {
@@ -463,6 +520,23 @@ class FileAssetCacheTests: XCTestCase {
             let data = try? Data(contentsOf: assetURL)
             XCTAssertNil(data)
         }
+    }
+
+    func testThatItMovesTheRequestFileIntoTheCacheAndReplacesExistingRequestData() throws {
+        // given
+        let message = createMessageForCaching()
+        _ = sut.storeTransportData(Data.secureRandomData(ofLength: 500), for: message)
+
+        let requestData = Data.secureRandomData(ofLength: 600)
+        let fileURL = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try requestData.write(to: fileURL)
+
+        // when
+        let assetURL = try XCTUnwrap(sut.storeTransportFile(at: fileURL, for: message))
+
+        // then
+        XCTAssertEqual(try Data(contentsOf: assetURL), requestData)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: fileURL.path))
     }
 
     // MARK: - FileAssetCache

@@ -479,7 +479,6 @@ totalBytesExpectedToSend:(int64_t)totalBytesExpectedToSend
     }
     
     if (nil != transportRequest.fileUploadURL) {
-        RequireString(self.isBackgroundSession, "File uploads need to set 'forceToBackgroundSession' on the request");
         task = [self.backingSession uploadTaskWithRequest:request fromFile:transportRequest.fileUploadURL];
         ZMLogDebug(@"Created file upload task: %@, url: %@", task, transportRequest.fileUploadURL);
     }
