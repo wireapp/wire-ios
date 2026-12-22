@@ -442,6 +442,7 @@ final class DeepLinkURLActionProcessorTests: DatabaseTest {
         conversation.conversationType = .group
         conversation.groupType = groupType
         conversation.remoteIdentifier = UUID()
+        conversation.domain = "wire.com"
         conversation.isDeletedRemotely = true
         try uiMOC.save()
         return conversation
@@ -481,6 +482,11 @@ final class DeepLinkURLActionProcessorTests: DatabaseTest {
             }
         }
 
+        let syncHandler = MockActionHandler<SyncConversationAction>(
+            context: syncMOC.notificationContext,
+            results: { _ in .success(()) }
+        )
+
         let action: URLAction = .joinConversation(key: "test-key", code: "test-code")
         let expectation = XCTestExpectation(description: "wait for completedURLAction")
         presentationDelegate.completedURLActionCallsCompletion = {
@@ -489,6 +495,7 @@ final class DeepLinkURLActionProcessorTests: DatabaseTest {
 
         sut.process(urlAction: action, delegate: presentationDelegate)
         wait(for: [expectation], timeout: 5)
+        XCTAssertEqual(syncHandler.performedActions.count, 1)
     }
 
 }
