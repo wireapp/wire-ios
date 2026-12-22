@@ -186,7 +186,7 @@ final class DeepLinkURLActionProcessorTests: DatabaseTest {
 
     func testThatItShowsARemovedGroupAgain_WhenRejoiningThroughAGuestLink() throws {
         // GIVEN
-        let conversation = try createRemovedGroupConversation()
+        let conversation = try createRemovedGroupConversation(groupType: .group)
 
         // WHEN
         try joinThroughGuestLink(conversation, addsSelfUser: true)
@@ -204,7 +204,7 @@ final class DeepLinkURLActionProcessorTests: DatabaseTest {
 
     func testThatItKeepsARemovedGroupHidden_WhenTheSelfUserIsNotAMemberAfterJoining() throws {
         // GIVEN
-        let conversation = try createRemovedGroupConversation()
+        let conversation = try createRemovedGroupConversation(groupType: .group)
 
         // WHEN
         try joinThroughGuestLink(conversation, addsSelfUser: false)
@@ -215,6 +215,24 @@ final class DeepLinkURLActionProcessorTests: DatabaseTest {
                 for: conversation.objectID,
                 in: syncMOC
             )
+            XCTAssertEqual(syncConversation?.isDeletedRemotely, true)
+        }
+    }
+
+    func testThatItKeepsARemovedMeetingHidden_WhenRejoiningThroughAGuestLink() throws {
+        // GIVEN
+        let conversation = try createRemovedGroupConversation(groupType: .meeting)
+
+        // WHEN
+        try joinThroughGuestLink(conversation, addsSelfUser: true)
+
+        // THEN
+        syncMOC.performAndWait {
+            let syncConversation: ZMConversation? = ZMConversation.existingObject(
+                for: conversation.objectID,
+                in: syncMOC
+            )
+            XCTAssertEqual(syncConversation?.isSelfAnActiveMember, true)
             XCTAssertEqual(syncConversation?.isDeletedRemotely, true)
         }
     }
@@ -417,11 +435,12 @@ final class DeepLinkURLActionProcessorTests: DatabaseTest {
 
     // MARK: - Helpers
 
-    private func createRemovedGroupConversation() throws -> ZMConversation {
+    private func createRemovedGroupConversation(groupType: ConversationGroupType) throws -> ZMConversation {
         let selfUser = ZMUser.selfUser(in: uiMOC)
         selfUser.remoteIdentifier = UUID()
         let conversation = ZMConversation.insertNewObject(in: uiMOC)
         conversation.conversationType = .group
+        conversation.groupType = groupType
         conversation.remoteIdentifier = UUID()
         conversation.isDeletedRemotely = true
         try uiMOC.save()
