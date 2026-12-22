@@ -142,6 +142,48 @@ final class DeepLinkURLActionProcessorTests: DatabaseTest {
         XCTAssertEqual(presentationDelegate.completedURLActionCalls.first, action)
     }
 
+    func testThatItJoinsTheConversation_WhenTheRemovedConversationIsStillKnownLocally() throws {
+        // GIVEN
+        let selfUser = ZMUser.selfUser(in: uiMOC)
+        selfUser.remoteIdentifier = UUID()
+        let conversation = ZMConversation.insertNewObject(in: uiMOC)
+        conversation.conversationType = .group
+        conversation.remoteIdentifier = UUID()
+        conversation.isDeletedRemotely = true
+        try uiMOC.save()
+        XCTAssertFalse(conversation.isSelfAnActiveMember)
+
+        let conversationID = try XCTUnwrap(conversation.remoteIdentifier).transportString()
+        mockTransportSession.responseGeneratorBlock = { request in
+            guard request.method == .get, request.path.contains("/conversations/join") else { return nil }
+            return ZMTransportResponse(
+                payload: ["id": conversationID, "name": "Test"] as ZMTransportData,
+                httpStatus: 200,
+                transportSessionError: nil,
+                apiVersion: APIVersion.v0.rawValue
+            )
+        }
+
+        let action: URLAction = .joinConversation(key: "test-key", code: "test-code")
+        let expectation = XCTestExpectation(description: "wait for completedURLAction")
+        presentationDelegate.completedURLActionCallsCompletion = {
+            expectation.fulfill()
+        }
+
+        // WHEN
+        sut.process(urlAction: action, delegate: presentationDelegate)
+
+        wait(for: [expectation], timeout: 5)
+
+        // THEN
+        XCTAssertEqual(presentationDelegate.shouldPerformActionCalls, [action])
+        XCTAssertEqual(
+            mockEventProcessor.processConversationEvents_Invocations.first?.first?.type,
+            .conversationMemberJoin
+        )
+        XCTAssertFalse(presentationDelegate.showConversationCalls.contains(conversation))
+    }
+
     func testThatItReportsTheJoinConversationActionAsFailed_WhenCodeIsInvalid() {
         // GIVEN
         let action: URLAction = .joinConversation(key: "test-key", code: "wrong-code")

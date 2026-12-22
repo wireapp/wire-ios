@@ -597,6 +597,7 @@ final class ConversationLocalStoreTests: XCTestCase {
         }
     }
 
+<<<<<<< HEAD
     func testReplayedSelfJoin_RequestsRefreshForHiddenRegularGroupsAndChannels() async throws {
         let cases: [(type: WireDataModel.ConversationGroupType, shouldRefresh: Bool)] = [
             (.none, true),
@@ -637,6 +638,110 @@ final class ConversationLocalStoreTests: XCTestCase {
         }
     }
 
+=======
+    func testAddParticipants_GivenRemovedGroup_It_Shows_Group_Again_When_Self_User_Is_Added() async throws {
+        // Given
+
+        let conversation = await createRemovedGroupConversation(groupType: .group, isSelfUserParticipant: false)
+
+        // When
+
+        try await addParticipantToRemovedGroupConversation(userID: Scaffolding.userID)
+
+        // Then
+
+        await context.perform {
+            XCTAssertFalse(conversation.isDeletedRemotely)
+            XCTAssertTrue(conversation.isSelfAnActiveMember)
+            XCTAssertTrue(conversation.needsToBeUpdatedFromBackend)
+        }
+    }
+
+    func testAddParticipants_GivenRemovedGroup_It_Shows_Group_Again_When_Self_User_Is_Still_Participant() async throws {
+        // Given
+
+        let conversation = await createRemovedGroupConversation(groupType: .group, isSelfUserParticipant: true)
+
+        // When
+
+        try await addParticipantToRemovedGroupConversation(userID: Scaffolding.userID)
+
+        // Then
+
+        await context.perform {
+            XCTAssertFalse(conversation.isDeletedRemotely)
+            XCTAssertTrue(conversation.needsToBeUpdatedFromBackend)
+        }
+    }
+
+    func testAddParticipants_GivenRemovedGroup_It_Keeps_Group_Hidden_When_Other_User_Is_Added() async throws {
+        // Given
+
+        let conversation = await createRemovedGroupConversation(groupType: .group, isSelfUserParticipant: false)
+
+        // When
+
+        try await addParticipantToRemovedGroupConversation(userID: Scaffolding.otherUserID)
+
+        // Then
+
+        await context.perform {
+            XCTAssertTrue(conversation.isDeletedRemotely)
+        }
+    }
+
+    func testAddParticipants_GivenRemovedMeeting_It_Keeps_Meeting_Hidden_When_Self_User_Is_Added() async throws {
+        // Given
+
+        let conversation = await createRemovedGroupConversation(groupType: .meeting, isSelfUserParticipant: false)
+
+        // When
+
+        try await addParticipantToRemovedGroupConversation(userID: Scaffolding.userID)
+
+        // Then
+
+        await context.perform {
+            XCTAssertTrue(conversation.isDeletedRemotely)
+        }
+    }
+
+    private func createRemovedGroupConversation(
+        groupType: WireDataModel.ConversationGroupType,
+        isSelfUserParticipant: Bool
+    ) async -> ZMConversation {
+        await context.perform { [self] in
+            let selfUser = modelHelper.createSelfUser(
+                id: Scaffolding.userID,
+                domain: Scaffolding.domain,
+                in: context
+            )
+            let conversation = modelHelper.createGroupConversation(
+                id: Scaffolding.conversationID,
+                with: isSelfUserParticipant ? [selfUser] : [],
+                domain: Scaffolding.domain,
+                in: context
+            )
+            conversation.groupType = groupType
+            conversation.isDeletedRemotely = true
+            conversation.needsToBeUpdatedFromBackend = false
+            return conversation
+        }
+    }
+
+    private func addParticipantToRemovedGroupConversation(userID: UUID) async throws {
+        messageLocalStore
+            .addSystemMessageMessageTypeConversationIDConversationDomain_MockMethod = { _, _, _ in }
+
+        try await sut.addParticipants(
+            [(userID, Scaffolding.domain, nil)],
+            addedBy: (Scaffolding.otherUserID, Scaffolding.domain),
+            atDate: .distantPast,
+            conversation: (Scaffolding.conversationID, Scaffolding.domain)
+        )
+    }
+
+>>>>>>> 2bc4d5edf5 (fix: allow removing groups that no longer exist on the backend - WPB-30035 (#5710))
     func testStoreMLSConversationEstablished_It_Sets_MLS_Status_Ready_And_Updates_MLS_Group_ID() async throws {
 
         // Mock
