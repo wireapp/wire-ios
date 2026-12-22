@@ -17,6 +17,8 @@ internal enum L10n {
   internal enum ShareExtension {
     internal enum Content {
       internal enum File {
+        /// The attachment couldn't be loaded
+        internal static let loadingFailed = L10n.tr("Localizable", "share_extension.content.file.loading_failed", fallback: "The attachment couldn't be loaded")
         /// You can send files up to %@
         internal static func tooBig(_ p1: Any) -> String {
           return L10n.tr("Localizable", "share_extension.content.file.too_big", String(describing: p1), fallback: "You can send files up to %@")
@@ -32,10 +34,10 @@ internal enum L10n {
       }
     }
     internal enum ConversationSelection {
-      /// Account:
-      internal static let account = L10n.tr("Localizable", "share_extension.conversation_selection.account", fallback: "Account:")
-      /// Conversation:
-      internal static let title = L10n.tr("Localizable", "share_extension.conversation_selection.title", fallback: "Conversation:")
+      /// Account
+      internal static let account = L10n.tr("Localizable", "share_extension.conversation_selection.account", fallback: "Account")
+      /// Conversation
+      internal static let title = L10n.tr("Localizable", "share_extension.conversation_selection.title", fallback: "Conversation")
       internal enum Empty {
         /// Choose
         internal static let value = L10n.tr("Localizable", "share_extension.conversation_selection.empty.value", fallback: "Choose")
@@ -134,6 +136,10 @@ internal enum L10n {
     internal enum SendingProgress {
       /// Sending…
       internal static let title = L10n.tr("Localizable", "share_extension.sending_progress.title", fallback: "Sending…")
+    }
+    internal enum Sent {
+      /// Sent
+      internal static let title = L10n.tr("Localizable", "share_extension.sent.title", fallback: "Sent")
     }
     internal enum Timeout {
       /// Check your Internet connection and try again. The attachments were saved in the conversation.
