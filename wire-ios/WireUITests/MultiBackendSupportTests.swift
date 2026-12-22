@@ -207,8 +207,6 @@ final class MultiBackendSupportTests: WireUITestCase {
         )
     }
 
-    /// Validates that a backend deep link is handled when it launches the app.
-    /// Unlike a running app, UIKit delivers the link in the scene connection options.
     @MainActor
     func testSwitchBackendWithDeepLinkWhenAppIsClosed_TC_13151() throws {
         // GIVEN - the app is closed
