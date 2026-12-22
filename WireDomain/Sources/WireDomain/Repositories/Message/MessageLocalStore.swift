@@ -568,7 +568,7 @@ public final class MessageLocalStore: MessageLocalStoreProtocol {
                     .filter { existing.contains($0) }
             }
 
-            // The same event can be processed twice (commit bundle response and event stream),
+            // The same event can be processed twice (request response and event stream),
             // in which case the participants may have been removed in the meantime.
             guard !removedUsers.isEmpty else {
                 return []
