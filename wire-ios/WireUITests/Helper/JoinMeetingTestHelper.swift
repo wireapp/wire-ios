@@ -252,23 +252,13 @@ extension MeetingJoinTesting {
         return try MeetingsPage()
     }
 
-    /// Meeting calls do not ring, so the peer joins the app's call instead of waiting to accept it.
-    @MainActor
-    func joinPeer(_ id: String, meeting: MeetingResponse) async throws {
-        let conversationID = meeting.conversationID.id.uuidString.lowercased()
-        // The peer may still be syncing the meeting conversation, so try for up to 30 seconds.
-        for _ in 0 ..< 3 {
-            if (try? await callingServiceClient.startCall(instanceId: id, conversationId: conversationID)) != nil {
-                return
-            }
-            try await Task.sleep(for: .seconds(10))
-        }
-        do {
-            _ = try await callingServiceClient.startCall(instanceId: id, conversationId: conversationID)
-        } catch {
-            await capturePeer(id, meeting: meeting)
-            throw error
-        }
+    func armPeer(_ id: String) async throws {
+        _ = try await callingServiceClient.acceptNext(
+            instanceId: id, request: CallRequest(
+                conversationId: "",
+                timeout: CallingServiceClient.Constants.callTimeoutMilliseconds
+            )
+        )
     }
 
     @MainActor
@@ -292,15 +282,6 @@ extension MeetingJoinTesting {
             screenshot.name = "Meeting peer screenshot"
             screenshot.lifetime = .keepAlways
             add(screenshot)
-        }
-        if let (data, _) = try? await callingServiceClient.sendHttpRequest(
-            endpoint: callingServiceClient.instanceEndpoint(instanceId: id, path: "log"),
-            body: CallingServiceEmptyBody?.none, method: .get, contentType: nil, accept: nil
-        ) {
-            let log = XCTAttachment(data: data, uniformTypeIdentifier: "public.plain-text")
-            log.name = "Meeting peer log"
-            log.lifetime = .keepAlways
-            add(log)
         }
     }
 

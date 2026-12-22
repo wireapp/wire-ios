@@ -26,6 +26,10 @@ final class JoinMeetingCallTests: WireUITestCase, MeetingJoinTesting {
 
     @MainActor
     func testHostAndInviteeJoinExistingMeetingCall_TC_12021() async throws {
+        throw XCTSkip(
+            "WPB-30559: The calling service peer cannot join the meeting call, it can't find the meeting conversation."
+        )
+
         executionTimeAllowance = 900
         let start = try tomorrowAtNoon()
         let fixture = try await makeMeeting(
@@ -38,8 +42,9 @@ final class JoinMeetingCallTests: WireUITestCase, MeetingJoinTesting {
         let peerID = try XCTUnwrap(fixture.peerID)
 
         // The invitee starts the call. A second participant joins and keeps it active for the host.
+        async let accepting: Void = armPeer(peerID)
         let inviteeCall = try join(fixture.meeting, on: fixture.page, start: start)
-        try await joinPeer(peerID, meeting: fixture.meeting)
+        try await accepting
         let callID = try await assertPeer(peerID, user: fixture.invitee, meeting: fixture.meeting)
         _ = try leaveCall(inviteeCall)
 
@@ -58,6 +63,10 @@ final class JoinMeetingCallTests: WireUITestCase, MeetingJoinTesting {
 
     @MainActor
     func testHostAndInviteeJoinFutureMeetingWithJoinNow_TC_12026() async throws {
+        throw XCTSkip(
+            "WPB-30559: The calling service peer cannot join the meeting call, it can't find the meeting conversation."
+        )
+
         executionTimeAllowance = 900
         for isHost in [false, true] {
             let start = try tomorrowAtNoon()
@@ -70,8 +79,9 @@ final class JoinMeetingCallTests: WireUITestCase, MeetingJoinTesting {
             let peerID = try XCTUnwrap(fixture.peerID)
 
             // Join now starts the future meeting before its scheduled time.
+            async let accepting: Void = armPeer(peerID)
             let call = try join(fixture.meeting, on: fixture.page, start: start, fromMenu: true)
-            try await joinPeer(peerID, meeting: fixture.meeting)
+            try await accepting
             let callID = try await assertPeer(peerID, user: fixture.user, meeting: fixture.meeting)
             capture(isHost ? "TC12026 host joined early" : "TC12026 invitee joined early")
 
@@ -86,6 +96,10 @@ final class JoinMeetingCallTests: WireUITestCase, MeetingJoinTesting {
 
     @MainActor
     func testInviteeRejoinsRescheduledMeetingWithJoinNow_TC_12027() async throws {
+        throw XCTSkip(
+            "WPB-30559: The calling service peer cannot join the meeting call, it can't find the meeting conversation."
+        )
+
         executionTimeAllowance = 900
         let start = try tomorrowAtNoon()
         let fixture = try await makeMeeting(
@@ -98,9 +112,10 @@ final class JoinMeetingCallTests: WireUITestCase, MeetingJoinTesting {
         let peerID = try XCTUnwrap(fixture.peerID)
 
         // Join, leave, and rejoin before the host reschedules the meeting.
+        async let accepting: Void = armPeer(peerID)
         var page = fixture.page
         let firstCall = try join(fixture.meeting, on: page, start: start)
-        try await joinPeer(peerID, meeting: fixture.meeting)
+        try await accepting
         let callID = try await assertPeer(peerID, user: fixture.invitee, meeting: fixture.meeting)
         page = try leaveCall(firstCall)
 
