@@ -921,6 +921,7 @@ public final class ZMUserSession: NSObject {
         notificationDispatcher.tearDown()
         callCenter?.tearDown()
         coreDataStack.close()
+        WireLogger.sync.info("TEMP teardown: core data closed", attributes: .safePublic)
         contextStorage.clear()
         checkBlacklistWorker = nil
         updateBackendMetadataWorker = nil
@@ -938,6 +939,7 @@ public final class ZMUserSession: NSObject {
             tearDownCompletions.removeAll()
             return completions
         }
+        WireLogger.sync.info("TEMP teardown: finished, completions: \(completions.count)", attributes: .safePublic)
         completions.forEach { $0() }
     }
 

@@ -1323,10 +1323,12 @@ public final class SessionManager: NSObject, SessionManagerType {
 
     private func deleteAccountData(for account: Account, token: UUID?) {
         guard let token else { return }
+        WireLogger.sessionManager.info("TEMP deletion: waiting for session task")
         Task { @MainActor in
             // A loader already in flight must close its session before its files can be removed.
             await withSessionTaskManager.waitForCurrentTask()
             let id = account.userIdentifier
+            WireLogger.sessionManager.info("TEMP deletion: session task done")
             guard state.withLockUnchecked({ $0.deletionTokens[id] == token }) else { return }
             defer {
                 let activity = state.withLockUnchecked { state in
@@ -1337,11 +1339,15 @@ public final class SessionManager: NSObject, SessionManagerType {
                 }
                 if let activity { BackgroundActivityFactory.shared.endBackgroundActivity(activity) }
             }
-            guard !state.withLockUnchecked({ $0.expiredDeletions.contains(id) }) else { return }
+            guard !state.withLockUnchecked({ $0.expiredDeletions.contains(id) }) else {
+                WireLogger.sessionManager.info("TEMP deletion: skipped, background activity expired or missing")
+                return
+            }
             do {
                 try removeAccountCredentials(for: account)
                 try removeAccountData(for: account)
                 try accountManager.completeDeletion(account, token: token)
+                WireLogger.sessionManager.info("TEMP deletion: completed")
             } catch {
                 WireLogger.sessionManager.error("Account deletion remains pending: \(error)")
             }
