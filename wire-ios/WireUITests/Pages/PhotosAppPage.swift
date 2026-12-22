@@ -60,12 +60,7 @@ class PhotosAppPage: PageModel {
     }
 
     var messageField: XCUIElement {
-        let textView = photosApp.textViews[Locators.ShareExtensionPage.messageField.rawValue].firstMatch
-        if textView.exists {
-            return textView
-        }
-
-        return photosApp.textViews.firstMatch
+        photosApp.textFields[Locators.ShareExtensionPage.messageField.rawValue].firstMatch
     }
 
     var shareExtensionSearchField: XCUIElement {
@@ -188,6 +183,11 @@ class PhotosAppPage: PageModel {
         addMessage(message)
         sendButton.waitAndTap()
 
+        XCTAssertTrue(
+            photosApp.staticTexts[Locators.ShareExtensionPage.shareSucceeded.rawValue]
+                .waitForExistence(timeout: 30),
+            "A successful share should display a confirmation before dismissing"
+        )
         XCTAssertFalse(
             sendButton.waitForExistence(timeout: 5)
         )

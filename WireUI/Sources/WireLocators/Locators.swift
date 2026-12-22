@@ -537,6 +537,7 @@ public enum Locators {
 
     public enum ShareExtensionPage: String {
 
+        case shareSucceeded
         case sendButtonOnShareExtension
         case messageField
         case wire = "Wire"
