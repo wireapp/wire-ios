@@ -216,6 +216,12 @@ final class SendController {
             return completion(.success([]))
         }
 
+        // If an attachment failed to prepare (e.g. a file over the size limit), send nothing.
+        // Otherwise the text would be sent without the attachment.
+        if let error = unsentSendables.compactMap(\.error).first {
+            return completion(.failure(error))
+        }
+
         let sendingGroup = DispatchGroup()
         var messages = [Sendable]()
 
@@ -225,21 +231,13 @@ final class SendController {
             messages.append(sendable)
         }
 
-        unsentSendables.filter {
-            $0.error == nil
-        }.forEach {
+        unsentSendables.forEach {
             sendingGroup.enter()
             $0.send(completion: appendToMessages)
         }
 
-        let error = unsentSendables.compactMap(\.error).first
-
         sendingGroup.notify(queue: .main) {
-            if let error {
-                completion(.failure(error))
-            } else {
-                completion(.success(messages))
-            }
+            completion(.success(messages))
         }
     }
 
