@@ -49,6 +49,8 @@ final class UnsentGifImageSendable: UnsentSendableBase, UnsentSendable {
                 self?.gifImageData = data
             } else {
                 error?.log(message: "Invalid Gif data")
+                // Without image data nothing would be sent, so report it instead of confirming the share.
+                self?.error = .attachmentLoadingFailed
             }
 
             completion()
