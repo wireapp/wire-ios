@@ -1280,6 +1280,45 @@ final class ConversationEventPayloadProcessorTests: MessagingTestBase {
         }
     }
 
+    // MARK: - Member join
+
+    func test_UpdateConversationMemberJoin_ShowsRemovedGroupAgain_WhenSelfUserJoins() async {
+        let (payload, updateEvent) = await syncMOC.perform { [self] in
+            // Given
+            let selfUser = ZMUser.selfUser(in: syncMOC)
+            selfUser.remoteIdentifier = UUID.create()
+            selfUser.domain = groupConversation.domain
+            groupConversation.removeParticipantAndUpdateConversationState(user: selfUser)
+            groupConversation.isDeletedRemotely = true
+            groupConversation.needsToBeUpdatedFromBackend = false
+
+            let memberJoinEvent = Payload.UpdateConversationMemberJoin(
+                userIDs: [],
+                users: [Payload.ConversationMember(qualifiedID: selfUser.qualifiedID)]
+            )
+            let payload = conversationEventPayload(
+                from: memberJoinEvent,
+                conversationID: groupConversation.qualifiedID,
+                senderID: selfUser.qualifiedID,
+                timestamp: nil
+            )
+            let updateEvent = self.updateEvent(from: payload.payloadData()!)
+            return (payload, updateEvent)
+        }
+
+        // When
+        await syncMOC.perform { [self] in
+            sut.processPayload(payload, originalEvent: updateEvent, in: syncMOC)
+        }
+
+        // Then
+        await syncMOC.perform { [self] in
+            XCTAssertTrue(groupConversation.isSelfAnActiveMember)
+            XCTAssertFalse(groupConversation.isDeletedRemotely)
+            XCTAssertTrue(groupConversation.needsToBeUpdatedFromBackend)
+        }
+    }
+
     // MARK: - MLS conversation member leave
 
     func test_UpdateConversationMemberLeave_WipesMLSGroup() async {
