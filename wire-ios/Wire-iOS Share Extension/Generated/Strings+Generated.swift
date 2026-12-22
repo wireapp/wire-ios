@@ -17,6 +17,8 @@ internal enum L10n {
   internal enum ShareExtension {
     internal enum Content {
       internal enum File {
+        /// The attachment couldn't be loaded
+        internal static let loadingFailed = L10n.tr("Localizable", "share_extension.content.file.loading_failed", fallback: "The attachment couldn't be loaded")
         /// You can send files up to %@
         internal static func tooBig(_ p1: Any) -> String {
           return L10n.tr("Localizable", "share_extension.content.file.too_big", String(describing: p1), fallback: "You can send files up to %@")

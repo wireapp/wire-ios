@@ -440,12 +440,10 @@ final class ComposeViewController: UIViewController {
 
             case .timedOut:
                 WireLogger.shareExtension.error("progress event: timed out")
-                // The unsent messages were cancelled, so the user can try again.
-                isSending = false
-                updateSendButton()
-
                 popConfigurationViewController()
 
+                // The messages stay in the conversation and can be resent from the app. Sending again from here
+                // would duplicate them, so the extension closes.
                 let alert = UIAlertController(
                     title: L10n.ShareExtension.Timeout.title,
                     message: L10n.ShareExtension.Timeout.message,
@@ -453,7 +451,10 @@ final class ComposeViewController: UIViewController {
                 )
                 alert.addAction(UIAlertAction(
                     title: L10n.General.ok,
-                    style: .cancel
+                    style: .cancel,
+                    handler: { _ in
+                        self.extensionContext?.completeRequest(returningItems: [])
+                    }
                 ))
 
                 present(alert, animated: true)

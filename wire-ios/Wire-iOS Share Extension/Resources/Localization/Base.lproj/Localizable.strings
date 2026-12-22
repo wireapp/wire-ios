@@ -51,6 +51,7 @@
 "share_extension.timeout.message" = "Check your Internet connection and try again. The attachments were saved in the conversation.";
 
 // Content
+"share_extension.content.file.loading_failed" = "The attachment couldn't be loaded";
 "share_extension.content.file.too_big" = "You can send files up to %@";
 "share_extension.content.file.unsupported_attachment" = "Unsupported attachment";
 

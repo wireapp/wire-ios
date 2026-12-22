@@ -51,6 +51,7 @@
 "share_extension.timeout.message" = "Überprüfen Sie ihre Internetverbindung und versuchen Sie es erneut. Der Anhang wurde in der Unterhaltung gespeichert.";
 
 // Content
+"share_extension.content.file.loading_failed" = "Der Anhang konnte nicht geladen werden";
 "share_extension.content.file.too_big" = "Sie können Dateien bis zu %@ senden";
 "share_extension.content.file.unsupported_attachment" = "Nicht unterstützter Anhang";
 
