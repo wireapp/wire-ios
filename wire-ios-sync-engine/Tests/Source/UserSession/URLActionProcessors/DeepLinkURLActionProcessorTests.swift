@@ -184,6 +184,41 @@ final class DeepLinkURLActionProcessorTests: DatabaseTest {
         XCTAssertFalse(presentationDelegate.showConversationCalls.contains(conversation))
     }
 
+    func testThatItShowsARemovedGroupAgain_WhenRejoiningThroughAGuestLink() throws {
+        // GIVEN
+        let conversation = try createRemovedGroupConversation()
+
+        // WHEN
+        try joinThroughGuestLink(conversation, addsSelfUser: true)
+
+        // THEN
+        syncMOC.performAndWait {
+            let syncConversation: ZMConversation? = ZMConversation.existingObject(
+                for: conversation.objectID,
+                in: syncMOC
+            )
+            XCTAssertEqual(syncConversation?.isDeletedRemotely, false)
+        }
+        XCTAssertEqual(presentationDelegate.showConversationCalls, [conversation])
+    }
+
+    func testThatItKeepsARemovedGroupHidden_WhenTheSelfUserIsNotAMemberAfterJoining() throws {
+        // GIVEN
+        let conversation = try createRemovedGroupConversation()
+
+        // WHEN
+        try joinThroughGuestLink(conversation, addsSelfUser: false)
+
+        // THEN
+        syncMOC.performAndWait {
+            let syncConversation: ZMConversation? = ZMConversation.existingObject(
+                for: conversation.objectID,
+                in: syncMOC
+            )
+            XCTAssertEqual(syncConversation?.isDeletedRemotely, true)
+        }
+    }
+
     func testThatItReportsTheJoinConversationActionAsFailed_WhenCodeIsInvalid() {
         // GIVEN
         let action: URLAction = .joinConversation(key: "test-key", code: "wrong-code")
@@ -378,6 +413,63 @@ final class DeepLinkURLActionProcessorTests: DatabaseTest {
         XCTAssertEqual(presentationDelegate.showConversationCalls, [conversation, conversation])
         XCTAssertEqual(presentationDelegate.showMeetingsCalls, 1)
         XCTAssertTrue(mockEventProcessor.processConversationEvents_Invocations.isEmpty)
+    }
+
+    // MARK: - Helpers
+
+    private func createRemovedGroupConversation() throws -> ZMConversation {
+        let selfUser = ZMUser.selfUser(in: uiMOC)
+        selfUser.remoteIdentifier = UUID()
+        let conversation = ZMConversation.insertNewObject(in: uiMOC)
+        conversation.conversationType = .group
+        conversation.remoteIdentifier = UUID()
+        conversation.isDeletedRemotely = true
+        try uiMOC.save()
+        return conversation
+    }
+
+    /// Joins through a guest link. Like the member join processing, it adds the self user but keeps the group hidden.
+    private func joinThroughGuestLink(_ conversation: ZMConversation, addsSelfUser: Bool) throws {
+        let conversationID = try XCTUnwrap(conversation.remoteIdentifier).transportString()
+        let selfUserID = try XCTUnwrap(ZMUser.selfUser(in: uiMOC).remoteIdentifier).transportString()
+        mockTransportSession.responseGeneratorBlock = { request in
+            guard request.path.contains("/conversations/join") else { return nil }
+            let payload: [String: Any] = request.method == .get
+                ? ["id": conversationID, "name": "Test"]
+                : [
+                    "conversation": conversationID,
+                    "type": "conversation.member-join",
+                    "time": Date().transportString(),
+                    "data": ["user_ids": [selfUserID]],
+                    "from": selfUserID
+                ]
+            return ZMTransportResponse(
+                payload: payload as ZMTransportData,
+                httpStatus: 200,
+                transportSessionError: nil,
+                apiVersion: APIVersion.v0.rawValue
+            )
+        }
+
+        let objectID = conversation.objectID
+        let syncMOC = syncMOC
+        mockEventProcessor.processConversationEvents_MockMethod = { _ in
+            guard addsSelfUser else { return }
+            await syncMOC.perform {
+                let syncConversation: ZMConversation? = ZMConversation.existingObject(for: objectID, in: syncMOC)
+                syncConversation?.addParticipantAndUpdateConversationState(user: ZMUser.selfUser(in: syncMOC))
+                syncMOC.saveOrRollback()
+            }
+        }
+
+        let action: URLAction = .joinConversation(key: "test-key", code: "test-code")
+        let expectation = XCTestExpectation(description: "wait for completedURLAction")
+        presentationDelegate.completedURLActionCallsCompletion = {
+            expectation.fulfill()
+        }
+
+        sut.process(urlAction: action, delegate: presentationDelegate)
+        wait(for: [expectation], timeout: 5)
     }
 
 }
