@@ -333,6 +333,10 @@ public enum Locators {
         case deleteGroup
     }
 
+    public enum ConversationUnavailableAlert: AutoPrefixedEnum {
+        case removeFromList
+    }
+
     public enum AdminSelectionPage: AutoPrefixedEnum {
         case promoteButton
         case userCell

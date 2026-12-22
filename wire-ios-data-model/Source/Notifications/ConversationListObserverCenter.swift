@@ -174,6 +174,7 @@ public class ConversationListObserverCenter: NSObject, ZMConversationObserver, C
             || changes.mlsStatusChanged
             || changes.oneOnOneUserChanged
             || changes.draftMessageChanged
+            || changes.isDeletedChanged
 
         guard hasChanged else { return }
 

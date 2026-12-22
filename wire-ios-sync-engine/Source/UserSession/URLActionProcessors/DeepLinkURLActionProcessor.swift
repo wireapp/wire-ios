@@ -234,6 +234,7 @@ class DeepLinkURLActionProcessor: URLActionProcessor {
                     if case .joinMeeting = action {
                         delegate.showMeetings()
                     } else {
+                        self.showRejoinedConversationInList(syncConversation)
                         self.showJoinedConversation(syncConversation, delegate: delegate)
                     }
                 case let .failure(error):
@@ -246,6 +247,26 @@ class DeepLinkURLActionProcessor: URLActionProcessor {
             joinMLSGroupIfNeeded(conversation, completion: completion)
         } else {
             synchronise(conversation, completion: completion)
+        }
+    }
+
+    /// Shows a group in the list again that the self user removed from the list and has now joined again.
+    ///
+    /// The refresh triggered by the member join normally does this, but it's skipped if the sync after joining
+    /// stores the group first. The successful join confirms that the self user is a member again.
+    private func showRejoinedConversationInList(_ conversation: ZMConversation) {
+        let objectID = conversation.objectID
+        let syncContext = contextProvider.syncContext
+        syncContext.perform {
+            guard
+                let syncConversation = ZMConversation.existingObject(for: objectID, in: syncContext),
+                syncConversation.isDeletedRemotely,
+                syncConversation.supportsRejoinRecovery,
+                syncConversation.isSelfAnActiveMember
+            else { return }
+
+            syncConversation.isDeletedRemotely = false
+            syncContext.saveOrRollback()
         }
     }
 
