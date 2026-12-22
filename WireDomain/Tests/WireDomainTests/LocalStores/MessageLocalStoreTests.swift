@@ -127,6 +127,80 @@ final class MessageLocalStoreTests: XCTestCase {
         }
     }
 
+    func testAddSystemMessage_ParticipantsRemoved_GivenUserStoredWithoutDomain_StoresRemovedUser() async {
+        // Given
+
+        let (selfUser, user) = await context.perform { [self] in
+            let selfUser = modelHelper.createSelfUser(id: Scaffolding.userID, in: context)
+            let user = modelHelper.createUser(id: Scaffolding.otherUserID, domain: nil, in: context)
+            return (selfUser, user)
+        }
+
+        let conversation = await makeConversation(
+            id: Scaffolding.conversationID,
+            domain: Scaffolding.domain1,
+            creator: selfUser
+        )
+
+        await context.perform {
+            conversation.addParticipantAndUpdateConversationState(user: user, role: nil)
+        }
+
+        // When
+
+        await sut.addSystemMessage(
+            messageType: .participantsRemoved(
+                participants: [(id: Scaffolding.otherUserID, domain: Scaffolding.domain1)],
+                sender: (id: Scaffolding.userID, domain: Scaffolding.domain1),
+                date: Scaffolding.date
+            ),
+            conversationID: Scaffolding.conversationID,
+            conversationDomain: Scaffolding.domain1
+        )
+
+        // Then
+
+        await context.perform {
+            let systemMessage = conversation.lastMessage as? ZMSystemMessage
+            XCTAssertEqual(systemMessage?.systemMessageType, .participantsRemoved)
+            XCTAssertEqual(systemMessage?.users, [user])
+        }
+    }
+
+    func testAddSystemMessage_ParticipantsRemoved_GivenUserAlreadyRemoved_DoesNotAddMessage() async {
+        // Given
+
+        let selfUser = await context.perform { [self] in
+            let selfUser = modelHelper.createSelfUser(id: Scaffolding.userID, in: context)
+            modelHelper.createUser(id: Scaffolding.otherUserID, domain: Scaffolding.domain1, in: context)
+            return selfUser
+        }
+
+        let conversation = await makeConversation(
+            id: Scaffolding.conversationID,
+            domain: Scaffolding.domain1,
+            creator: selfUser
+        )
+
+        // When
+
+        await sut.addSystemMessage(
+            messageType: .participantsRemoved(
+                participants: [(id: Scaffolding.otherUserID, domain: Scaffolding.domain1)],
+                sender: (id: Scaffolding.userID, domain: Scaffolding.domain1),
+                date: Scaffolding.date
+            ),
+            conversationID: Scaffolding.conversationID,
+            conversationDomain: Scaffolding.domain1
+        )
+
+        // Then
+
+        await context.perform {
+            XCTAssertTrue(conversation.allMessages.isEmpty)
+        }
+    }
+
     func testAddTextMessage_It_Adds_Message_To_Conversation() async throws {
         // Mock
 
@@ -199,6 +273,10 @@ final class MessageLocalStoreTests: XCTestCase {
             domain: Scaffolding.domain,
             creator: user
         )
+
+        await context.perform {
+            conversation.addParticipantAndUpdateConversationState(user: user, role: nil)
+        }
 
         for messageType in Scaffolding.allSystemMessageTypes {
             await context.perform {
