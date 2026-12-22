@@ -72,7 +72,10 @@ extension ZMConversation {
         request.add(ZMCompletionHandler(on: contextProvider.syncContext) { [weak contextProvider] response in
             guard let contextProvider else { return completion(.failure(ConversationDeletionError.unknown)) }
 
-            if response.httpStatus == 200 {
+            // The backend reports "not found" if the conversation doesn't exist or the self user isn't a member.
+            // In both cases the self user can't delete it on the backend, so only delete it locally.
+            let isConversationNotFound = ConversationDeletionError(response: response) == .conversationNotFound
+            if response.httpStatus == 200 || isConversationNotFound {
 
                 let conversation = ZMConversation.fetch(
                     with: conversationId,
@@ -89,10 +92,21 @@ extension ZMConversation {
 
                 Task {
                     do {
-                        try await removeLocalConversation.invoke(
-                            with: conversation,
-                            syncContext: contextProvider.syncContext
-                        )
+                        if isConversationNotFound {
+                            // The self user may still be a local participant, which would prevent joining again.
+                            let removeUnavailableConversation = RemoveUnavailableConversationUseCase(
+                                removeLocalConversation: removeLocalConversation
+                            )
+                            try await removeUnavailableConversation.invoke(
+                                with: conversation,
+                                syncContext: contextProvider.syncContext
+                            )
+                        } else {
+                            try await removeLocalConversation.invoke(
+                                with: conversation,
+                                syncContext: contextProvider.syncContext
+                            )
+                        }
                         await MainActor.run {
                             completion(.success(()))
                         }
