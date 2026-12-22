@@ -37,6 +37,9 @@ enum UnsentSendableError: Error {
 
     // the target conversation does not exist anymore
     case conversationDoesNotExist
+
+    // The content of the attachment couldn't be loaded, e.g. an image that couldn't be decoded
+    case attachmentLoadingFailed
 }
 
 extension UnsentSendableError: LocalizedError {
@@ -54,6 +57,8 @@ extension UnsentSendableError: LocalizedError {
             return L10n.ShareExtension.Content.File.unsupportedAttachment
         case .conversationDoesNotExist:
             return L10n.ShareExtension.Error.ConversationDoesNotExist.message
+        case .attachmentLoadingFailed:
+            return L10n.ShareExtension.Content.File.loadingFailed
         }
     }
 }
@@ -133,9 +138,17 @@ final class UnsentImageSendable: UnsentSendableBase, UnsentSendable {
         needsPreparation = true
     }
 
-    func prepare(completion: @escaping () -> Void) {
+    func prepare(completion originalCompletion: @escaping () -> Void) {
         precondition(needsPreparation, "Ensure this objects needs preparation, c.f. `needsPreparation`")
         needsPreparation = false
+
+        // Without image data nothing would be sent, so report it instead of confirming the share.
+        let completion = { [weak self] in
+            if let self, imageData == nil {
+                error = .attachmentLoadingFailed
+            }
+            originalCompletion()
+        }
 
         let longestDimension: CGFloat = 1024
 
@@ -250,9 +263,17 @@ class UnsentFileSendable: UnsentSendableBase, UnsentSendable {
         needsPreparation = true
     }
 
-    func prepare(completion: @escaping () -> Void) {
+    func prepare(completion originalCompletion: @escaping () -> Void) {
         precondition(needsPreparation, "Ensure this objects needs preparation, c.f. `needsPreparation`")
         needsPreparation = false
+
+        // Without metadata nothing would be sent, so report it instead of confirming the share.
+        let completion = { [weak self] in
+            if let self, error == nil, metadata == nil {
+                error = .attachmentLoadingFailed
+            }
+            originalCompletion()
+        }
 
         if typeURL {
             attachment.fetchURL { [weak self] url in
