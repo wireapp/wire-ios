@@ -80,9 +80,38 @@ public final class MLSService: MLSServiceInterface {
         case keyPackageQueriedTime
     }
 
+    /// The number of key packages kept on the backend while no MLS migration is upcoming or ongoing.
+    static let defaultTargetUnclaimedKeyPackageCount = 100
+
+    /// The number of key packages kept on the backend while an MLS migration is upcoming or ongoing,
+    /// so that the client can be added to the many groups created when conversations migrate.
+    static let migrationTargetUnclaimedKeyPackageCount = 1000
+
+    /// The maximum number of key packages uploaded per request. Larger requests may exceed
+    /// the request size limit of the backend.
+    static let maxKeyPackagesPerUpload = 100
+
+    /// The number of key packages to keep available on the backend.
     var targetUnclaimedKeyPackageCount: Int {
-        DeveloperFlag.lowKeyPackageCount.isOn ? 1 : 100
+        get async {
+            if DeveloperFlag.lowKeyPackageCount.isOn {
+                return 1
+            }
+
+            return await isMLSMigrationUpcomingOrOngoing
+                ? Self.migrationTargetUnclaimedKeyPackageCount
+                : Self.defaultTargetUnclaimedKeyPackageCount
+        }
     }
+
+    /// Key packages are refilled once the backend has this many or fewer (half of the target).
+    static func keyPackageRefillThreshold(forTarget target: Int) -> Int {
+        target / 2
+    }
+
+    /// Ensures only one key package refill runs at a time, so that two refills can't
+    /// read the same count and both top up.
+    private let keyPackageRefillQueue = SerialOperationQueue()
 
     let actionsProvider: MLSActionsProviderProtocol
 
@@ -779,13 +808,28 @@ public final class MLSService: MLSServiceInterface {
     }
 
     public func uploadKeyPackagesIfNeeded() async {
+        await keyPackageRefillQueue.run { [weak self] in
+            await self?.refillKeyPackagesIfNeeded()
+        }
+    }
+
+    public func scheduleKeyPackageRefill() {
+        Task { [weak self] in
+            await self?.uploadKeyPackagesIfNeeded()
+        }
+    }
+
+    private func refillKeyPackagesIfNeeded() async {
         logger.info("uploading key packages if needed")
 
         func logWarn(abortedWithReason reason: String) {
             logger.warn("aborting key packages upload: \(reason)")
         }
 
-        guard await shouldQueryUnclaimedKeyPackagesCount() else { return }
+        let targetCount = await targetUnclaimedKeyPackageCount
+        let refillThreshold = Self.keyPackageRefillThreshold(forTarget: targetCount)
+
+        guard await shouldQueryUnclaimedKeyPackagesCount(refillThreshold: refillThreshold) else { return }
 
         guard let context else {
             return logWarn(abortedWithReason: "missing context")
@@ -805,12 +849,13 @@ public final class MLSService: MLSServiceInterface {
             )
             logger.info("there are \(unclaimedKeyPackageCount) unclaimed key packages")
 
-            guard unclaimedKeyPackageCount <= halfOfTargetUnclaimedKeyPackageCount else {
+            guard unclaimedKeyPackageCount <= refillThreshold else {
                 logger.info("no need to upload new key packages yet")
                 userDefaults.set(.now, forKey: .keyPackageQueriedTime)
                 return
             }
 
+<<<<<<< HEAD
             guard let mlsClientID = await context.perform({
                 MLSClientID(
                     user: ZMUser.selfUser(in: context),
@@ -826,11 +871,18 @@ public final class MLSService: MLSServiceInterface {
                 amountRequested: amount
             )
             try await uploadKeyPackages(
+=======
+            // CoreCrypto returns the existing valid key packages first and only generates the missing ones,
+            // so all of them are requested at once rather than per upload batch.
+            // They are persisted when the transaction completes, before any of them is uploaded.
+            let keyPackages = try await generateKeyPackages(amountRequested: UInt32(targetCount))
+            try await uploadKeyPackagesInBatches(
+>>>>>>> 7ba0c5fada (feat: increase MLS key packages to 1000 during MLS migration - WPB-29838 (#5679))
                 clientID: clientID,
                 keyPackages: keyPackages,
                 context: context.notificationContext
             )
-            logger.info("success: uploaded key packages for client \(clientID)")
+            logger.info("success: uploaded \(keyPackages.count) key packages for client \(clientID)")
 
             userDefaults.set(.now, forKey: .keyPackageQueriedTime)
         } catch {
@@ -839,7 +891,7 @@ public final class MLSService: MLSServiceInterface {
         }
     }
 
-    private func shouldQueryUnclaimedKeyPackagesCount() async -> Bool {
+    private func shouldQueryUnclaimedKeyPackagesCount(refillThreshold: Int) async -> Bool {
         do {
             guard await featureRepository.fetchMLS().isEnabled else {
                 logger.info("shouldn't query unclaimed key packages count: MLS is not enabled")
@@ -855,7 +907,7 @@ public final class MLSService: MLSServiceInterface {
             let estimatedLocalKeyPackageCount = try await coreCrypto.transaction {
                 try await $0.getKeyPackages().filter { $0.cipherSuite() == ciphersuite }.count
             }
-            let shouldCountRemainingKeyPackages = estimatedLocalKeyPackageCount < halfOfTargetUnclaimedKeyPackageCount
+            let shouldCountRemainingKeyPackages = estimatedLocalKeyPackageCount < refillThreshold
 
             guard hasMoreThan24HoursPassedSinceLastCheck || shouldCountRemainingKeyPackages else {
                 logger.info("last check was recent and there are enough unclaimed key packages. not uploading.")
@@ -880,8 +932,14 @@ public final class MLSService: MLSServiceInterface {
         }
     }
 
-    private var halfOfTargetUnclaimedKeyPackageCount: Int {
-        targetUnclaimedKeyPackageCount / 2
+    private var isMLSMigrationUpcomingOrOngoing: Bool {
+        get async {
+            guard let context else { return false }
+            let featureRepository = featureRepository
+            return await context.perform {
+                featureRepository.fetchMLSMigration().isUpcomingOrOngoing()
+            }
+        }
     }
 
     private func countUnclaimedKeyPackages(
@@ -939,6 +997,28 @@ public final class MLSService: MLSServiceInterface {
         }
 
         return try keyPackages.map { try $0.serialize().base64EncodedString() }
+    }
+
+    /// Uploads the key packages sequentially, in batches the backend accepts.
+    /// Stops at the first failure; the next refill tops up what is missing.
+    private func uploadKeyPackagesInBatches(
+        clientID: String,
+        keyPackages: [String],
+        context: NotificationContext
+    ) async throws {
+        for start in stride(from: 0, to: keyPackages.count, by: Self.maxKeyPackagesPerUpload) {
+            let end = min(start + Self.maxKeyPackagesPerUpload, keyPackages.count)
+            do {
+                try await uploadKeyPackages(
+                    clientID: clientID,
+                    keyPackages: Array(keyPackages[start ..< end]),
+                    context: context
+                )
+            } catch {
+                logger.warn("stopped uploading key packages: \(start) of \(keyPackages.count) uploaded before failure")
+                throw error
+            }
+        }
     }
 
     private func uploadKeyPackages(

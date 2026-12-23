@@ -560,6 +560,7 @@ final class ZMUserSessionTests: ZMUserSessionTestsBase {
 
         // THEN
         XCTAssertTrue(waitForAllGroupsToBeEmpty(withTimeout: 0.5))
+<<<<<<< HEAD
         XCTAssertEqual(mockMLSService.uploadKeyPackagesIfNeeded_Invocations.count, 1)
         XCTAssertEqual(mockMLSService.recoverPendingConversationBatchIfNeeded_Invocations.count, 2)
 
@@ -572,6 +573,9 @@ final class ZMUserSessionTests: ZMUserSessionTestsBase {
         // Then
         XCTAssertTrue(waitForAllGroupsToBeEmpty(withTimeout: 0.5))
         XCTAssertEqual(mockMLSService.recoverPendingConversationBatchIfNeeded_Invocations.count, 2)
+=======
+        XCTAssertEqual(mockMLSService.scheduleKeyPackageRefill_Invocations.count, 1)
+>>>>>>> 7ba0c5fada (feat: increase MLS key packages to 1000 during MLS migration - WPB-29838 (#5679))
     }
 
     func test_OnSelfClientInvalidated() async throws {

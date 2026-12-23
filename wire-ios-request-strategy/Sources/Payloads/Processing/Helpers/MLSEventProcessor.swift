@@ -216,7 +216,7 @@ public class MLSEventProcessor: MLSEventProcessing {
         }) else { return }
 
         staleKeyMaterialDetector.keyingMaterialUpdated(for: groupID)
-        await mlsService.uploadKeyPackagesIfNeeded()
+        mlsService.scheduleKeyPackageRefill()
         await conversationService.syncConversationIfMissing(qualifiedID: conversationID)
 
         await resolveOneOnOneConversationIfNeeded(
