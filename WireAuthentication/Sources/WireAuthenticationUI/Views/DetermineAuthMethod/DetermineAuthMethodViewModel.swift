@@ -42,7 +42,7 @@ package final class DetermineAuthMethodViewModel: ObservableObject {
     @Published var existsAnotherAccount: Bool
 
     /// Action to run once `modalDestination`'s dismissal transition has completed.
-    /// See `confirmBackendSwitch(didConfirm:email:environment:)`.
+    /// See `confirmBackendSwitch(didConfirm:email:environment:)` and `handleSSOLoginRequest(code:)`.
     private var pendingModalDismissAction: (() -> Void)?
 
     var isNextButtonEnabled: Bool {
@@ -111,6 +111,10 @@ package final class DetermineAuthMethodViewModel: ObservableObject {
             case let .backendSwitchRequested(configURL):
                 Task { [weak self] in
                     await self?.handleOnPremLogin(email: nil, backendConfigURL: configURL)
+                }
+            case let .ssoLoginRequested(code):
+                Task { [weak self] in
+                    await self?.handleSSOLoginRequest(code: code)
                 }
             case let .updateAnotherAccountExistence(newValue):
                 self?.existsAnotherAccount = newValue
@@ -283,6 +287,33 @@ package final class DetermineAuthMethodViewModel: ObservableObject {
 
         case let .onPremLogin(email, backendConfigURL):
             await handleOnPremLogin(email: email, backendConfigURL: backendConfigURL)
+        }
+    }
+
+    /// Starts SSO login with a code received from outside the module, e.g. from an SSO link.
+    private func handleSSOLoginRequest(code: UUID) async {
+        guard !overrideAllowEmailLoginOnly else {
+            WireLogger.authentication.info("Ignoring SSO login request: only email login is allowed")
+            return
+        }
+
+        guard !isLoading else {
+            WireLogger.authentication.info("Ignoring SSO login request: login already in progress")
+            return
+        }
+
+        router.popToRoot()
+        alert = nil
+        emailOrSSOCode = "wire-\(code.uuidString.lowercased())"
+
+        if modalDestination != nil {
+            // The SSO sheet can't be presented until the current modal has been dismissed.
+            pendingModalDismissAction = { [weak self] in
+                Task { await self?.submitEmailOrSSOCode() }
+            }
+            modalDestination = nil
+        } else {
+            await submitEmailOrSSOCode()
         }
     }
 

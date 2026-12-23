@@ -184,12 +184,6 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             return
         }
 
-        guard let connectionOptions else {
-            WireLogger.sceneDelegate.critical("no connectionOptions this should not be possible at this point")
-            assertionFailure("no connectionOptions this should not be possible at this point")
-            return
-        }
-
         appRootRouter = AppRootRouter(
             defaultEnvironment: defaultEnvironment,
             mainWindow: window,
@@ -199,8 +193,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
                 sessionManager: sessionManager,
                 availabilityChecker: .default,
             ),
-            backgroundTaskExecuter: appTaskExecuter,
-            sceneConnectionOptions: connectionOptions
+            backgroundTaskExecuter: appTaskExecuter
         )
 
         (UIApplication.shared.delegate as? AppDelegate)?.queueInitializationOperations()
