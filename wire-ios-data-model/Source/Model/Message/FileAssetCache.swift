@@ -16,8 +16,11 @@
 // along with this program. If not, see http://www.gnu.org/licenses/.
 //
 
+import CommonCrypto
+import CryptoKit
 import Foundation
 import WireLogging
+import WireUtilities
 
 private let NSManagedObjectContextFileAssetCacheKey = "zm_fileAssetCache"
 
@@ -582,6 +585,34 @@ public final class FileAssetCache: NSObject {
         return cache.assetURL(key)
     }
 
+    /// Moves the file at `url` into the cache as the upload request data of the message,
+    /// replacing existing upload request data.
+    ///
+    /// - Returns: The URL of the stored upload request data.
+
+    public func storeTransportFile(
+        at url: URL,
+        for message: ZMConversationMessage
+    ) -> URL? {
+        guard let key = Self.cacheKeyForAsset(
+            message,
+            identifier: "transport"
+        ) else {
+            return nil
+        }
+
+        // Moving fails if the destination exists, so remove earlier upload request data first.
+        cache.deleteAssetData(key)
+        cache.storeAssetFromURL(
+            url,
+            key: key,
+            movingOriginal: true,
+            createdAt: message.serverTimestamp ?? Date()
+        )
+
+        return cache.assetURL(key)
+    }
+
     public func deleteTransportData(for message: ZMConversationMessage) {
         guard let key = Self.cacheKeyForAsset(
             message,
@@ -658,24 +689,47 @@ public final class FileAssetCache: NSObject {
 
     /// Encrypts a plaintext cache entry to an encrypted one, also computing the digest
     /// of the encrypted entry.
+    ///
+    /// The file is encrypted in chunks, so the memory used doesn't depend on the file size.
+    /// The output is the same as `Data.zmEncryptPrefixingPlainTextIV(key:)`: a random IV
+    /// followed by the AES-256-CBC (PKCS7 padding) ciphertext. The digest covers IV and ciphertext.
 
     private func encryptFileAndComputeSHA256Digest(
         _ plaintextEntryKey: String,
         encryptedEntryKey: String
     ) -> ZMImageAssetEncryptionKeys? {
-        guard let plainData = assetData(plaintextEntryKey) else {
+        guard let plaintextURL = cache.assetURL(plaintextEntryKey) else {
             return nil
         }
 
         let encryptionKey = Data.randomEncryptionKey()
+        let encryptedURL = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: encryptedURL) }
 
-        do {
-            let encryptedData = try plainData.zmEncryptPrefixingPlainTextIV(key: encryptionKey)
-            let hash = encryptedData.zmSHA256Digest()
+        var result: Result<Data, Error>?
+        var coordinatorError: NSError?
+        NSFileCoordinator().coordinate(
+            readingItemAt: plaintextURL,
+            options: .withoutChanges,
+            error: &coordinatorError
+        ) { url in
+            result = Result {
+                try Self.encryptFilePrefixingPlainTextIV(
+                    at: url,
+                    to: encryptedURL,
+                    key: encryptionKey
+                )
+            }
+        }
 
-            cache.storeAssetData(
-                encryptedData,
+        switch result {
+        case let .success(hash)?:
+            // Moving fails if the destination exists, so remove an earlier encrypted entry first.
+            cache.deleteAssetData(encryptedEntryKey)
+            cache.storeAssetFromURL(
+                encryptedURL,
                 key: encryptedEntryKey,
+                movingOriginal: true,
                 createdAt: Date()
             )
 
@@ -683,9 +737,132 @@ public final class FileAssetCache: NSObject {
                 otrKey: encryptionKey,
                 sha256: hash
             )
-        } catch {
+
+        case let .failure(error)?:
+            WireLogger.assets.error("Failed to encrypt asset: \(error)")
+            return nil
+
+        case nil:
+            WireLogger.assets.error("Failed to read asset for encryption: \(String(describing: coordinatorError))")
             return nil
         }
+    }
+
+    /// The size of the chunks a file is read and encrypted in.
+
+    static let encryptionChunkSize = 1024 * 1024
+
+    /// Encrypts the file at `plaintextURL` in chunks and writes a random IV followed by the
+    /// AES-256-CBC (PKCS7 padding) ciphertext to `encryptedURL`.
+    ///
+    /// - Returns: The SHA-256 digest of the written data (IV and ciphertext).
+
+    private static func encryptFilePrefixingPlainTextIV(
+        at plaintextURL: URL,
+        to encryptedURL: URL,
+        key: Data
+    ) throws -> Data {
+        guard key.count == kCCKeySizeAES256 else {
+            throw AESError.keySizeError
+        }
+
+        let iv = Data.secureRandomData(length: UInt(kCCBlockSizeAES128))
+
+        var cryptor: CCCryptorRef?
+        let createStatus = key.withUnsafeBytes { keyBytes in
+            iv.withUnsafeBytes { ivBytes in
+                CCCryptorCreate(
+                    CCOperation(kCCEncrypt),
+                    CCAlgorithm(kCCAlgorithmAES),
+                    CCOptions(kCCOptionPKCS7Padding),
+                    keyBytes.baseAddress,
+                    key.count,
+                    ivBytes.baseAddress,
+                    &cryptor
+                )
+            }
+        }
+
+        guard createStatus == kCCSuccess, let cryptor else {
+            throw AESError.encryptionFailed
+        }
+        defer { CCCryptorRelease(cryptor) }
+
+        guard FileManager.default.createFile(
+            atPath: encryptedURL.path,
+            contents: nil,
+            attributes: [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication]
+        ) else {
+            throw CocoaError(.fileWriteUnknown, userInfo: [NSURLErrorKey: encryptedURL])
+        }
+
+        let reader = try FileHandle(forReadingFrom: plaintextURL)
+        defer { try? reader.close() }
+        let writer = try FileHandle(forWritingTo: encryptedURL)
+        defer { try? writer.close() }
+
+        var hasher = SHA256()
+
+        func write(_ data: Data) throws {
+            hasher.update(data: data)
+            try writer.write(contentsOf: data)
+        }
+
+        try write(iv)
+
+        // CCCryptorUpdate and CCCryptorFinal output at most input length + one block.
+        var outputBuffer = Data(count: encryptionChunkSize + kCCBlockSizeAES128)
+        var reachedEndOfFile = false
+
+        while !reachedEndOfFile {
+            try autoreleasepool {
+                guard
+                    let chunk = try reader.read(upToCount: encryptionChunkSize),
+                    !chunk.isEmpty
+                else {
+                    reachedEndOfFile = true
+                    return
+                }
+
+                var outputLength = 0
+                let status = chunk.withUnsafeBytes { inputBytes in
+                    outputBuffer.withUnsafeMutableBytes { outputBytes in
+                        CCCryptorUpdate(
+                            cryptor,
+                            inputBytes.baseAddress,
+                            inputBytes.count,
+                            outputBytes.baseAddress,
+                            outputBytes.count,
+                            &outputLength
+                        )
+                    }
+                }
+
+                guard status == kCCSuccess else {
+                    throw AESError.encryptionFailed
+                }
+
+                try write(outputBuffer.prefix(outputLength))
+            }
+        }
+
+        var finalLength = 0
+        let finalStatus = outputBuffer.withUnsafeMutableBytes { outputBytes in
+            CCCryptorFinal(
+                cryptor,
+                outputBytes.baseAddress,
+                outputBytes.count,
+                &finalLength
+            )
+        }
+
+        guard finalStatus == kCCSuccess else {
+            throw AESError.encryptionFailed
+        }
+
+        try write(outputBuffer.prefix(finalLength))
+
+        return Data(hasher.finalize())
     }
 
     // MARK: - Decryption

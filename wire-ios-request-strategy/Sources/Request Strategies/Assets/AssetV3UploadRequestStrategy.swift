@@ -211,24 +211,15 @@ extension AssetV3UploadRequestStrategy: ZMUpstreamTranscoder {
             "sending request for asset",
             attributes: logAttributes
         )
-        let request: ZMTransportRequest? = if shouldUseBackgroundSession {
-            requestFactory.backgroundUpstreamRequestForAsset(
-                message: message,
-                withData: data,
-                shareable: false,
-                retention: retention,
-                assetAuditLogMetaData: extraMetaData,
-                apiVersion: apiVersion
-            )
-        } else {
-            requestFactory.upstreamRequestForAsset(
-                withData: data,
-                shareable: false,
-                retention: retention,
-                assetAuditLogMetaData: extraMetaData,
-                apiVersion: apiVersion
-            )
-        }
+        let request = requestFactory.fileUpstreamRequestForAsset(
+            message: message,
+            withData: data,
+            shareable: false,
+            retention: retention,
+            assetAuditLogMetaData: extraMetaData,
+            shouldUseBackgroundSession: shouldUseBackgroundSession,
+            apiVersion: apiVersion
+        )
 
         guard let request else {
             return nil

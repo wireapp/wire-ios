@@ -647,13 +647,33 @@ willPerformHTTPRedirection:response
     NSString *path = @"https://baz.example.com/1/";
     NSURLRequest *request = [NSURLRequest requestWithURL:[NSURL URLWithString:path]];
     NSString *contentType = @"multipart/mixed; boundary=frontier";
-    ZMTransportRequest *transportRequest = [ZMTransportRequest uploadRequestWithFileURL:self.uniqueFileURL path:path contentType:contentType apiVersion:0];
+    ZMTransportRequest *transportRequest = [ZMTransportRequest uploadRequestWithFileURL:self.uniqueFileURL path:path contentType:contentType shouldUseBackgroundSession:YES apiVersion:0];
     WaitForAllGroupsToBeEmpty(0.5);
     [self spinMainQueueWithTimeout:0.1];
 
     // when
     NSURLSessionTask *task = [self.sut taskWithRequest:request bodyData:nil transportRequest:transportRequest];
     
+    // then
+    XCTAssertTrue([task isKindOfClass:NSURLSessionUploadTask.class]);
+    XCTAssertEqualObjects(task.originalRequest, request);
+    XCTAssertEqual(task.state, NSURLSessionTaskStateSuspended);
+    WaitForAllGroupsToBeEmpty(0.5);
+}
+
+- (void)testThatItCreatesAnUploadTaskForRequestsWithFileURLOnAForegroundSession
+{
+    // given
+    XCTAssertFalse(self.sut.isBackgroundSession);
+
+    NSString *path = @"https://baz.example.com/1/";
+    NSURLRequest *request = [NSURLRequest requestWithURL:[NSURL URLWithString:path]];
+    NSString *contentType = @"multipart/mixed; boundary=frontier";
+    ZMTransportRequest *transportRequest = [ZMTransportRequest uploadRequestWithFileURL:self.uniqueFileURL path:path contentType:contentType shouldUseBackgroundSession:NO apiVersion:0];
+
+    // when
+    NSURLSessionTask *task = [self.sut taskWithRequest:request bodyData:nil transportRequest:transportRequest];
+
     // then
     XCTAssertTrue([task isKindOfClass:NSURLSessionUploadTask.class]);
     XCTAssertEqualObjects(task.originalRequest, request);

@@ -166,7 +166,7 @@
     
     // when
     NSString *contentType = @"multipart/mixed; boundary=frontier";
-    ZMTransportRequest *request = [ZMTransportRequest uploadRequestWithFileURL:fileURL path:path contentType:contentType apiVersion:0];
+    ZMTransportRequest *request = [ZMTransportRequest uploadRequestWithFileURL:fileURL path:path contentType:contentType shouldUseBackgroundSession:YES apiVersion:0];
     
     // then
     XCTAssertNotNil(request);
@@ -190,7 +190,7 @@
 
     // when
     NSString *contentType = @"multipart/mixed; boundary=frontier";
-    ZMTransportRequest *request = [ZMTransportRequest uploadRequestWithFileURL:fileURL path:path contentType:contentType apiVersion:apiVersion];
+    ZMTransportRequest *request = [ZMTransportRequest uploadRequestWithFileURL:fileURL path:path contentType:contentType shouldUseBackgroundSession:YES apiVersion:apiVersion];
 
     // then
     XCTAssertNotNil(request);
@@ -201,6 +201,24 @@
     XCTAssertNil(request.binaryData);
     XCTAssertEqualObjects(fileURL, request.fileUploadURL);
     XCTAssertTrue(request.shouldUseOnlyBackgroundSession);
+    XCTAssertTrue(request.shouldFailInsteadOfRetry);
+}
+
+- (void)testThatFileUploadRequestForTheForegroundSessionDoesNotForceTheBackgroundSession;
+{
+    // given
+    NSURL *fileURL = [NSURL URLWithString:@"/url/to/some/private/file"];
+    NSString *path = @"some/path";
+
+    // when
+    NSString *contentType = @"multipart/mixed; boundary=frontier";
+    ZMTransportRequest *request = [ZMTransportRequest uploadRequestWithFileURL:fileURL path:path contentType:contentType shouldUseBackgroundSession:NO apiVersion:0];
+
+    // then
+    XCTAssertNotNil(request);
+    XCTAssertNil(request.binaryData);
+    XCTAssertEqualObjects(fileURL, request.fileUploadURL);
+    XCTAssertFalse(request.shouldUseOnlyBackgroundSession);
     XCTAssertTrue(request.shouldFailInsteadOfRetry);
 }
 
@@ -935,6 +953,7 @@
     ZMTransportRequest *sut = [ZMTransportRequest uploadRequestWithFileURL:fileURL
                                                                       path:[[NSBundle mainBundle] bundlePath]
                                                                contentType:contentType
+                                                shouldUseBackgroundSession:YES
                                                                 apiVersion:0];
     NSMutableURLRequest *request = [[NSMutableURLRequest alloc] init];
     

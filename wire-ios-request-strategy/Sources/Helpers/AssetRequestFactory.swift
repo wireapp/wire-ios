@@ -17,6 +17,7 @@
 //
 
 import Foundation
+import WireLogging
 
 public final class AssetRequestFactory: NSObject {
 
@@ -79,12 +80,15 @@ public final class AssetRequestFactory: NSObject {
         }
     }
 
-    public func backgroundUpstreamRequestForAsset(
+    /// Creates a request that uploads the asset from a file, so the request body is not held in memory.
+
+    public func fileUpstreamRequestForAsset(
         message: ZMAssetClientMessage,
         withData data: Data,
         shareable: Bool = true,
         retention: Retention,
         assetAuditLogMetaData: AssetAuditLogMetaData?,
+        shouldUseBackgroundSession: Bool,
         apiVersion: APIVersion
     ) -> ZMTransportRequest? {
         guard let uploadURL = uploadURL(
@@ -110,6 +114,7 @@ public final class AssetRequestFactory: NSObject {
             withFileURL: uploadURL,
             path: path,
             contentType: Constant.ContentType.multipart,
+            shouldUseBackgroundSession: shouldUseBackgroundSession,
             apiVersion: apiVersion.rawValue
         )
 
@@ -160,7 +165,20 @@ public final class AssetRequestFactory: NSObject {
         retention: Retention,
         assetAuditLogMetaData: AssetAuditLogMetaData?
     ) throws -> Data {
-        let fileDataHeader = [Constant.md5: data.zmMD5Digest().base64String()]
+        let metaData = try metaDataForAssetUploadRequest(
+            shareable: shareable,
+            retention: retention,
+            assetAuditLogMetaData: assetAuditLogMetaData
+        )
+
+        return dataForMultipartAssetUploadRequest(data, metaData: metaData)
+    }
+
+    func metaDataForAssetUploadRequest(
+        shareable: Bool,
+        retention: Retention,
+        assetAuditLogMetaData: AssetAuditLogMetaData?
+    ) throws -> Data {
         var jsonObject: [String: Any] = [
             Constant.accessLevel: shareable,
             Constant.retention: retention.rawValue
@@ -175,12 +193,71 @@ public final class AssetRequestFactory: NSObject {
             jsonObject[Constant.mimetype] = metaData.mimeType
         }
 
-        let metaData = try JSONSerialization.data(withJSONObject: jsonObject, options: [])
+        return try JSONSerialization.data(withJSONObject: jsonObject, options: [])
+    }
+
+    func dataForMultipartAssetUploadRequest(_ data: Data, metaData: Data) -> Data {
+        let fileDataHeader = [Constant.md5: data.zmMD5Digest().base64String()]
 
         return NSData.multipartData(withItems: [
             ZMMultipartBodyItem(data: metaData, contentType: Constant.ContentType.json, headers: nil),
             ZMMultipartBodyItem(data: data, contentType: Constant.ContentType.octetStream, headers: fileDataHeader)
         ], boundary: Constant.boundary)
+    }
+
+    /// The size of the chunks the asset is written to the request body file in.
+
+    static let multipartBodyChunkSize = 1024 * 1024
+
+    /// Writes the same bytes as `dataForMultipartAssetUploadRequest(_:metaData:)` to a new file at `url`,
+    /// without creating a copy of `data` in memory.
+
+    func writeMultipartAssetUploadRequestBody(
+        _ data: Data,
+        metaData: Data,
+        to url: URL
+    ) throws {
+        guard FileManager.default.createFile(
+            atPath: url.path,
+            contents: nil,
+            attributes: [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication]
+        ) else {
+            throw CocoaError(.fileWriteUnknown, userInfo: [NSURLErrorKey: url])
+        }
+
+        let fileHandle = try FileHandle(forWritingTo: url)
+        defer { try? fileHandle.close() }
+
+        let md5 = data.zmMD5Digest().base64String()
+
+        // The same layout as `NSData.multipartData(withItems:boundary:)` creates.
+        let metaDataPartHeader = "--\(Constant.boundary)\r\n"
+            + "Content-Type: \(Constant.ContentType.json)\r\n"
+            + "Content-Length: \(metaData.count)\r\n"
+            + "\r\n"
+        let dataPartHeader = "\r\n"
+            + "--\(Constant.boundary)\r\n"
+            + "Content-Type: \(Constant.ContentType.octetStream)\r\n"
+            + "Content-Length: \(data.count)\r\n"
+            + "\(Constant.md5): \(md5)\r\n"
+            + "\r\n"
+        let trailer = "\r\n"
+            + "--\(Constant.boundary)--\r\n"
+
+        try fileHandle.write(contentsOf: Data(metaDataPartHeader.utf8))
+        try fileHandle.write(contentsOf: metaData)
+        try fileHandle.write(contentsOf: Data(dataPartHeader.utf8))
+
+        var chunkStart = data.startIndex
+        while chunkStart < data.endIndex {
+            let chunkEnd = min(chunkStart + Self.multipartBodyChunkSize, data.endIndex)
+            try autoreleasepool {
+                try fileHandle.write(contentsOf: data[chunkStart ..< chunkEnd])
+            }
+            chunkStart = chunkEnd
+        }
+
+        try fileHandle.write(contentsOf: Data(trailer.utf8))
     }
 
     private func uploadURL(
@@ -191,17 +268,28 @@ public final class AssetRequestFactory: NSObject {
         assetAuditLogMetaData: AssetAuditLogMetaData?,
         data: Data
     ) -> URL? {
-        guard let multipartData = try? dataForMultipartAssetUploadRequest(
-            data,
-            shareable: shareable,
-            retention: retention,
-            assetAuditLogMetaData: assetAuditLogMetaData,
-        ) else {
+        let bodyURL = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: bodyURL) }
+
+        do {
+            let metaData = try metaDataForAssetUploadRequest(
+                shareable: shareable,
+                retention: retention,
+                assetAuditLogMetaData: assetAuditLogMetaData
+            )
+
+            try writeMultipartAssetUploadRequestBody(
+                data,
+                metaData: metaData,
+                to: bodyURL
+            )
+        } catch {
+            WireLogger.assets.error("Failed to write the asset upload request body: \(error)")
             return nil
         }
 
-        return moc.zm_fileAssetCache.storeTransportData(
-            multipartData,
+        return moc.zm_fileAssetCache.storeTransportFile(
+            at: bodyURL,
             for: message
         )
     }

@@ -96,7 +96,9 @@ typedef NS_CLOSED_ENUM(int8_t, ZMTransportAccept) {
 
 + (instancetype)requestGetFromPath:(NSString *)path apiVersion:(int)apiVersion;
 + (instancetype)compressedGetFromPath:(NSString *)path apiVersion:(int)apiVersion;
-+ (instancetype)uploadRequestWithFileURL:(NSURL *)url path:(NSString *)path contentType:(NSString *)contentType apiVersion:(int)apiVersion;
+/// Creates a request that uploads the contents of the file at @c url.
+/// If @c shouldUseBackgroundSession is @c YES, the request is only executed on the background session.
++ (instancetype)uploadRequestWithFileURL:(NSURL *)url path:(NSString *)path contentType:(NSString *)contentType shouldUseBackgroundSession:(BOOL)shouldUseBackgroundSession apiVersion:(int)apiVersion;
 
 + (instancetype)emptyPutRequestWithPath:(NSString *)path apiVersion:(int)apiVersion;
 + (instancetype)imageGetRequestFromPath:(NSString *)path apiVersion:(int)apiVersion;

@@ -212,7 +212,7 @@ typedef NS_ENUM(NSUInteger, ZMTransportRequestSessionType) {
     return [self requestWithPath:path method:ZMTransportRequestMethodGet payload:nil shouldCompress:YES apiVersion:apiVersion];
 }
 
-+ (instancetype)uploadRequestWithFileURL:(NSURL *)url path:(NSString *)path contentType:(NSString *)contentType apiVersion:(int)apiVersion;
++ (instancetype)uploadRequestWithFileURL:(NSURL *)url path:(NSString *)path contentType:(NSString *)contentType shouldUseBackgroundSession:(BOOL)shouldUseBackgroundSession apiVersion:(int)apiVersion;
 {
     ZMTransportRequest *request = [[self.class alloc] initWithPath:path
                                                             method:ZMTransportRequestMethodPost
@@ -222,7 +222,9 @@ typedef NS_ENUM(NSUInteger, ZMTransportRequestSessionType) {
                                                         apiVersion:apiVersion];
     request.fileUploadURL = url;
     request.shouldFailInsteadOfRetry = YES;
-    [request forceToBackgroundSession];
+    if (shouldUseBackgroundSession) {
+        [request forceToBackgroundSession];
+    }
     return request;
 }
 

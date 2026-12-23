@@ -153,11 +153,12 @@ class AssetRequestFactoryTests: MessagingTestBase {
             let apiVersion = APIVersion.v0
 
             // When
-            let request = try XCTUnwrap(sut.backgroundUpstreamRequestForAsset(
+            let request = try XCTUnwrap(sut.fileUpstreamRequestForAsset(
                 message: message,
                 withData: data,
                 retention: .eternal,
                 assetAuditLogMetaData: nil,
+                shouldUseBackgroundSession: true,
                 apiVersion: apiVersion
             ))
 
@@ -179,11 +180,12 @@ class AssetRequestFactoryTests: MessagingTestBase {
             let apiVersion = APIVersion.v1
 
             // When
-            let request = try XCTUnwrap(sut.backgroundUpstreamRequestForAsset(
+            let request = try XCTUnwrap(sut.fileUpstreamRequestForAsset(
                 message: message,
                 withData: data,
                 retention: .eternal,
                 assetAuditLogMetaData: nil,
+                shouldUseBackgroundSession: true,
                 apiVersion: apiVersion
             ))
 
@@ -205,17 +207,124 @@ class AssetRequestFactoryTests: MessagingTestBase {
             let apiVersion = APIVersion.v2
 
             // When
-            let request = try XCTUnwrap(sut.backgroundUpstreamRequestForAsset(
+            let request = try XCTUnwrap(sut.fileUpstreamRequestForAsset(
                 message: message,
                 withData: data,
                 retention: .eternal,
                 assetAuditLogMetaData: nil,
+                shouldUseBackgroundSession: true,
                 apiVersion: apiVersion
             ))
 
             // Then
             XCTAssertEqual(request.path, "/v2/assets")
         }
+    }
+
+    func test_FileUpstreamRequest_ForegroundSession() throws {
+        try coreDataStack.syncContext.performAndWait {
+            // Given
+            let sut = AssetRequestFactory()
+            let sender = createUser()
+            let message = ZMAssetClientMessage(nonce: .create(), managedObjectContext: coreDataStack.syncContext)
+            message.sender = sender
+            message.visibleInConversation = createGroupConversation(with: sender)
+
+            let data = Data([1, 2, 3])
+
+            // When
+            let request = try XCTUnwrap(sut.fileUpstreamRequestForAsset(
+                message: message,
+                withData: data,
+                retention: .eternal,
+                assetAuditLogMetaData: nil,
+                shouldUseBackgroundSession: false,
+                apiVersion: .v2
+            ))
+
+            // Then
+            XCTAssertFalse(request.shouldUseOnlyBackgroundSession)
+            XCTAssertNil(request.binaryData)
+            let fileURL = try XCTUnwrap(request.fileUploadURL)
+            let body = try Data(contentsOf: fileURL)
+            XCTAssertTrue(body.range(of: data) != nil)
+        }
+    }
+
+    func test_FileUpstreamRequest_BackgroundSession() throws {
+        try coreDataStack.syncContext.performAndWait {
+            // Given
+            let sut = AssetRequestFactory()
+            let sender = createUser()
+            let message = ZMAssetClientMessage(nonce: .create(), managedObjectContext: coreDataStack.syncContext)
+            message.sender = sender
+            message.visibleInConversation = createGroupConversation(with: sender)
+
+            // When
+            let request = try XCTUnwrap(sut.fileUpstreamRequestForAsset(
+                message: message,
+                withData: Data([1, 2, 3]),
+                retention: .eternal,
+                assetAuditLogMetaData: nil,
+                shouldUseBackgroundSession: true,
+                apiVersion: .v2
+            ))
+
+            // Then
+            XCTAssertTrue(request.shouldUseOnlyBackgroundSession)
+            XCTAssertNotNil(request.fileUploadURL)
+        }
+    }
+
+    // MARK: - Multipart body file
+
+    func test_MultipartBodyFile_IsIdenticalToMultipartData_WhenSizeIsNotAMultipleOfTheChunkSize() throws {
+        let count = AssetRequestFactory.multipartBodyChunkSize * 2 + 123
+        try assertThatMultipartBodyFileIsIdenticalToMultipartData(
+            Data((0 ..< count).map { UInt8(truncatingIfNeeded: $0 &* 31) })
+        )
+    }
+
+    func test_MultipartBodyFile_IsIdenticalToMultipartData_WhenSizeIsAMultipleOfTheChunkSize() throws {
+        let count = AssetRequestFactory.multipartBodyChunkSize * 2
+        try assertThatMultipartBodyFileIsIdenticalToMultipartData(
+            Data((0 ..< count).map { UInt8(truncatingIfNeeded: $0 &* 31) })
+        )
+    }
+
+    func test_MultipartBodyFile_IsIdenticalToMultipartData_WhenDataIsSmall() throws {
+        try assertThatMultipartBodyFileIsIdenticalToMultipartData(Data([1, 2, 3]))
+    }
+
+    func test_MultipartBodyFile_IsIdenticalToMultipartData_WhenDataIsEmpty() throws {
+        try assertThatMultipartBodyFileIsIdenticalToMultipartData(Data())
+    }
+
+    private func assertThatMultipartBodyFileIsIdenticalToMultipartData(_ data: Data) throws {
+        // Given
+        let sut = AssetRequestFactory()
+        let metaData = try sut.metaDataForAssetUploadRequest(
+            shareable: false,
+            retention: .eternal,
+            assetAuditLogMetaData: AssetRequestFactory.AssetAuditLogMetaData(
+                conversationID: QualifiedID(uuid: UUID(), domain: "wire.com"),
+                fileName: "file.bin",
+                mimeType: "application/octet-stream"
+            )
+        )
+        let fileURL = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: fileURL) }
+
+        // When
+        try sut.writeMultipartAssetUploadRequestBody(
+            data,
+            metaData: metaData,
+            to: fileURL
+        )
+
+        // Then
+        let expectedBody = sut.dataForMultipartAssetUploadRequest(data, metaData: metaData)
+        XCTAssertEqual(try Data(contentsOf: fileURL), expectedBody)
     }
 
     func test_AssetAuditLogMetaData() throws {

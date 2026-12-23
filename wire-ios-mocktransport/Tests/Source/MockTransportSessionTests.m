@@ -254,7 +254,7 @@ static char* const ZMLogTag ZM_UNUSED = "MockTransportTests";
         NSURL *fileURL = [directory URLByAppendingPathComponent:NSUUID.createUUID.transportString].filePathURL;
         NSData *multipartData = [NSData multipartDataWithItems:items boundary:@"frontier"];
         XCTAssertTrue([multipartData writeToFile:fileURL.path atomically:YES]);
-        ZMTransportRequest *request = [ZMTransportRequest uploadRequestWithFileURL:fileURL path:path contentType:contentType apiVersion:apiVersion];
+        ZMTransportRequest *request = [ZMTransportRequest uploadRequestWithFileURL:fileURL path:path contentType:contentType shouldUseBackgroundSession:YES apiVersion:apiVersion];
         [request addCompletionHandler:[ZMCompletionHandler handlerOnGroupQueue:self.fakeSyncContext block:^(ZMTransportResponse *r) {
             response = r;
             [expectation fulfill];
