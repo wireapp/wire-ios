@@ -30,6 +30,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     private let appStateCalculator = AppStateCalculator()
     private var connectionOptions: UIScene.ConnectionOptions?
+    private var pendingSSOLink = PendingSSOLink()
 
     // MARK: - Public properties
 
@@ -78,6 +79,10 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             attributes: .safePublic
         )
         appRootRouter?.sceneDidBecomeActive()
+
+        if let url = pendingSSOLink.takeURL() {
+            openRuntimeURL(url)
+        }
     }
 
     func sceneWillResignActive(_ scene: UIScene) {
@@ -101,6 +106,9 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             attributes: .safePublic
         )
 
+        // Drop a link the scene never became active for, so it can't start SSO on a later activation.
+        pendingSSOLink.clear()
+
         if DeveloperFlag.simulateAppTerminationInBackground.isOn {
             /// Exit to make our app suspend directly.
             /// This will terminate your app, but the system does not interpret this as a force quit.
@@ -113,14 +121,13 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     func scene(_ scene: UIScene, openURLContexts urlContexts: Set<UIOpenURLContext>) {
         WireLogger.sceneDelegate.info("scene(_:openURLContexts:)", attributes: .safePublic)
 
-        let didOpen = urlContexts.first.flatMap { appRootRouter?.openDeepLinkURL($0.url) }
-        if didOpen != true {
-            let hasRouter = appRootRouter != nil
-            WireLogger.sceneDelegate.warn(
-                "scene(_:openURLContexts:) failed - hasRouter: \(hasRouter), contextCount: \(urlContexts.count)",
-                attributes: .safePublic
-            )
+        let url = urlContexts.first?.url
+        // Foregrounding can restore the old session while the SSO link is opening Add Account.
+        if let url, pendingSSOLink.deferIfNeeded(url, activationState: scene.activationState) {
+            return
         }
+
+        openRuntimeURL(url)
     }
 
     func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
@@ -210,6 +217,16 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
 
     // MARK: - Private
+
+    private func openRuntimeURL(_ url: URL?) {
+        let didOpen = url.flatMap { appRootRouter?.openDeepLinkURL($0) }
+        if didOpen != true {
+            WireLogger.sceneDelegate.warn(
+                "Scene URL handling failed - hasRouter: \(appRootRouter != nil), hasURL: \(url != nil)",
+                attributes: .safePublic
+            )
+        }
+    }
 
     private func setNavigationAppearance(isRightToLeft: Bool) {
         let backIndicator = UIImage(resource: isRightToLeft ? .forwardArrow : .backArrow)
@@ -306,6 +323,34 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         }
         AppDependencies.voIPPushManager.delegate = sessionManager
         return sessionManager
+    }
+}
+
+// MARK: - PendingSSOLink
+
+extension SceneDelegate {
+
+    /// Holds an SSO link that arrives before the scene is active, so it is opened only after foregrounding finishes.
+    struct PendingSSOLink {
+        private var url: URL?
+
+        mutating func deferIfNeeded(_ url: URL, activationState: UIScene.ActivationState) -> Bool {
+            guard activationState != .foregroundActive,
+                  case .startCompanyLogin? = try? URLAction(url: url)
+            else { return false }
+
+            self.url = url
+            return true
+        }
+
+        mutating func takeURL() -> URL? {
+            defer { url = nil }
+            return url
+        }
+
+        mutating func clear() {
+            url = nil
+        }
     }
 }
 
