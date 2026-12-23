@@ -201,6 +201,139 @@ final class MessageLocalStoreTests: XCTestCase {
         }
     }
 
+    func testAddSystemMessage_GivenRemovalAndAdditionAreReplayed_DoesNotAddDuplicates() async {
+        // Given
+
+        let (conversation, users) = await makeConversationWithParticipants(ids: [Scaffolding.otherUserID])
+
+        // When the same events are processed twice
+
+        for _ in 0 ..< 2 {
+            await processRemoval(of: users, from: conversation, date: Scaffolding.date)
+            await processAddition(of: users, to: conversation, date: Scaffolding.date.addingTimeInterval(1))
+        }
+
+        // Then
+
+        await context.perform {
+            let messages = conversation.allMessages.compactMap { $0 as? ZMSystemMessage }
+            XCTAssertEqual(messages.count, 2)
+            XCTAssertEqual(messages.filter { $0.systemMessageType == .participantsRemoved }.map(\.users), [users])
+            XCTAssertEqual(messages.filter { $0.systemMessageType == .participantsAdded }.map(\.users), [users])
+        }
+    }
+
+    func testAddSystemMessage_GivenReplayedRemovalContainsFewerUsers_DoesNotAddDuplicates() async {
+        // Given two removed users of which only one is added again
+
+        let (conversation, users) = await makeConversationWithParticipants(ids: [Scaffolding.otherUserID, UUID()])
+        let addedUsers = await context.perform {
+            users.filter { $0.remoteIdentifier == Scaffolding.otherUserID }
+        }
+
+        // When the same events are processed twice
+
+        for _ in 0 ..< 2 {
+            await processRemoval(of: users, from: conversation, date: Scaffolding.date)
+            await processAddition(of: addedUsers, to: conversation, date: Scaffolding.date.addingTimeInterval(1))
+        }
+
+        // Then
+
+        await context.perform {
+            let messages = conversation.allMessages.compactMap { $0 as? ZMSystemMessage }
+            XCTAssertEqual(messages.count, 2)
+            XCTAssertEqual(messages.filter { $0.systemMessageType == .participantsRemoved }.map(\.users), [users])
+            XCTAssertEqual(messages.filter { $0.systemMessageType == .participantsAdded }.map(\.users), [addedUsers])
+        }
+    }
+
+    func testAddSystemMessage_GivenSameUserIsRemovedAndAddedAgainLater_AddsAllMessages() async {
+        // Given
+
+        let (conversation, users) = await makeConversationWithParticipants(ids: [Scaffolding.otherUserID])
+
+        // When
+
+        for offset in [0.0, 10.0] {
+            let date = Scaffolding.date.addingTimeInterval(offset)
+            await processRemoval(of: users, from: conversation, date: date)
+            await processAddition(of: users, to: conversation, date: date.addingTimeInterval(1))
+        }
+
+        // Then
+
+        await context.perform {
+            XCTAssertEqual(conversation.allMessages.count, 4)
+        }
+    }
+
+    private func makeConversationWithParticipants(
+        ids: [UUID]
+    ) async -> (conversation: ZMConversation, users: Set<ZMUser>) {
+        let (selfUser, users) = await context.perform { [self] in
+            let selfUser = modelHelper.createSelfUser(id: Scaffolding.userID, in: context)
+            let users = ids.map { modelHelper.createUser(id: $0, domain: Scaffolding.domain1, in: context) }
+            return (selfUser, Set(users))
+        }
+
+        let conversation = await makeConversation(
+            id: Scaffolding.conversationID,
+            domain: Scaffolding.domain1,
+            creator: selfUser
+        )
+
+        await context.perform {
+            conversation.addParticipantsAndUpdateConversationState(users: users, role: nil)
+        }
+
+        return (conversation, users)
+    }
+
+    private func processRemoval(
+        of users: Set<ZMUser>,
+        from conversation: ZMConversation,
+        date: Date
+    ) async {
+        let ids = await context.perform { users.map { (id: $0.remoteIdentifier as UUID, domain: $0.domain) } }
+
+        await sut.addSystemMessage(
+            messageType: .participantsRemoved(
+                participants: ids,
+                sender: (id: Scaffolding.userID, domain: Scaffolding.domain1),
+                date: date
+            ),
+            conversationID: Scaffolding.conversationID,
+            conversationDomain: Scaffolding.domain1
+        )
+
+        await context.perform {
+            conversation.removeParticipantsAndUpdateConversationState(users: users, initiatingUser: nil)
+        }
+    }
+
+    private func processAddition(
+        of users: Set<ZMUser>,
+        to conversation: ZMConversation,
+        date: Date
+    ) async {
+        let ids = await context.perform { users.map { (id: $0.remoteIdentifier as UUID, domain: $0.domain) } }
+
+        await sut.addSystemMessage(
+            messageType: .participantsAdded(
+                participants: ids,
+                sender: (id: Scaffolding.userID, domain: Scaffolding.domain1),
+                date: date
+            ),
+            conversationID: Scaffolding.conversationID,
+            conversationDomain: Scaffolding.domain1
+        )
+
+        await context.perform {
+            conversation.addParticipantsAndUpdateConversationState(users: users, role: nil)
+        }
+    }
+
     func testAddTextMessage_It_Adds_Message_To_Conversation() async throws {
         // Mock
 

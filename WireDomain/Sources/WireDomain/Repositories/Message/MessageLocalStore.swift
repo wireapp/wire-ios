@@ -1075,10 +1075,58 @@ public final class MessageLocalStore: MessageLocalStoreProtocol {
         _ messages: Set<ZMSystemMessage>,
         to conversation: ZMConversation
     ) async {
-        await context.perform {
+        await context.perform { [context] in
             for message in messages {
+                guard !Self.isDuplicate(message, in: conversation, context: context) else {
+                    context.delete(message)
+                    continue
+                }
+
                 conversation.append(message)
             }
+        }
+    }
+
+    /// Whether the conversation already contains a message for the same membership change.
+    ///
+    /// The same event can be processed more than once, e.g. if the main app and the notification
+    /// service extension pull pending events at the same time. Checking the current participants is
+    /// not sufficient to detect this, because replaying a removal followed by an addition changes
+    /// the participants each time.
+    private static func isDuplicate(
+        _ message: ZMSystemMessage,
+        in conversation: ZMConversation,
+        context: NSManagedObjectContext
+    ) -> Bool {
+        guard
+            message.systemMessageType == .participantsAdded || message.systemMessageType == .participantsRemoved,
+            let sender = message.sender,
+            let serverTimestamp = message.serverTimestamp
+        else {
+            return false
+        }
+
+        let request = NSFetchRequest<ZMSystemMessage>(entityName: ZMSystemMessage.entityName())
+        request.predicate = NSPredicate(
+            format: "%K == %@ AND %K == %d AND %K == %@ AND %K == %@",
+            #keyPath(ZMSystemMessage.visibleInConversation),
+            conversation,
+            #keyPath(ZMSystemMessage.systemMessageType),
+            message.systemMessageType.rawValue,
+            #keyPath(ZMSystemMessage.sender),
+            sender,
+            #keyPath(ZMSystemMessage.serverTimestamp),
+            serverTimestamp as NSDate
+        )
+
+        do {
+            // A replayed removal only contains the users who have been added again in the meantime.
+            return try context.fetch(request).contains { message.users.isSubset(of: $0.users) }
+        } catch {
+            WireLogger.messageProcessing.error(
+                "Failed to fetch existing system messages: \(String(describing: error))"
+            )
+            return false
         }
     }
 
