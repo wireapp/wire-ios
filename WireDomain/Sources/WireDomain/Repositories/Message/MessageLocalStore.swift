@@ -1093,6 +1093,9 @@ public final class MessageLocalStore: MessageLocalStoreProtocol {
     /// service extension pull pending events at the same time. Checking the current participants is
     /// not sufficient to detect this, because replaying a removal followed by an addition changes
     /// the participants each time.
+    ///
+    /// Preventing the events from being processed twice would require coordinating both processes when
+    /// pulling events, where a mistake could lead to lost messages. See WPB-29854 for details.
     private static func isDuplicate(
         _ message: ZMSystemMessage,
         in conversation: ZMConversation,
