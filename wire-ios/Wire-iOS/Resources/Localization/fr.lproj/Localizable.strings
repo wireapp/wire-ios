@@ -1850,6 +1850,9 @@
 "error.conversation.offline" = "Il semble y avoir un problème avec votre connexion Internet. Merci de vous assurer de son bon fonctionnement.";
 "error.conversation.oneonone.cannot_start" = "You can't start the conversation with %@ right now. %@ needs to open Wire or log in again first. Please try again later.";
 "error.conversation.missing_legalhold_consent" = "A cause de la conservation à des fins juridiques, seuls les membres de l'équipe peuvent être ajoutés à cette conversation";
+"error.conversation.not_found.title" = "Conversation not available";
+"error.conversation.not_found.message" = "This conversation may no longer exist. You can remove it from your conversation list.";
+"error.conversation.not_found.remove_from_list" = "Remove from list";
 "error.message.send.missing_legalhold_consent" = "Vous ne pouvez pas envoyer ce message car vous avez au moins un appareil obsolète qui ne prend pas en charge la conservation à des fins juridiques. Veuillez mettre à jour tous vos appareils ou les supprimer via les paramètres de l'application";
 "error.message.send.title" = "Impossible d'envoyer de messages";
 

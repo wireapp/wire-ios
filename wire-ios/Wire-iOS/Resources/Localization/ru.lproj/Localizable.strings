@@ -1850,6 +1850,9 @@
 "error.conversation.offline" = "Похоже, что есть проблема с вашим интернет-соединением. Пожалуйста, убедитесь, что оно работает.";
 "error.conversation.oneonone.cannot_start" = "Вы не можете начать беседу с %@ прямо сейчас. %@ следует сначала открыть Wire или авторизоваться. Пожалуйста, повторите попытку позже.";
 "error.conversation.missing_legalhold_consent" = "Из-за юридических ограничений в эту беседу могут быть добавлены только члены команды";
+"error.conversation.not_found.title" = "Conversation not available";
+"error.conversation.not_found.message" = "This conversation may no longer exist. You can remove it from your conversation list.";
+"error.conversation.not_found.remove_from_list" = "Remove from list";
 "error.message.send.missing_legalhold_consent" = "Вы не можете отправить это сообщение, поскольку у вас есть как минимум одно устаревшее устройство, которое не поддерживает юридические ограничения.  Обновите все свои устройства или удалите их из настроек приложения.";
 "error.message.send.title" = "Сообщения не могут быть отправлены";
 
