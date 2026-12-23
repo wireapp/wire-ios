@@ -127,13 +127,61 @@ final class MessageLocalStoreTests: XCTestCase {
         }
     }
 
+<<<<<<< HEAD
     func testAddSystemMessage_DecryptionFailed_StoresSenderClientIDAndErrorCode() async throws {
+=======
+    func testAddSystemMessage_ParticipantsRemoved_GivenUserStoredWithoutDomain_StoresRemovedUser() async {
+        // Given
+
+        let (selfUser, user) = await context.perform { [self] in
+            let selfUser = modelHelper.createSelfUser(id: Scaffolding.userID, in: context)
+            let user = modelHelper.createUser(id: Scaffolding.otherUserID, domain: nil, in: context)
+            return (selfUser, user)
+        }
+
+        let conversation = await makeConversation(
+            id: Scaffolding.conversationID,
+            domain: Scaffolding.domain1,
+            creator: selfUser
+        )
+
+        await context.perform {
+            conversation.addParticipantAndUpdateConversationState(user: user, role: nil)
+        }
+
+        // When
+
+        await sut.addSystemMessage(
+            messageType: .participantsRemoved(
+                participants: [(id: Scaffolding.otherUserID, domain: Scaffolding.domain1)],
+                sender: (id: Scaffolding.userID, domain: Scaffolding.domain1),
+                date: Scaffolding.date
+            ),
+            conversationID: Scaffolding.conversationID,
+            conversationDomain: Scaffolding.domain1
+        )
+
+        // Then
+
+        await context.perform {
+            let systemMessage = conversation.lastMessage as? ZMSystemMessage
+            XCTAssertEqual(systemMessage?.systemMessageType, .participantsRemoved)
+            XCTAssertEqual(systemMessage?.users, [user])
+        }
+    }
+
+    func testAddSystemMessage_ParticipantsRemoved_GivenUserAlreadyRemoved_DoesNotAddMessage() async {
+>>>>>>> 5cd067f47c (fix: blank system message when removing participants from a group - WPB-28943 (#5729))
         // Given
 
         let selfUser = await context.perform { [self] in
             let selfUser = modelHelper.createSelfUser(id: Scaffolding.userID, in: context)
+<<<<<<< HEAD
             let sender = modelHelper.createUser(id: Scaffolding.otherUserID, domain: Scaffolding.domain1, in: context)
             modelHelper.createClient(id: Scaffolding.failingSenderClientID, for: sender)
+=======
+            modelHelper.createUser(id: Scaffolding.otherUserID, domain: Scaffolding.domain1, in: context)
+>>>>>>> 5cd067f47c (fix: blank system message when removing participants from a group - WPB-28943 (#5729))
             return selfUser
         }
 
@@ -146,11 +194,17 @@ final class MessageLocalStoreTests: XCTestCase {
         // When
 
         await sut.addSystemMessage(
+<<<<<<< HEAD
             messageType: .decryptionFailed(
                 sender: (id: Scaffolding.otherUserID, domain: Scaffolding.domain1),
                 senderClientID: Scaffolding.failingSenderClientID,
                 remoteIdentityChanged: false,
                 errorCode: 406,
+=======
+            messageType: .participantsRemoved(
+                participants: [(id: Scaffolding.otherUserID, domain: Scaffolding.domain1)],
+                sender: (id: Scaffolding.userID, domain: Scaffolding.domain1),
+>>>>>>> 5cd067f47c (fix: blank system message when removing participants from a group - WPB-28943 (#5729))
                 date: Scaffolding.date
             ),
             conversationID: Scaffolding.conversationID,
@@ -160,6 +214,7 @@ final class MessageLocalStoreTests: XCTestCase {
         // Then
 
         await context.perform {
+<<<<<<< HEAD
             let systemMessage = conversation.lastMessage as? ZMSystemMessage
             XCTAssertEqual(systemMessage?.systemMessageType, .decryptionFailed)
             XCTAssertEqual(systemMessage?.senderClientID, Scaffolding.failingSenderClientID)
@@ -211,6 +266,9 @@ final class MessageLocalStoreTests: XCTestCase {
                 Scaffolding.failingSenderClientID
             )
             XCTAssertEqual(try context.count(for: request), 1)
+=======
+            XCTAssertTrue(conversation.allMessages.isEmpty)
+>>>>>>> 5cd067f47c (fix: blank system message when removing participants from a group - WPB-28943 (#5729))
         }
     }
 
@@ -286,6 +344,10 @@ final class MessageLocalStoreTests: XCTestCase {
             domain: Scaffolding.domain,
             creator: user
         )
+
+        await context.perform {
+            conversation.addParticipantAndUpdateConversationState(user: user, role: nil)
+        }
 
         for messageType in Scaffolding.allSystemMessageTypes {
             await context.perform {

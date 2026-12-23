@@ -558,14 +558,20 @@ public final class MessageLocalStore: MessageLocalStoreProtocol {
 
         case let .participantsRemoved(participants, sender, date):
 
-            let removedUsers = await context.perform {
-                participants.compactMap { id, domain in
-                    let existing = conversation.localParticipants
+            let removedUsers = await context.perform { [context] in
+                let existing = conversation.localParticipants
 
-                    return existing.first(where: {
-                        $0.remoteIdentifier == id && $0.domain == domain
-                    })
-                }
+                // Users are stored without a domain if federation is disabled, so
+                // don't compare domains directly but let `fetch` handle it.
+                return participants
+                    .compactMap { ZMUser.fetch(with: $0.id, domain: $0.domain, in: context) }
+                    .filter { existing.contains($0) }
+            }
+
+            // The same event can be processed twice (request response and event stream),
+            // in which case the participants may have been removed in the meantime.
+            guard !removedUsers.isEmpty else {
+                return []
             }
 
             guard let sender = await fetchUser(
