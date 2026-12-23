@@ -20,8 +20,6 @@ import Foundation
 import GenericMessageProtocol
 import WireLogging
 
-private let zmLog = ZMSLog(tag: "GenericMessage")
-
 extension GenericMessage {
 
     /// Helper to generate the payload for a generic message of type an external
@@ -70,10 +68,7 @@ extension GenericMessage {
         let externalSha256 = externalData?.zmSHA256Digest()
 
         guard externalSha256 == external.sha256 else {
-            zmLog
-                .error(
-                    "Invalid hash for external data: \(externalSha256 ?? Data()) != \(external.sha256), updateEvent: \(updateEvent)"
-                )
+            WireLogger.messageProcessing.error("External message digest validation failed.", attributes: .safePublic)
             return nil
         }
 

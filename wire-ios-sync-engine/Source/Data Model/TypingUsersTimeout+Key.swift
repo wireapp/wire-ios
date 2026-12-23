@@ -17,8 +17,7 @@
 //
 
 import Foundation
-
-private let log = ZMSLog(tag: "core-data")
+import WireLogging
 
 extension TypingUsersTimeout {
 
@@ -33,7 +32,7 @@ extension TypingUsersTimeout {
                 do {
                     try user.managedObjectContext?.obtainPermanentIDs(for: [user, conversation])
                 } catch {
-                    log.error("Failed to obtain permanent object ids: \(error.localizedDescription)")
+                    WireLogger.localStorage.error("Failed to obtain permanent object ids.", attributes: .safePublic)
                 }
             }
 

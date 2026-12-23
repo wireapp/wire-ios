@@ -17,6 +17,7 @@
 //
 
 import Foundation
+import WireLogging
 
 public extension UserDefaults {
     /// Creates an instance with a random (UUID string based) `suiteName`.
@@ -36,8 +37,6 @@ public extension UserDefaults {
 }
 
 // MARK: UserDefaults.temporary() helpers
-
-private let zmLog = ZMSLog(tag: "UserDefaults")
 
 private final class SuiteCleanUp {
 
@@ -65,7 +64,7 @@ private final class SuiteCleanUp {
                 try fileManager.removeItem(at: url)
             }
         } catch {
-            zmLog.warn("Could not remove temporary user defaults file: " + String(reflecting: error))
+            WireLogger.system.warn("Could not remove temporary user defaults file.", attributes: .safePublic)
         }
     }
 }

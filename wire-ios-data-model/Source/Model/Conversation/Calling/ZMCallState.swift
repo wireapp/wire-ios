@@ -20,8 +20,6 @@ import CoreData
 import Foundation
 import WireSystem
 
-private let zmLog = ZMSLog(tag: "CallState")
-
 private let UserInfoCallStateKey = "ZMCallState"
 private let UserInfoHasChangesKey = "zm_userInfoHasChanges"
 
@@ -134,7 +132,6 @@ open class ZMCallState: NSObject, Sequence {
 
     func stateForConversationID(_ conversationID: NSManagedObjectID) -> ZMConversationCallState {
         conversationStates[conversationID] ?? {
-            zmLog.debug("inserting new state for conversationID \(conversationID) into \(SwiftDebugging.address(self))")
             let newState = ZMConversationCallState()
             self.conversationStates[conversationID] = newState
             return newState

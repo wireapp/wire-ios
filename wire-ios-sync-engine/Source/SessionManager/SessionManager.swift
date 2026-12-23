@@ -569,7 +569,6 @@ public final class SessionManager: NSObject, SessionManagerType {
         logFilesProvider: LogFilesProviding,
         backgroundTaskExecuter: any BackgroundTaskExecuter
     ) throws {
-        SessionManager.enableLogsByEnvironmentVariable()
         self.defaultEnvironment = defaultEnvironment
         self.environment = environment
         self.currentAppVersion = currentAppVersion
@@ -746,7 +745,7 @@ public final class SessionManager: NSObject, SessionManagerType {
             try proxyCredentials.persist()
             unauthenticatedSessionFactory.updateProxy(username: username, password: password)
         } catch {
-            Logging.network.error("proxy credentials could not be saved - \(error.localizedDescription)")
+            WireLogger.network.error("Proxy credentials could not be saved.", attributes: .safePublic)
         }
     }
 

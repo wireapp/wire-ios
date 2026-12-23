@@ -27,7 +27,6 @@
 #import "NSManagedObjectContext+executeFetchRequestOrAssert.h"
 
 
-static char* const ZMLogTag ZM_UNUSED = "MockTransport";
 
 @implementation MockTransportSession (Conversations)
 

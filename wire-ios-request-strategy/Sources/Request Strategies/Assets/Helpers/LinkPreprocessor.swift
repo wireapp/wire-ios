@@ -22,14 +22,12 @@ import Foundation
 public class LinkPreprocessor<Result>: NSObject, ZMContextChangeTracker {
 
     let managedObjectContext: NSManagedObjectContext
-    let zmLog: ZMSLog
 
     /// List of objects currently being processed
     fileprivate var objectsBeingProcessed = Set<ZMClientMessage>()
 
-    init(managedObjectContext: NSManagedObjectContext, zmLog: ZMSLog) {
+    init(managedObjectContext: NSManagedObjectContext) {
         self.managedObjectContext = managedObjectContext
-        self.zmLog = zmLog
     }
 
     // MARK: - ZMContextChangeTracker
@@ -68,8 +66,6 @@ public class LinkPreprocessor<Result>: NSObject, ZMContextChangeTracker {
 
         if let textMessageData = (message as ZMConversationMessage).textMessageData,
            let messageText = textMessageData.messageText {
-            zmLog.debug("fetching previews for: \(message.nonce?.uuidString ?? "nil")")
-
             // We DONT want to generate link previews inside a mentions
             let mentionRanges = textMessageData.mentions.map(\.range)
 

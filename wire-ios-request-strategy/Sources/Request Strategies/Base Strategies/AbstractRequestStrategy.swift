@@ -17,8 +17,7 @@
 //
 
 import Foundation
-
-private let zmLog = ZMSLog(tag: "Request Configuration")
+import WireLogging
 
 @objcMembers
 open class AbstractRequestStrategy: NSObject, RequestStrategy {
@@ -47,7 +46,7 @@ open class AbstractRequestStrategy: NSObject, RequestStrategy {
 
     open func nextRequest(for apiVersion: APIVersion) -> ZMTransportRequest? {
         guard let applicationStatus else {
-            zmLog.error("applicationStatus is missing")
+            WireLogger.network.error("applicationStatus is missing.", attributes: .safePublic)
             return nil
         }
 
@@ -55,11 +54,6 @@ open class AbstractRequestStrategy: NSObject, RequestStrategy {
 
         if prerequisites.isSubset(of: configuration) {
             return nextRequestIfAllowed(for: apiVersion)
-        } else {
-            zmLog
-                .debug(
-                    "Not performing requests since option: \(prerequisites.subtracting(configuration)) is not configured for (\(String(describing: type(of: self))))"
-                )
         }
 
         return nil

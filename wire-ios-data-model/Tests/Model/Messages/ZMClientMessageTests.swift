@@ -901,9 +901,7 @@ extension ClientMessageTests {
         // when
         var sut: ZMClientMessage?
         performPretendingUiMocIsSyncMoc {
-            self.performIgnoringZMLogError {
-                sut = ZMClientMessage.createOrUpdate(from: event!, in: self.uiMOC, prefetchResult: prefetchResult)
-            }
+            sut = ZMClientMessage.createOrUpdate(from: event!, in: self.uiMOC, prefetchResult: prefetchResult)
         }
 
         // then

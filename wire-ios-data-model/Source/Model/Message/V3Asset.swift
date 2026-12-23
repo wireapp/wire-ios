@@ -19,8 +19,6 @@
 import Foundation
 import MobileCoreServices
 
-private let zmLog = ZMSLog(tag: "AssetV3")
-
 /// This protocol is used to hide the implementation of the different
 /// asset types (v2 image & file vs. v3 file) from ZMAssetClientMessage.
 /// It only includes methods in which these two versions differentiate.
@@ -240,8 +238,6 @@ extension V3Asset: AssetProxyType {
                 context: moc.notificationContext,
                 object: assetClientMessage.objectID
             ).post()
-        } else {
-            return zmLog.info("Called \(#function) on a v3 asset that doesn't represent an image or has a preview")
         }
     }
 

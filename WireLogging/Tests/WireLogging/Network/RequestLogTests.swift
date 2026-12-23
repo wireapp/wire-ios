@@ -22,6 +22,28 @@ import XCTest
 
 class RequestLogTests: XCTestCase {
 
+    func testPreservesUUIDInRequestAndResponsePaths() throws {
+        let accountID = "BD1DAF67-A953-4C6C-A00D-3D87B739DE99"
+        for id in [accountID, accountID.lowercased()] {
+            let url =
+                try XCTUnwrap(
+                    URL(
+                        string: "https://example.com/v18/conversations/anta.wire.link/\(id)/proteus/messages?persist=true"
+                    )
+                )
+            let expected = url.absoluteString
+            XCTAssertEqual(RequestLog(NSURLRequest(url: url))?.endpoint, expected)
+            let response = try XCTUnwrap(HTTPURLResponse(
+                url: url,
+                statusCode: 201,
+                httpVersion: nil,
+                headerFields: nil
+            ))
+            XCTAssertEqual(ResponseLog(response, body: nil)?.endpoint, expected)
+            XCTAssertTrue(url.absoluteString.contains(id))
+        }
+    }
+
     func testParsingEndpoint() throws {
         let request = NSURLRequest(url: URL(string: "https://prod-nginz-https.wire.com/v2/access")!)
         guard let sut: RequestLog = .init(request) else {

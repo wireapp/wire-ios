@@ -18,8 +18,7 @@
 
 import Foundation
 import GenericMessageProtocol
-
-private let zmLog = ZMSLog(tag: "ZMMessage")
+import WireLogging
 
 public extension ZMMessage {
 
@@ -84,7 +83,7 @@ public extension ZMMessage {
         message.removePendingDeliveryReceipts()
 
         guard !message.hasBeenDeleted else {
-            zmLog.error("Attempt to delete the deleted message: \(deletedMessage), existing: \(message)")
+            WireLogger.messageProcessing.error("Message is already deleted.", attributes: .safePublic)
             return
         }
 

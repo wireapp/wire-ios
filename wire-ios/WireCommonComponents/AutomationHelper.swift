@@ -90,13 +90,6 @@ public final class AutomationHelper: NSObject {
         self.keepCallingOverlayVisible = arguments.hasFlag(AutomationKey.keepCallingOverlayVisible)
 
         self.automationEmailCredentials = AutomationHelper.credentials(arguments)
-        if arguments.hasFlag(AutomationKey.logNetwork) {
-            ZMSLog.set(level: .debug, tag: "Network")
-        }
-        if arguments.hasFlag(AutomationKey.logCalling) {
-            ZMSLog.set(level: .debug, tag: "calling")
-        }
-        AutomationHelper.enableLogTags(arguments)
         if let debugDataPath = arguments.flagValueIfPresent(AutomationKey.debugDataToInstall.rawValue),
            FileManager.default.fileExists(atPath: debugDataPath) {
             self.debugDataToInstall = URL(fileURLWithPath: debugDataPath)
@@ -128,9 +121,6 @@ public final class AutomationHelper: NSObject {
     private enum AutomationKey: String {
         case email = "loginemail"
         case password = "loginpassword"
-        case logNetwork = "debug-log-network"
-        case logCalling = "debug-log-calling"
-        case logTags = "debug-log"
         case disablePushNotificationAlert = "disable-push-alert"
         case disableAutocorrection = "disable-autocorrection"
         case debugDataToInstall = "debug-data-to-install"
@@ -152,13 +142,6 @@ public final class AutomationHelper: NSObject {
             return nil
         }
         return AutomationEmailCredentials(email: email, password: password)
-    }
-
-    // Switches on all flags that you would like to log listed after `--debug-log=` tags should be separated by comma
-    private static func enableLogTags(_ arguments: ArgumentsType) {
-        guard let tagsString = arguments.flagValueIfPresent(AutomationKey.logTags.rawValue) else { return }
-        let tags = tagsString.components(separatedBy: ",")
-        tags.forEach { ZMSLog.set(level: .debug, tag: $0) }
     }
 }
 

@@ -17,6 +17,7 @@
 //
 
 import Foundation
+import WireLogging
 
 public enum ConversationJoinError: Error {
     case unknown
@@ -120,7 +121,10 @@ extension ZMConversation {
                 // If we get to this case, then we need to re-sync local conversations
                 // swiftlint:disable:next todo_requires_jira_link
                 // TODO: implement re-syncing conversations
-                Logging.network.debug("Local conversations should be re-synced with remote ones")
+                WireLogger.network.debug(
+                    "Local conversations should be re-synced with remote ones",
+                    attributes: .safePublic
+                )
                 return completion(.failure(ConversationJoinError.unknown))
 
             case 403:
@@ -130,7 +134,7 @@ extension ZMConversation {
 
             default:
                 let error = ConversationJoinError(response: response)
-                Logging.network.debug("Error joining conversation using a reusable code: \(error)")
+                WireLogger.network.debug("Failed to join conversation using a reusable code.", attributes: .safePublic)
                 completion(.failure(error))
             }
         }))
@@ -183,7 +187,7 @@ extension ZMConversation {
                 completion(.success(fetchResult))
             default:
                 let error = ConversationFetchError(response: response)
-                Logging.network.debug("Error fetching conversation ID and name: \(error)")
+                WireLogger.network.debug("Failed to fetch conversation details.", attributes: .safePublic)
                 completion(.failure(error))
             }
         }))

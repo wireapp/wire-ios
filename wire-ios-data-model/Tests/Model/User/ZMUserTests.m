@@ -715,9 +715,7 @@ static NSString *const ImageSmallProfileDataKey = @"imageSmallProfileData";
     [payload removeObjectForKey:@"name"];
 
     // when
-    [self performIgnoringZMLogError:^{
-        [user updateWithTransportData:payload authoritative:YES];
-    }];
+    [user updateWithTransportData:payload authoritative:YES];
     // then
     XCTAssertNil(user.name);
 }
@@ -917,9 +915,7 @@ static NSString *const ImageSmallProfileDataKey = @"imageSmallProfileData";
                               };
     
     // when
-    [self performIgnoringZMLogError:^{
-        [user updateWithTransportData:payload authoritative:NO];
-    }];
+    [user updateWithTransportData:payload authoritative:NO];
     
     // then
     XCTAssertEqualObjects(name, user.name);
@@ -938,9 +934,7 @@ static NSString *const ImageSmallProfileDataKey = @"imageSmallProfileData";
     NSDictionary *payload = @{@"id":[uuid transportString]};
     
     // when
-    [self performIgnoringZMLogError:^{
-        [user updateWithTransportData:payload authoritative:YES];
-    }];
+    [user updateWithTransportData:payload authoritative:YES];
     
     // then
     XCTAssertFalse(user.needsToBeUpdatedFromBackend);
@@ -966,9 +960,7 @@ static NSString *const ImageSmallProfileDataKey = @"imageSmallProfileData";
           };
     
     // when
-    [self performIgnoringZMLogError:^{
-        [user updateWithTransportData:payload authoritative:YES];
-    }];
+    [user updateWithTransportData:payload authoritative:YES];
     
     // then
     XCTAssertFalse(user.needsToBeUpdatedFromBackend);
@@ -1443,9 +1435,7 @@ static NSString *const ImageSmallProfileDataKey = @"imageSmallProfileData";
     
     // when
     user.name = @" A";
-    [self performIgnoringZMLogError:^{
-        [self.uiMOC saveOrRollback];
-    }];
+    [self.uiMOC saveOrRollback];
     
     // then
     XCTAssertEqualObjects(user.name, @"Original name");
@@ -1475,9 +1465,7 @@ static NSString *const ImageSmallProfileDataKey = @"imageSmallProfileData";
     
     // when
     user.name = [@"" stringByPaddingToLength:200 withString:@"Long " startingAtIndex:0];
-    [self performIgnoringZMLogError:^{
-        [self.uiMOC saveOrRollback];
-    }];
+    [self.uiMOC saveOrRollback];
     
     // then
     XCTAssertEqualObjects(user.name, @"Short Name");
@@ -1575,9 +1563,7 @@ static NSString *const ImageSmallProfileDataKey = @"imageSmallProfileData";
     
     // when
     user.name = veryLongName;
-    [self performIgnoringZMLogError:^{
-        [self.uiMOC saveOrRollback];
-    }];
+    [self.uiMOC saveOrRollback];
     
     // then
     XCTAssertEqualObjects(user.name, @"Tester Name");
@@ -1595,9 +1581,7 @@ static NSString *const ImageSmallProfileDataKey = @"imageSmallProfileData";
     
     // when
     user.emailAddress = veryLongEmailAddress;
-    [self performIgnoringZMLogError:^{
-        [self.uiMOC saveOrRollback];
-    }];
+    [self.uiMOC saveOrRollback];
     
     // then
     XCTAssertEqualObjects(user.emailAddress, @"tester@example.com");
@@ -1630,18 +1614,14 @@ static NSString *const ImageSmallProfileDataKey = @"imageSmallProfileData";
     
     // when
     user.emailAddress = @"tes ter@example.com";
-    [self performIgnoringZMLogError:^{
-        [self.uiMOC saveOrRollback];
-    }];
+    [self.uiMOC saveOrRollback];
     
     // then
     XCTAssertEqualObjects(user.emailAddress, original);
 
     // when
     user.emailAddress = @"tester@exa\tmple.com";
-    [self performIgnoringZMLogError:^{
-        [self.uiMOC saveOrRollback];
-    }];
+    [self.uiMOC saveOrRollback];
     
     // then
     XCTAssertEqualObjects(user.emailAddress, original);
@@ -1753,9 +1733,7 @@ static NSString * const domainValidCharactersLowercased = @"abcdefghijklmnopqrst
         
         // when
         user.emailAddress = invalid;
-        [self performIgnoringZMLogError:^{
-            [self.uiMOC saveOrRollback];
-        }];
+        [self.uiMOC saveOrRollback];
     
         // then
         XCTAssertEqualObjects(user.emailAddress, original, @"Tried to set invalid \'%@\'", invalid);
