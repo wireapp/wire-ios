@@ -10,6 +10,10 @@ on:
           - in-house
           - github
         default: in-house
+      runner_label:
+        description: 'Optional unique in-house runner label (overrides macOS runner selection)'
+        type: string
+        default: ''
       distribute_externals:
         type: boolean
         description: 'Distribute externally: Wire Employees and Externals - Non Wire Employees'
@@ -23,7 +27,7 @@ on:
         type: string
         default: ''
 
-permissions: 
+permissions:
   checks: write
 
 jobs:
@@ -35,9 +39,9 @@ jobs:
       distribute_externals: ${{ inputs.distribute_externals }}
       fastlane_action: playground
       mac_runner: ${{ inputs.mac_runner || vars.DEFAULT_MAC_RUNNER }}
+      runner_label: ${{ inputs.runner_label }}
       jira_keys: ${{ inputs.jira_keys }}
     secrets:
-      KEYCHAIN_PASSWORD: ${{ secrets.KEYCHAIN_PASSWORD }}
       APPSTORE_API_KEY_BASE64: ${{ secrets.APPSTORE_API_KEY_BASE64 }}
       MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
       WIRE_INTERNAL_GITHUB_USER: ${{ secrets.WIRE_INTERNAL_GITHUB_USER }}
