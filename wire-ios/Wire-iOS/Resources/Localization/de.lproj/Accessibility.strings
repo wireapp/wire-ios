@@ -377,5 +377,5 @@
 "adminSelection.candidateRow.hint" = "Doppeltippen, um als neuen Admin auszuwählen";
 "adminSelection.deleteGroupButton.hint" = "Löscht die Gruppe dauerhaft";
 
-"reaction.add_hint" = "Fügt diese Reaktion zur Nachricht hinzu.";
-"reaction.remove_hint" = "Entfernt Ihre Reaktion von der Nachricht.";
+"reaction.add_hint" = "Fügt diese Reaktion auf die Nachricht hinzu.";
+"reaction.remove_hint" = "Entfernt Ihre Reaktion auf die Nachricht.";

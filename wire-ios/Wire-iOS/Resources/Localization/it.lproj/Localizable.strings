@@ -1850,6 +1850,9 @@
 "error.conversation.offline" = "Sembra esserci un problema con la connessione a Internet. Per favore assicurati che funziona.";
 "error.conversation.oneonone.cannot_start" = "You can't start the conversation with %@ right now. %@ needs to open Wire or log in again first. Please try again later.";
 "error.conversation.missing_legalhold_consent" = "Due to legal hold, only team members can be added to this conversation";
+"error.conversation.not_found.title" = "Conversation not available";
+"error.conversation.not_found.message" = "This conversation may no longer exist. You can remove it from your conversation list.";
+"error.conversation.not_found.remove_from_list" = "Remove from list";
 "error.message.send.missing_legalhold_consent" = "You cannot send this message because you have at least one outdated device that does not support legal hold. Please update all your devices or remove them from the app settings";
 "error.message.send.title" = "Messages cannot be sent";
 

@@ -1850,6 +1850,9 @@
 "error.conversation.offline" = "Parece haber un problema con tu conexión a Internet. Por favor, asegúrate de que está funcionando.";
 "error.conversation.oneonone.cannot_start" = "No puedes iniciar la conversación con %@ ahora. %@ necesita abrir Wire o volver a iniciar sesión primero. Inténtalo de nuevo más tarde.";
 "error.conversation.missing_legalhold_consent" = "Debido a la retención legal, solo los miembros del equipo pueden ser añadidos a esta conversación";
+"error.conversation.not_found.title" = "Conversation not available";
+"error.conversation.not_found.message" = "This conversation may no longer exist. You can remove it from your conversation list.";
+"error.conversation.not_found.remove_from_list" = "Remove from list";
 "error.message.send.missing_legalhold_consent" = "No puedes enviar este mensaje porque tienes al menos un dispositivo desactualizado que no soporta retención legal. Por favor, actualiza todos tus dispositivos o elimínalos de la configuración de la aplicación";
 "error.message.send.title" = "No se pueden enviar mensajes";
 

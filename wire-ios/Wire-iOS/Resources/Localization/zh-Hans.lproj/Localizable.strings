@@ -1850,6 +1850,9 @@
 "error.conversation.offline" = "您的互联网连线似乎出现了问题。请确保您有网路连线。";
 "error.conversation.oneonone.cannot_start" = "您现在无法与 %@ 开始对话。%@ 需要先打开 Wire 或重新登录。请稍后重试。";
 "error.conversation.missing_legalhold_consent" = "由于合法保留，只有团队成员可以添加到此对话中";
+"error.conversation.not_found.title" = "Conversation not available";
+"error.conversation.not_found.message" = "This conversation may no longer exist. You can remove it from your conversation list.";
+"error.conversation.not_found.remove_from_list" = "Remove from list";
 "error.message.send.missing_legalhold_consent" = "您无法发送此消息，因为您有至少一台不支持合法保留的过时设备。请更新您的所有设备或从应用设置中移除它们";
 "error.message.send.title" = "无法发送消息";
 
