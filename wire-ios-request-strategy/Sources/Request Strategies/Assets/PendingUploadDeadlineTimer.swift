@@ -89,8 +89,14 @@ final class PendingUploadDeadlineTimer: NSObject, ZMContextChangeTracker, @unche
             where !message.isZombieObject
             && isUploadingPredicate.evaluate(with: message)
             && message.hasPassedPendingDeadline {
+            // Failing a message also shows "Unsent message" for its conversation in the conversation list. Don't add
+            // that here, otherwise many conversations can show it at once for uploads from long ago, e.g. after an
+            // app update. The messages are still shown as failed in the conversation - WPB-30931.
+            let conversation = message.conversation
+            let hadUnreadUnsentMessage = conversation?.hasUnreadUnsentMessage ?? false
             // The uploads were started before the app was launched, so the responses of their requests won't arrive.
             fail(message, requestCanRespond: false)
+            conversation?.hasUnreadUnsentMessage = hadUnreadUnsentMessage
         }
     }
 
