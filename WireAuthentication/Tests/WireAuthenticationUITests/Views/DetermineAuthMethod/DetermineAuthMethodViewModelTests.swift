@@ -269,32 +269,20 @@ final class DetermineAuthMethodViewModelTests: XCTestCase, DetermineAuthMethodVi
     }
 
     @MainActor
-    func test_ssoLoginRequested_whileConfirmingBackendSwitch_waitsForModalDismissal() async {
+    func test_ssoLoginRequested_whileConfirmingBackendSwitch_isIgnored() async {
         // given
         makeSUT(allowsMultipleBackends: true, existingBackendHosts: [])
         await sut.submitEmailOrSSOCode()
         assertSwitchBackendConfirmationPresented()
         submittedInputs = []
 
-        let code = UUID()
-        stubbedAuthMethod = .loginViaSSO(code: code, multiIngressIdentityProviderID: code)
-
         // when
-        bridge.sendInboundEvent(.ssoLoginRequested(code: code))
+        bridge.sendInboundEvent(.ssoLoginRequested(code: UUID()))
         await waitForPendingTasks()
 
-        // then nothing is submitted until the modal is gone
-        XCTAssertNil(sut.modalDestination)
-        XCTAssertTrue(submittedInputs.isEmpty)
-
-        // when
-        let didSubmit = expectation(description: "did submit code")
-        onSubmit = { didSubmit.fulfill() }
-        sut.onModalDismissed()
-        await fulfillment(of: [didSubmit], timeout: 1)
-
         // then
-        XCTAssertEqual(submittedInputs, ["wire-\(code.uuidString.lowercased())"])
+        assertSSOLoginRequestIgnored()
+        assertSwitchBackendConfirmationPresented()
     }
 
     @MainActor

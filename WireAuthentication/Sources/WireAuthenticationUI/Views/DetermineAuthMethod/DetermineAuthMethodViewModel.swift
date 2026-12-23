@@ -42,7 +42,7 @@ package final class DetermineAuthMethodViewModel: ObservableObject {
     @Published var existsAnotherAccount: Bool
 
     /// Action to run once `modalDestination`'s dismissal transition has completed.
-    /// See `confirmBackendSwitch(didConfirm:email:environment:)` and `handleSSOLoginRequest(code:)`.
+    /// See `confirmBackendSwitch(didConfirm:email:environment:)`.
     private var pendingModalDismissAction: (() -> Void)?
 
     var isNextButtonEnabled: Bool {
@@ -297,7 +297,7 @@ package final class DetermineAuthMethodViewModel: ObservableObject {
             return
         }
 
-        guard !isLoading else {
+        guard !isLoading, modalDestination == nil else {
             WireLogger.authentication.info("Ignoring SSO login request: login already in progress")
             return
         }
@@ -305,16 +305,7 @@ package final class DetermineAuthMethodViewModel: ObservableObject {
         router.popToRoot()
         alert = nil
         emailOrSSOCode = "wire-\(code.uuidString.lowercased())"
-
-        if modalDestination != nil {
-            // The SSO sheet can't be presented until the current modal has been dismissed.
-            pendingModalDismissAction = { [weak self] in
-                Task { await self?.submitEmailOrSSOCode() }
-            }
-            modalDestination = nil
-        } else {
-            await submitEmailOrSSOCode()
-        }
+        await submitEmailOrSSOCode()
     }
 
     private func loginViaSSO(
