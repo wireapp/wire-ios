@@ -207,6 +207,17 @@ final class MultiBackendSupportTests: WireUITestCase {
         )
     }
 
+    @MainActor
+    func testSwitchBackendWithDeepLinkWhenAppIsClosed_TC_13151() throws {
+        // GIVEN - the app is closed
+        app.terminate()
+        XCTAssertTrue(app.wait(for: .notRunning, timeout: 5), "App is still running")
+
+        // WHEN - the user opens a backend deep link
+        // THEN - the app launches, asks for confirmation and switches backend
+        try switchBackend(target: .qaFederationA)
+    }
+
     private func verifySwitchingAccount(
         accountPage: AccountSettingsPage,
         expectedUser: UserInfo,

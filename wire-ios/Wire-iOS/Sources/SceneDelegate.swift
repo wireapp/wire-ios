@@ -207,7 +207,13 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
 
     func startAppRouter() {
-        appRootRouter?.start()
+        guard let appRootRouter else { return }
+        appRootRouter.start()
+
+        // UIKit delivers the cold-start URL in the scene connection options.
+        if let url = connectionOptions?.urlContexts.first?.url {
+            _ = appRootRouter.openDeepLinkURL(url)
+        }
     }
 
     // MARK: - Private
