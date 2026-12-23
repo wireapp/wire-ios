@@ -113,6 +113,30 @@ final class URLActionRouterTests: XCTestCase {
         return try XCTUnwrap(router.presentedController)
     }
 
+    // MARK: SSO links
+
+    func testThatStartCompanyLoginIsPerformed_WhenLoggedOut() {
+        XCTAssertEqual(shouldPerformStartCompanyLogin(allowOnlyEmailLogin: false), true)
+    }
+
+    func testThatStartCompanyLoginIsNotPerformed_WhenOnlyEmailLoginIsAllowed() {
+        XCTAssertEqual(shouldPerformStartCompanyLogin(allowOnlyEmailLogin: true), false)
+    }
+
+    private func shouldPerformStartCompanyLogin(allowOnlyEmailLogin: Bool) -> Bool? {
+        let featureProvider = MockAuthenticationFeatureProvider()
+        featureProvider.allowOnlyEmailLogin = allowOnlyEmailLogin
+        let router = TestableURLActionRouter(
+            viewController: UIViewController(),
+            sessionManager: nil,
+            featureProvider: featureProvider
+        )
+
+        var decision: Bool?
+        router.shouldPerformAction(.startCompanyLogin(code: UUID())) { decision = $0 }
+        return decision
+    }
+
     // MARK: Presenting Alerts
 
     func testThatAlertIsPresented_WhenCanDisplayAlertsReturnsTrue() {

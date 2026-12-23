@@ -24,8 +24,11 @@ final class MockRouter: Router {
     public var modalPresent_Invocations: [any Hashable] = []
     public var alert_Invocations: [Alert] = []
     public var dismissSheet_InvocationCount = 0
+    public var popToRoot_InvocationCount = 0
 
-    func popToRoot() {}
+    func popToRoot() {
+        popToRoot_InvocationCount += 1
+    }
 
     func pop() {}
 

@@ -112,6 +112,10 @@ package final class DetermineAuthMethodViewModel: ObservableObject {
                 Task { [weak self] in
                     await self?.handleOnPremLogin(email: nil, backendConfigURL: configURL)
                 }
+            case let .ssoLoginRequested(code):
+                Task { [weak self] in
+                    await self?.handleSSOLoginRequest(code: code)
+                }
             case let .updateAnotherAccountExistence(newValue):
                 self?.existsAnotherAccount = newValue
             default:
@@ -284,6 +288,24 @@ package final class DetermineAuthMethodViewModel: ObservableObject {
         case let .onPremLogin(email, backendConfigURL):
             await handleOnPremLogin(email: email, backendConfigURL: backendConfigURL)
         }
+    }
+
+    /// Starts SSO login with a code received from outside the module, e.g. from an SSO link.
+    private func handleSSOLoginRequest(code: UUID) async {
+        guard !overrideAllowEmailLoginOnly else {
+            WireLogger.authentication.info("Ignoring SSO login request: only email login is allowed")
+            return
+        }
+
+        guard !isLoading, modalDestination == nil else {
+            WireLogger.authentication.info("Ignoring SSO login request: login already in progress")
+            return
+        }
+
+        router.popToRoot()
+        alert = nil
+        emailOrSSOCode = "wire-\(code.uuidString.lowercased())"
+        await submitEmailOrSSOCode()
     }
 
     private func loginViaSSO(

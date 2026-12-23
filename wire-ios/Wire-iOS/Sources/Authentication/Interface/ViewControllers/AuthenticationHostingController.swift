@@ -61,6 +61,9 @@ final class AuthenticationHostingController<Content: View>: UIHostingController<
         authenticationCoordinator?.unauthenticatedSession.appendURLActionProcessors(
             handleBackendSwitch: { url in
                 bridge.sendInboundEvent(.backendSwitchRequested(configURL: url))
+            },
+            handleSSOLogin: { code in
+                bridge.sendInboundEvent(.ssoLoginRequested(code: code))
             }
         )
 
