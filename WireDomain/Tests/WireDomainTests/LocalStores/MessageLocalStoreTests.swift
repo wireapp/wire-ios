@@ -223,6 +223,37 @@ final class MessageLocalStoreTests: XCTestCase {
         }
     }
 
+    func testAddSystemMessage_GivenEventsAreReplayedAfterSavingToDisk_DoesNotAddDuplicates() async throws {
+        // Given a database on disk
+
+        stack = try await coreDataStackHelper.createStack(inMemoryStore: false)
+        sut = MessageLocalStore(context: context)
+
+        let (conversation, users) = await makeConversationWithParticipants(ids: [Scaffolding.otherUserID])
+
+        // When the same events are processed twice and the changes are saved in between
+
+        for _ in 0 ..< 2 {
+            await processRemoval(of: users, from: conversation, date: Scaffolding.date)
+            await processAddition(of: users, to: conversation, date: Scaffolding.date.addingTimeInterval(1))
+
+            try await context.perform { [context] in
+                try context.save()
+                // Discard the values in memory, so that they are read from disk again.
+                context.refreshAllObjects()
+            }
+        }
+
+        // Then
+
+        await context.perform {
+            let messages = conversation.allMessages.compactMap { $0 as? ZMSystemMessage }
+            XCTAssertEqual(messages.count, 2)
+            XCTAssertEqual(messages.filter { $0.systemMessageType == .participantsRemoved }.map(\.users), [users])
+            XCTAssertEqual(messages.filter { $0.systemMessageType == .participantsAdded }.map(\.users), [users])
+        }
+    }
+
     func testAddSystemMessage_GivenReplayedRemovalContainsFewerUsers_DoesNotAddDuplicates() async {
         // Given two removed users of which only one is added again
 
