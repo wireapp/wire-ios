@@ -459,6 +459,54 @@ extension AssetV3UploadRequestStrategyTests {
         }
     }
 
+    // Otherwise many conversations can show "Unsent message" at once, e.g. after an app update - WPB-30931.
+    func testThatItDoesNotMarkConversationAsHavingUnsentMessage_WhenFailingUploadAtLaunch() {
+        // GIVEN
+        syncMOC.performGroupedAndWait {
+            let message = self.createFileMessage()
+            message.serverTimestamp = Date(timeIntervalSinceNow: -ZMAssetClientMessage.maxPendingDuration - 1)
+            XCTAssertFalse(self.groupConversation.hasUnreadUnsentMessage)
+
+            // WHEN
+            self.sut.pendingUploadDeadlineTimer.addTrackedObjects([message])
+
+            // THEN
+            XCTAssertTrue(message.isExpired)
+            XCTAssertFalse(self.groupConversation.hasUnreadUnsentMessage)
+        }
+    }
+
+    func testThatItKeepsConversationMarkedAsHavingUnsentMessage_WhenFailingUploadAtLaunch() {
+        // GIVEN
+        syncMOC.performGroupedAndWait {
+            let message = self.createFileMessage()
+            message.serverTimestamp = Date(timeIntervalSinceNow: -ZMAssetClientMessage.maxPendingDuration - 1)
+            self.groupConversation.hasUnreadUnsentMessage = true
+
+            // WHEN
+            self.sut.pendingUploadDeadlineTimer.addTrackedObjects([message])
+
+            // THEN
+            XCTAssertTrue(message.isExpired)
+            XCTAssertTrue(self.groupConversation.hasUnreadUnsentMessage)
+        }
+    }
+
+    func testThatItMarksConversationAsHavingUnsentMessage_WhenFailingUploadWhileRunning() {
+        // GIVEN
+        syncMOC.performGroupedAndWait {
+            let message = self.createFileMessage()
+            message.serverTimestamp = Date(timeIntervalSinceNow: -ZMAssetClientMessage.maxPendingDuration - 1)
+
+            // WHEN
+            self.sut.pendingUploadDeadlineTimer.objectsDidChange([message])
+
+            // THEN
+            XCTAssertTrue(message.isExpired)
+            XCTAssertTrue(self.groupConversation.hasUnreadUnsentMessage)
+        }
+    }
+
     func testThatItOnlyFailsUploadsOfSelfUserAfterMaxPendingDuration() throws {
         // GIVEN
         try syncMOC.performGroupedAndWait {
