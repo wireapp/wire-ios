@@ -149,4 +149,4 @@ Code generation: Sourcery generates mocks (`AutoMockable`), SwiftGen generates s
 - All colors in UI code must come from `WireDesign.ColorTheme` or `WireDesign.BaseColorPalette`
 - New UI elements require `accessibilityLabel` for VoiceOver / `accessibilityIdentifier` for UI tests
 - UI elements that display text must use the API that supports dynamic type / large fonts
-- Push notifications only work with the App Store-signed build (Apple security restriction)
+- Push notifications only work in builds signed with Wire's own certificates (Apple security restriction). This includes development builds: Debug builds use the APNs sandbox environment, Release builds use production
