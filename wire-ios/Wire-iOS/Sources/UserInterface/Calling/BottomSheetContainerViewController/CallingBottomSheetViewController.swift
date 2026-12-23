@@ -45,6 +45,15 @@ final class CallingBottomSheetViewController: BottomSheetContainerViewController
     private var callStateObserverToken: Any?
     private weak var callDurationTimer: Timer?
     private var callInfoConfiguration: CallInfoConfiguration?
+    private var securityEstablishedAt: TimeInterval?
+    private var keyUpdates = CallSecurityKeyUpdates()
+    private var lastVisibleKeyUpdate: CallSecurityKeyUpdates.Message?
+    private var lastKeyUpdateAnnouncement: TimeInterval?
+
+    private var securityExplainer: CallSecurityExplainerViewController? {
+        children.compactMap { $0 as? CallSecurityExplainerViewController }.first
+    }
+
     private let callDegradationController = CallDegradationController()
 
     var bottomSheetMinimalOffset: CGFloat {
@@ -97,6 +106,7 @@ final class CallingBottomSheetViewController: BottomSheetContainerViewController
         view.insertSubview(headerBar, belowSubview: overlay)
         setupViews()
         addConstraints()
+        didUpdateConfiguration(configuration: visibleVoiceChannelViewController.callInfoConfiguration)
     }
 
     @available(*, unavailable)
@@ -130,6 +140,7 @@ final class CallingBottomSheetViewController: BottomSheetContainerViewController
     private func setupViews() {
         view.backgroundColor = SemanticColors.View.backgroundDefault
         headerBar.minimalizeButton.addTarget(self, action: #selector(hideCallView), for: .touchUpInside)
+        headerBar.securityButton.addTarget(self, action: #selector(showCallSecurityExplainer), for: .touchUpInside)
         overlay.alpha = 0.0
         overlay.backgroundColor = SemanticColors.View.backgroundCallOverlay
         addToSelf(callDegradationController)
@@ -206,6 +217,9 @@ final class CallingBottomSheetViewController: BottomSheetContainerViewController
                 )
                 fromViewController.removeFromParent()
                 self.view.bringSubviewToFront(self.bottomSheetViewController.view)
+                if let securityExplainer = self.securityExplainer {
+                    self.view.bringSubviewToFront(securityExplainer.view)
+                }
             }
         )
     }
@@ -219,6 +233,9 @@ final class CallingBottomSheetViewController: BottomSheetContainerViewController
             return
         }
 
+        securityExplainer?.close()
+        resetSecurityState()
+        visibleVoiceChannelViewController.configurationObserver = nil
         self.voiceChannel = voiceChannel
         visibleVoiceChannelViewController = CallViewController(
             voiceChannel: voiceChannel,
@@ -232,27 +249,103 @@ final class CallingBottomSheetViewController: BottomSheetContainerViewController
             .setCallingActionsViewDelegate(actionsDelegate: visibleVoiceChannelViewController)
         callingActionsInfoViewController.participants = voiceChannel.getParticipantsList()
         participantsObserverToken = voiceChannel.addParticipantObserver(self)
+        didUpdateConfiguration(configuration: visibleVoiceChannelViewController.callInfoConfiguration)
     }
 
     override func bottomSheetChangedOffset(fullHeightPercentage: CGFloat) {
         overlay.alpha = fullHeightPercentage * 0.7
     }
 
-    private func updateState() {
-        switch callInfoConfiguration?.state {
-        case .established: startCallDurationTimer()
-        case .terminating: stopCallDurationTimer()
-        default: break
+    private func updateSecurityState() {
+        guard case .established = callInfoConfiguration?.state else {
+            resetSecurityState()
+            if callInfoConfiguration?.state == .terminating {
+                securityExplainer?.close()
+            }
+            return
         }
+        guard securityEstablishedAt == nil else { return }
+        let now = ProcessInfo.processInfo.systemUptime
+        let callAge = max(0, Date.now.timeIntervalSince(voiceChannel.callStartDate ?? .now))
+        securityEstablishedAt = now - callAge
+        updateSecurityParticipants(voiceChannel.participants)
+        startCallDurationTimer()
+    }
+
+    private func resetSecurityState() {
+        stopCallDurationTimer()
+        securityEstablishedAt = nil
+        keyUpdates.reset()
+        lastVisibleKeyUpdate = nil
+    }
+
+    private func updateSecurityParticipants(_ participants: [CallParticipant]) {
+        guard let securityEstablishedAt else { return }
+        let people = participants.reduce(into: [String: String]()) { people, participant in
+            guard !participant.user.isSelfUser else { return }
+            people[participant.userId.serialized] = participant.user.name ?? L10n.Localizable.Conversation.Status
+                .someone
+        }
+        let now = ProcessInfo.processInfo.systemUptime
+        keyUpdates.update(
+            people: people,
+            at: now,
+            suppressChanges: now - securityEstablishedAt < 5
+        )
+        updateHeader()
+    }
+
+    private func updateHeader() {
+        guard let configuration = callInfoConfiguration else { return }
+        let now = ProcessInfo.processInfo.systemUptime
+        let state: CallHeaderBar.SecurityState?
+        switch configuration.state {
+        case .ringingOutgoing, .connecting, .reconnecting:
+            state = .connecting
+        case .established:
+            keyUpdates.tick(at: now)
+            if let securityEstablishedAt, now - securityEstablishedAt < 3 {
+                state = .intro
+            } else if let message = keyUpdates.message {
+                state = .updating(message)
+            } else {
+                state = .resting(duration: configuration.displayString)
+            }
+        case .none, .ringingIncoming, .terminating:
+            state = nil
+        }
+        headerBar.updateConfiguration(configuration: configuration, securityState: state)
+        announceKeyUpdate(at: now)
+    }
+
+    private func announceKeyUpdate(at now: TimeInterval) {
+        let message = keyUpdates.message
+        guard message != lastVisibleKeyUpdate else { return }
+        lastVisibleKeyUpdate = message
+        guard
+            let message,
+            UIAccessibility.isVoiceOverRunning,
+            view.window != nil,
+            presentedViewController == nil,
+            securityExplainer == nil,
+            lastKeyUpdateAnnouncement.map({ now - $0 >= 30 }) ?? true
+        else { return }
+        lastKeyUpdateAnnouncement = now
+        UIAccessibility.post(notification: .announcement, argument: message.text)
     }
 
     private func startCallDurationTimer() {
-        stopCallDurationTimer()
-        callDurationTimer = .scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in
-            guard let configuration = self?.callInfoConfiguration,
-                  case .established = configuration.state else { return }
-            self?.headerBar.updateConfiguration(configuration: configuration)
+        let timer = Timer(timeInterval: 0.1, repeats: true) { [weak self] _ in
+            self?.updateHeader()
         }
+        RunLoop.main.add(timer, forMode: .common)
+        callDurationTimer = timer
+    }
+
+    @objc
+    private func showCallSecurityExplainer() {
+        guard presentedViewController == nil else { return }
+        CallSecurityExplainerViewController.show(in: self, sourceView: headerBar.securityButton)
     }
 
     private func stopCallDurationTimer() {
@@ -263,15 +356,12 @@ final class CallingBottomSheetViewController: BottomSheetContainerViewController
 
 extension CallingBottomSheetViewController: CallInfoConfigurationObserver {
     func didUpdateConfiguration(configuration: CallInfoConfiguration) {
-        if configuration.state != callInfoConfiguration?.state {
-            if case .established = configuration.state {
-                headerBar.updateConfiguration(configuration: configuration)
-            }
+        let stateChanged = configuration.state != callInfoConfiguration?.state
+        callInfoConfiguration = configuration
+        updateSecurityState()
+        updateHeader()
+        if stateChanged {
             visibleVoiceChannelViewController.reloadGrid()
-            callInfoConfiguration = configuration
-            updateState()
-        } else {
-            callInfoConfiguration = configuration
         }
 
         callDegradationController.state = configuration.degradationState
@@ -283,7 +373,9 @@ extension CallingBottomSheetViewController: CallInfoConfigurationObserver {
 
 extension CallingBottomSheetViewController: WireCallCenterCallParticipantObserver {
     func callParticipantsDidChange(conversation: ZMConversation, participants: [CallParticipant]) {
+        guard conversation == voiceChannel.conversation else { return }
         callingActionsInfoViewController.participants = voiceChannel.getParticipantsList()
+        updateSecurityParticipants(participants)
     }
 }
 

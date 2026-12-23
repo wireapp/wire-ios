@@ -80,6 +80,15 @@ struct WireURLs: Codable {
         )!
     }
 
+    /// Optional so older backend URL configurations remain compatible.
+    private let callEncryptionInfo: URL?
+
+    var callEncryptionInfoURL: URL {
+        callEncryptionInfo ?? URL(
+            string: "https://support.wire.com/hc/articles/203690732-Are-calls-end-to-end-encrypted"
+        )!
+    }
+
     /// Shown when a user tries to send a message or create a group with users from different backends when one of the
     /// backends is not reachable.
     /// Links to a support page that explains the issue when one of the backend is offline.
@@ -153,6 +162,7 @@ struct WireURLs: Codable {
         case legalHoldInfo
         case guestLinksInfo
         case meetingGuestLinksInfo
+        case callEncryptionInfo
         case unreachableBackendInfo
         case federationInfo
         case mlsInfo

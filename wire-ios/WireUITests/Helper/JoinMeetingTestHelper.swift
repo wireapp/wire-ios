@@ -215,9 +215,9 @@ extension MeetingJoinTesting {
 
     @MainActor
     func waitForCall(title: String) throws -> OngoingCallPage {
-        let timer = app.staticTexts[Locators.OngoingCallPage.timeLabel.rawValue]
+        let timer = app.buttons[Locators.OngoingCallPage.securityStatusButton.rawValue]
         let permission = springboard.alerts.buttons["Allow"].firstMatch
-        let pattern = "^[0-9]+:[0-5][0-9]$"
+        let pattern = "\\b[0-9]+:[0-5][0-9]\\b"
         let ready = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
             permission.exists || (timer.exists && timer.label.range(of: pattern, options: .regularExpression) != nil)
         }, object: nil)
