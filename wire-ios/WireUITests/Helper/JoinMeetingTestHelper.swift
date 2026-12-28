@@ -218,16 +218,17 @@ extension MeetingJoinTesting {
         let timer = app.buttons[Locators.OngoingCallPage.securityStatusButton.rawValue]
         let permission = springboard.alerts.buttons["Allow"].firstMatch
         let pattern = "\\b[0-9]+:[0-5][0-9]\\b"
+        let hasDuration = {
+            timer.exists && timer.label.range(of: pattern, options: .regularExpression) != nil
+        }
         let ready = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
-            permission.exists || (timer.exists && timer.label.range(of: pattern, options: .regularExpression) != nil)
+            permission.exists || hasDuration()
         }, object: nil)
         guard XCTWaiter().wait(for: [ready], timeout: 30) == .completed else {
             throw RuntimeError("The meeting call or microphone permission did not appear")
         }
         if permission.exists { permission.tap() }
-        let connected = XCTNSPredicateExpectation(
-            predicate: NSPredicate(format: "exists == true AND label MATCHES %@", pattern), object: timer
-        )
+        let connected = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in hasDuration() }, object: nil)
         guard XCTWaiter().wait(for: [connected], timeout: 30) == .completed else {
             capture("Meeting call did not connect")
             let hierarchy = XCTAttachment(string: app.debugDescription)

@@ -82,19 +82,17 @@ final class MeetNowTests: WireUITestCase {
         let timer = app.buttons[Locators.OngoingCallPage.securityStatusButton.rawValue]
         let microphonePermission = springboard.alerts.buttons["Allow"].firstMatch
         let durationPattern = "\\b[0-9]+:[0-5][0-9]\\b"
+        let hasDuration = {
+            timer.exists && timer.label.range(of: durationPattern, options: .regularExpression) != nil
+        }
         let callOrPermission = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
-            microphonePermission.exists || (timer.exists && timer.label.range(
-                of: durationPattern, options: .regularExpression
-            ) != nil)
+            microphonePermission.exists || hasDuration()
         }, object: nil)
         guard XCTWaiter().wait(for: [callOrPermission], timeout: 30) == .completed else {
             throw RuntimeError("Meet Now did not open the call or request microphone access")
         }
         if microphonePermission.exists { microphonePermission.tap() }
-        let established = XCTNSPredicateExpectation(
-            predicate: NSPredicate(format: "exists == true AND label MATCHES %@", durationPattern),
-            object: timer
-        )
+        let established = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in hasDuration() }, object: nil)
         guard XCTWaiter().wait(for: [established], timeout: 30) == .completed else {
             throw RuntimeError("Meet Now did not enter the call without an additional Join action")
         }
