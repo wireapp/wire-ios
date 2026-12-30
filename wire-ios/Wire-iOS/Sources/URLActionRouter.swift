@@ -53,6 +53,7 @@ class URLActionRouter: URLActionRouterProtocol {
     // MARK: - Private Properties
 
     private let rootViewController: () -> UIViewController
+    private let featureProvider: AuthenticationFeatureProvider
     private var pendingDestination: NavigationDestination?
     private var pendingAlert: UIViewController?
 
@@ -60,10 +61,12 @@ class URLActionRouter: URLActionRouterProtocol {
 
     init(
         viewController: @autoclosure @escaping () -> UIViewController,
-        sessionManager: SessionManager?
+        sessionManager: SessionManager?,
+        featureProvider: AuthenticationFeatureProvider = BuildSettingAuthenticationFeatureProvider()
     ) {
         self.rootViewController = viewController
         self.sessionManager = sessionManager
+        self.featureProvider = featureProvider
     }
 
     // MARK: - Public Implementation
@@ -254,9 +257,38 @@ extension URLActionRouter: PresentationDelegate {
                 decisionHandler(false)
                 switchBackend(configURL: url)
             }
+        case .startCompanyLogin where DeveloperFlag.useWireAuthentication.isOn:
+            prepareForCompanyLogin(action, decisionHandler: decisionHandler)
         case .openUserProfile:
             openUserProfileIfNeeded(decisionHandler)
         default:
+            decisionHandler(true)
+        }
+    }
+
+    /// Makes sure the login flow is on screen before the SSO code is handed to it.
+    private func prepareForCompanyLogin(_ action: URLAction, decisionHandler: @escaping (Bool) -> Void) {
+        guard !featureProvider.allowOnlyEmailLogin else {
+            decisionHandler(false)
+            return
+        }
+
+        guard let sessionManager, sessionManager.activeUserSession?.isLoggedIn == true else {
+            decisionHandler(true)
+            return
+        }
+
+        let maxNumberAccounts = sessionManager.maxNumberAccounts
+        guard sessionManager.accountManager.numberOfAccounts < maxNumberAccounts else {
+            failedToPerformAction(
+                action,
+                error: SessionManager.AccountError.accountLimitReached(maxNumberAccounts: maxNumberAccounts)
+            )
+            decisionHandler(false)
+            return
+        }
+
+        sessionManager.addAccount {
             decisionHandler(true)
         }
     }

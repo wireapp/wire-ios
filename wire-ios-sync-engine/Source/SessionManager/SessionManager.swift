@@ -663,7 +663,7 @@ public final class SessionManager: NSObject, SessionManagerType {
     }
 
     @MainActor
-    public func start(connectionOptions: UIScene.ConnectionOptions) async {
+    public func start() async {
         // Pending accounts are excluded by AccountManager before any session can load.
         do {
             for (account, token) in try accountManager.pendingDeletions() {
@@ -701,14 +701,6 @@ public final class SessionManager: NSObject, SessionManagerType {
         // Token matching leaves a newer cancellation request intact if logout ran during this sweep.
         for (accountID, token) in pendingCancellations {
             cancellationJournal.clear(accountID: accountID, token: token)
-        }
-
-        if
-            let url = connectionOptions.urlContexts.first?.url, // Currently we only support one URL
-            let urlAction = try? URLAction(url: url),
-            urlAction.causesLogout {
-            // If a logout is coming, then no need to start.
-            return
         }
 
         if shouldPerformPostRebootLogout() {

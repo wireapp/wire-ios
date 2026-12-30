@@ -51,13 +51,6 @@ public enum URLAction: Equatable {
     /// Import external events
     case importEvents
 
-    public var causesLogout: Bool {
-        switch self {
-        case .startCompanyLogin: true
-        default: false
-        }
-    }
-
     public var requiresAuthentication: Bool {
         switch self {
         case .joinConversation,

@@ -64,6 +64,7 @@ public final class WireAuthenticationBridge {
 
         case didRewindToThisView
         case backendSwitchRequested(configURL: URL)
+        case ssoLoginRequested(code: UUID)
         case updateAnotherAccountExistence(newValue: Bool)
         case authenticationFailed(title: String, message: String)
 

@@ -111,11 +111,13 @@ public class UnauthenticatedSession: NSObject {
     }
 
     public func appendURLActionProcessors(
-        handleBackendSwitch: @escaping (URL) -> Void
+        handleBackendSwitch: @escaping (URL) -> Void,
+        handleSSOLogin: @escaping (UUID) -> Void
     ) {
         urlActionProcessors.append(
             AuthenticationModuleURLActionProcessor(
-                handleBackendSwitch: handleBackendSwitch
+                handleBackendSwitch: handleBackendSwitch,
+                handleSSOLogin: handleSSOLogin
             )
         )
     }

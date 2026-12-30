@@ -26,6 +26,7 @@ import XCTest
 final class DetermineAuthMethodViewModelTests: XCTestCase, DetermineAuthMethodViewModel.Factory {
 
     private var router: MockRouter!
+    private var bridge: WireAuthenticationBridge!
     private var sut: DetermineAuthMethodViewModel!
 
     /// The auth method returned by the determine-auth-method use case.
@@ -37,18 +38,26 @@ final class DetermineAuthMethodViewModelTests: XCTestCase, DetermineAuthMethodVi
     /// The backend the on-prem login resolves to (returned by the fetch-backend-config use case).
     private var stubbedTargetEnvironment: BackendEnvironment2!
 
+    /// The inputs passed to the determine-auth-method use case.
+    private var submittedInputs: [String] = []
+    private var onSubmit: () -> Void = {}
+
     /// The user ID returned by the SSO login use case stub.
     private var stubbedSSOUserID = UUID()
 
     @MainActor
     override func setUp() async throws {
         router = MockRouter()
+        bridge = WireAuthenticationBridge()
+        submittedInputs = []
+        onSubmit = {}
         stubbedTargetEnvironment = Self.backendEnvironment(host: "target.example.com")
         stubbedSSOUserID = UUID()
     }
 
     override func tearDown() {
         router = nil
+        bridge = nil
         sut = nil
     }
 
@@ -239,6 +248,69 @@ final class DetermineAuthMethodViewModelTests: XCTestCase, DetermineAuthMethodVi
         XCTAssertFalse(router.navigate_Invocations.isEmpty)
     }
 
+    // MARK: - SSO login requests
+
+    @MainActor
+    func test_ssoLoginRequested_startsSSOLoginWithCode() async {
+        // given
+        let code = UUID()
+        stubbedAuthMethod = .loginViaSSO(code: code, multiIngressIdentityProviderID: code)
+        makeSUT(allowsMultipleBackends: true, existingBackendHosts: [])
+        let didSubmit = expectation(description: "did submit code")
+        onSubmit = { didSubmit.fulfill() }
+
+        // when
+        bridge.sendInboundEvent(.ssoLoginRequested(code: code))
+        await fulfillment(of: [didSubmit], timeout: 1)
+
+        // then
+        XCTAssertEqual(submittedInputs, ["wire-\(code.uuidString.lowercased())"])
+        XCTAssertEqual(router.popToRoot_InvocationCount, 1)
+    }
+
+    @MainActor
+    func test_ssoLoginRequested_whileConfirmingBackendSwitch_isIgnored() async {
+        // given
+        makeSUT(allowsMultipleBackends: true, existingBackendHosts: [])
+        await sut.submitEmailOrSSOCode()
+        assertSwitchBackendConfirmationPresented()
+        submittedInputs = []
+
+        // when
+        bridge.sendInboundEvent(.ssoLoginRequested(code: UUID()))
+        await waitForPendingTasks()
+
+        // then
+        assertSSOLoginRequestIgnored()
+        assertSwitchBackendConfirmationPresented()
+    }
+
+    @MainActor
+    func test_ssoLoginRequested_whileLoading_isIgnored() async {
+        // given
+        makeSUT(allowsMultipleBackends: true, existingBackendHosts: [], isLoading: true)
+
+        // when
+        bridge.sendInboundEvent(.ssoLoginRequested(code: UUID()))
+        await waitForPendingTasks()
+
+        // then
+        assertSSOLoginRequestIgnored()
+    }
+
+    @MainActor
+    func test_ssoLoginRequested_whenOnlyEmailLoginIsAllowed_isIgnored() async {
+        // given
+        makeSUT(allowsMultipleBackends: true, existingBackendHosts: [], overrideAllowEmailLoginOnly: true)
+
+        // when
+        bridge.sendInboundEvent(.ssoLoginRequested(code: UUID()))
+        await waitForPendingTasks()
+
+        // then
+        assertSSOLoginRequestIgnored()
+    }
+
     #if DEBUG
         func test_developerCredentialQRCode_parsesOwnerCredentials() {
             let payload = """
@@ -276,21 +348,42 @@ final class DetermineAuthMethodViewModelTests: XCTestCase, DetermineAuthMethodVi
     // MARK: - Helpers
 
     @MainActor
+    private func recordSubmission() {
+        submittedInputs.append(sut.emailOrSSOCode)
+        onSubmit()
+    }
+
+    /// Lets the main actor run the tasks that were enqueued before this call.
+    @MainActor
+    private func waitForPendingTasks() async {
+        await Task { @MainActor in }.value
+    }
+
+    @MainActor
+    private func assertSSOLoginRequestIgnored(file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(submittedInputs.isEmpty, file: file, line: line)
+        XCTAssertEqual(sut.emailOrSSOCode, "", file: file, line: line)
+        XCTAssertEqual(router.popToRoot_InvocationCount, 0, file: file, line: line)
+    }
+
+    @MainActor
     private func makeSUT(
         allowsMultipleBackends: Bool,
         existingBackendHosts: Set<String>,
         emailOrSSOCode: String = "",
+        isLoading: Bool = false,
         overrideAllowEmailLoginOnly: Bool = false,
         isAccountAlreadyLoggedIn: @escaping (AuthenticationResult) -> Bool = { _ in false }
     ) {
         sut = DetermineAuthMethodViewModel(
             factory: self,
             router: router,
-            bridge: WireAuthenticationBridge(),
+            bridge: bridge,
             environment: Self.backendEnvironment(host: "flow.example.com"),
             existsAnotherAccount: !existingBackendHosts.isEmpty,
             allowsMultipleBackends: allowsMultipleBackends,
             existingBackendHosts: existingBackendHosts,
+            isLoading: isLoading,
             isAccountAlreadyLoggedIn: isAccountAlreadyLoggedIn,
             overrideAllowEmailLoginOnly: overrideAllowEmailLoginOnly
         )
@@ -357,7 +450,8 @@ final class DetermineAuthMethodViewModelTests: XCTestCase, DetermineAuthMethodVi
     }
 
     func determineAuthMethodUseCase() async throws -> any DetermineAuthMethodUseCaseProtocol {
-        StubDetermineAuthMethodUseCase(method: stubbedAuthMethod)
+        await recordSubmission()
+        return StubDetermineAuthMethodUseCase(method: stubbedAuthMethod)
     }
 
     func fetchBackendConfigUseCase() -> any FetchBackendConfigUseCaseProtocol {

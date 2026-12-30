@@ -21,17 +21,22 @@ import Foundation
 class AuthenticationModuleURLActionProcessor: URLActionProcessor {
 
     let handleBackendSwitch: (URL) -> Void
+    let handleSSOLogin: (UUID) -> Void
 
     init(
-        handleBackendSwitch: @escaping (URL) -> Void
+        handleBackendSwitch: @escaping (URL) -> Void,
+        handleSSOLogin: @escaping (UUID) -> Void
     ) {
         self.handleBackendSwitch = handleBackendSwitch
+        self.handleSSOLogin = handleSSOLogin
     }
 
     func process(urlAction: URLAction, delegate: (any PresentationDelegate)?) {
         switch urlAction {
         case let .accessBackend(configurationURL):
             handleBackendSwitch(configurationURL)
+        case let .startCompanyLogin(code):
+            handleSSOLogin(code)
         default:
             break
         }

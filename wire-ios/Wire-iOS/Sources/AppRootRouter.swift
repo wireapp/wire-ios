@@ -41,7 +41,6 @@ final class AppRootRouter {
     private let sessionManagerLifeCycleObserver: SessionManagerLifeCycleObserver
     private let foregroundNotificationFilter: ForegroundNotificationFilter
     private var authenticatedRouter: AuthenticatedRouter?
-    private let sceneConnectionOptions: UIScene.ConnectionOptions
     private var hasCheckedAccountLimit = false
     private let logOutHelper = LogOutHelper(showLoading: {}, hideLoading: {})
 
@@ -75,8 +74,7 @@ final class AppRootRouter {
         sessionManager: SessionManager,
         appStateCalculator: AppStateCalculator,
         trackingManager: TrackingManager,
-        backgroundTaskExecuter: any BackgroundTaskExecuter,
-        sceneConnectionOptions: UIScene.ConnectionOptions
+        backgroundTaskExecuter: any BackgroundTaskExecuter
     ) {
         self.defaultEnvironment = defaultEnvironment
         self.mainWindow = mainWindow
@@ -95,7 +93,6 @@ final class AppRootRouter {
         self.foregroundNotificationFilter = ForegroundNotificationFilter()
         self.sessionManagerLifeCycleObserver = SessionManagerLifeCycleObserver()
         self.trackingManager = trackingManager
-        self.sceneConnectionOptions = sceneConnectionOptions
 
         sessionManagerLifeCycleObserver.sessionManager = sessionManager
         foregroundNotificationFilter.sessionManager = sessionManager
@@ -338,9 +335,9 @@ extension AppRootRouter: AppStateCalculatorDelegate {
     // MARK: - Navigation Helpers
 
     private func showInitial() {
-        enqueueTransition(to: .headless) { [weak self, sceneConnectionOptions] in
+        enqueueTransition(to: .headless) { [weak self] in
             Task { @MainActor in
-                await self?.sessionManager.start(connectionOptions: sceneConnectionOptions)
+                await self?.sessionManager.start()
             }
         }
     }
@@ -529,9 +526,9 @@ extension AppRootRouter: AppStateCalculatorDelegate {
     @MainActor
     private func retryStart(completion: @escaping () -> Void) {
         completion()
-        enqueueTransition(to: .headless) { [weak self, sceneConnectionOptions] in
+        enqueueTransition(to: .headless) { [weak self] in
             Task { @MainActor in
-                await self?.sessionManager.start(connectionOptions: sceneConnectionOptions)
+                await self?.sessionManager.start()
             }
         }
     }
