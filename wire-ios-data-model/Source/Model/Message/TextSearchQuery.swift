@@ -127,8 +127,6 @@ public protocol TextSearchQueryDelegate: AnyObject {
     func textSearchQueryDidReceive(result: TextQueryResult)
 }
 
-private let zmLog = ZMSLog(tag: "text search")
-
 /// This class should be used to perform a text search for messages in a conversation.
 /// Each instance can only be used to perform a search once. A running instance can be cancelled.
 public class TextSearchQuery: NSObject {
@@ -201,7 +199,6 @@ public class TextSearchQuery: NSObject {
         executed = true
 
         if queryStrings.isEmpty {
-            zmLog.debug("Not perform search as query strings are empty with query: \"\(originalQuery)\".")
             return notifyDelegate(with: [], hasMore: false)
         }
 
@@ -212,14 +209,9 @@ public class TextSearchQuery: NSObject {
             // This will be used to ensure we only call the delegate with `hasMore = false` once.
             indexedMessageCount = countForIndexedMessages()
             notIndexedMessageCount = countForNonIndexedMessages()
-            zmLog
-                .debug(
-                    "Searching for \"\(originalQuery)\", indexed: \(indexedMessageCount), not indexed: \(notIndexedMessageCount)"
-                )
 
             if indexedMessageCount == 0, notIndexedMessageCount == 0 {
                 // No need to perform a search if there are not messages.
-                zmLog.debug("Skipping search as there are no searchable messages.")
                 return notifyDelegate(with: [], hasMore: false)
             }
 
@@ -232,7 +224,6 @@ public class TextSearchQuery: NSObject {
     /// Cancel the current search query.
     /// A new `TextSearchQuery` object has to be created to start a new search.
     public func cancel() {
-        zmLog.debug("Cancelled search for original query: \"\(originalQuery)\".")
         cancelled = true
     }
 
@@ -316,8 +307,6 @@ public class TextSearchQuery: NSObject {
             let queryResult = result?.updated(appending: uiMessages, hasMore: hasMore)
                 ?? TextQueryResult(query: self, matches: uiMessages, hasMore: hasMore)
 
-            zmLog
-                .debug("Notifying delegate with \(uiMessages.count) new and \(queryResult.matches.count) total matches")
             result = queryResult
             delegate?.textSearchQueryDidReceive(result: queryResult)
         }

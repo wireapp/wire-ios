@@ -20,8 +20,6 @@ import Foundation
 import GenericMessageProtocol
 import WireLogging
 
-private let log = ZMSLog(tag: "Conversations")
-
 public extension ZMConversation {
 
     /// An error describing why a message couldn't be appended to the conversation.

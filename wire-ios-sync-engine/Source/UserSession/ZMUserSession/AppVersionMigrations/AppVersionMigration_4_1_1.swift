@@ -46,7 +46,7 @@ final class AppVersionMigration_4_1_1: AppVersionMigration {
         journal[.isConversationSyncRequired] = true
 
         // Deletes all raw log files collected from the logger sources.
-        // This removes files from CocoaLumberjackLogger and `ZMSLog.pathsForExistingLogs`,
+        // This removes files from CocoaLumberjackLogger and other log files,
         try logFilesProvider.removeLogFiles(fileManager: .default)
 
         // Deletes all log-related archives and folders created in the temp directory.

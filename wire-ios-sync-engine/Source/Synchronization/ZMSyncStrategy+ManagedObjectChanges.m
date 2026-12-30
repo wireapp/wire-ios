@@ -18,49 +18,14 @@
 
 #import "ZMSyncStrategy+Internal.h"
 #import "ZMSyncStrategy+ManagedObjectChanges.h"
-#import "WireSyncEngineLogs.h"
 #import <WireSyncEngine/WireSyncEngine-Swift.h>
 
 @implementation ZMSyncStrategy (ManagedObjectChanges)
-
-- (void)logDidSaveNotification:(NSNotification *)note;
-{
-    NSManagedObjectContext * ZM_UNUSED moc = note.object;
-    ZMLogWithLevelAndTag(ZMLogLevelDebug, ZMTAG_CORE_DATA, @"<%@: %p> did save. Context type = %@",
-                         moc.class, moc,
-                         moc.zm_isUserInterfaceContext ? @"UI" : moc.zm_isSyncContext ? @"Sync" : @"");
-    NSSet *inserted = note.userInfo[NSInsertedObjectsKey];
-    if (inserted.count > 0) {
-        NSString * ZM_UNUSED description = [[inserted.allObjects mapWithBlock:^id(NSManagedObject *mo) {
-            return mo.objectID.URIRepresentation;
-        }] componentsJoinedByString:@", "];
-        ZMLogWithLevelAndTag(ZMLogLevelDebug, ZMTAG_CORE_DATA, @"    Inserted: %@", description);
-    }
-    NSSet *updated = note.userInfo[NSUpdatedObjectsKey];
-    if (updated.count > 0) {
-        NSString * ZM_UNUSED description = [[updated.allObjects mapWithBlock:^id(NSManagedObject *mo) {
-            return mo.objectID.URIRepresentation;
-        }] componentsJoinedByString:@", "];
-        ZMLogWithLevelAndTag(ZMLogLevelDebug, ZMTAG_CORE_DATA, @"    Updated: %@", description);
-    }
-    NSSet *deleted = note.userInfo[NSDeletedObjectsKey];
-    if (deleted.count > 0) {
-        NSString * ZM_UNUSED description = [[deleted.allObjects mapWithBlock:^id(NSManagedObject *mo) {
-            return mo.objectID.URIRepresentation;
-        }] componentsJoinedByString:@", "];
-        ZMLogWithLevelAndTag(ZMLogLevelDebug, ZMTAG_CORE_DATA, @"    Deleted: %@", description);
-    }
-}
 
 - (void)managedObjectContextDidSave:(NSNotification *)note;
 {
     if(self.tornDown || self.contextMergingDisabled) {
         return;
-    }
-    
-    if([ZMSLog getLevelWithTag:ZMTAG_CORE_DATA] == ZMLogLevelDebug
-       || [ZMSLog getLevelWithTag:ZMTAG_EVENT_PROCESSING] == ZMLogLevelDebug) {
-        [self logDidSaveNotification:note];
     }
     
     NSManagedObjectContext *mocThatSaved = note.object;

@@ -49,8 +49,7 @@ public final class LinkAttachmentsPreprocessor: LinkPreprocessor<LinkAttachment>
 
     public init(linkAttachmentDetector: LinkAttachmentDetectorType, managedObjectContext: NSManagedObjectContext) {
         self.linkAttachmentDetector = linkAttachmentDetector
-        let log = ZMSLog(tag: "link-attachments")
-        super.init(managedObjectContext: managedObjectContext, zmLog: log)
+        super.init(managedObjectContext: managedObjectContext)
     }
 
     public override func fetchRequestForTrackedObjects() -> NSFetchRequest<NSFetchRequestResult>? {
@@ -67,10 +66,6 @@ public final class LinkAttachmentsPreprocessor: LinkPreprocessor<LinkAttachment>
         linkAttachmentDetector
             .downloadLinkAttachments(inText: text, excluding: excludedRanges) { [weak self] linkAttachments in
                 self?.managedObjectContext.performGroupedBlock {
-                    self?.zmLog
-                        .debug(
-                            "\(linkAttachments.count) attachments for: \(message.nonce?.uuidString ?? "nil")\n\(linkAttachments)"
-                        )
                     self?.didProcessMessage(message, result: linkAttachments)
                 }
             }

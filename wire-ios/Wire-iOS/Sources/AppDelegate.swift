@@ -91,8 +91,6 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
         // enable logs
         _ = Settings.shared
-        // switch logs
-        ZMSLog.switchCurrentLogToPrevious()
 
         // Set up Datadog and other loggers
         WireAnalytics.setup(for: .app)

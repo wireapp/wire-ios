@@ -17,6 +17,7 @@
 //
 
 import Foundation
+import WireLogging
 
 enum EventPayloadDecoderError: Error {
     case invalidSerializationJSONObject
@@ -44,7 +45,7 @@ public struct EventPayloadDecoder {
         do {
             data = try JSONSerialization.data(withJSONObject: eventPayload, options: [])
         } catch {
-            Logging.network.warn("Failed to JSONSerialization data from event payload: \(error)!")
+            WireLogger.network.warn("Failed to serialize event payload as JSON.", attributes: .safePublic)
             throw error
         }
 
@@ -58,7 +59,7 @@ public struct EventPayloadDecoder {
         do {
             return try decoder.decode(type, from: eventPayload)
         } catch {
-            Logging.network.warn("Failed to json decode \(type) from event payload: \(error)")
+            WireLogger.network.warn("Failed to decode event payload.", attributes: .safePublic)
             throw error
         }
     }

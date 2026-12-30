@@ -73,7 +73,6 @@ class CoreDataStackTests_Migration: DatabaseBaseTest {
         _ = try await createStorageStackAndWaitForCompletion(userID: uuid)
 
         // then
-        disableZMLogError(true)
         await XCTAssertThrowsErrorAsync {
             // when
             try await self.performMigration(accountIdentifier: uuid) { context in
@@ -89,7 +88,6 @@ class CoreDataStackTests_Migration: DatabaseBaseTest {
                 XCTFail("unexpected error: \(error)")
             }
         }
-        disableZMLogError(false)
 
         // then
         let directory = try await createStorageStackAndWaitForCompletion(userID: uuid)
@@ -133,7 +131,6 @@ class CoreDataStackTests_Migration: DatabaseBaseTest {
         _ = try await createStorageStackAndWaitForCompletion(userID: uuid)
 
         // then
-        disableZMLogError(true)
         await XCTAssertThrowsErrorAsync {
             // when
             try await self.performMigration(accountIdentifier: uuid) { _ in
@@ -147,7 +144,6 @@ class CoreDataStackTests_Migration: DatabaseBaseTest {
                 XCTFail("unexpected error: \(error)")
             }
         }
-        disableZMLogError(false)
 
         // then
         XCTAssertFalse(FileManager.default.fileExists(atPath: CoreDataStack.migrationDirectory.path))

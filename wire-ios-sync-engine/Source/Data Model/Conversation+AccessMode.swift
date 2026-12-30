@@ -17,8 +17,7 @@
 //
 
 import Foundation
-
-private let zmLog = ZMSLog(tag: "ConversationLink")
+import WireLogging
 
 private extension ZMConversation {
 
@@ -89,7 +88,6 @@ public extension ZMConversation {
             } else {
                 // Handle other types of errors
                 let error = WirelessLinkError(response: response) ?? .unknown
-                zmLog.debug("Error fetching wireless link: \(error)")
                 completion(.failure(error))
             }
         })
@@ -123,7 +121,7 @@ public extension ZMConversation {
 
             case 404:
                 let error = WirelessLinkError(response: response) ?? .unknown
-                zmLog.error("Could not check guest link status: \(error)")
+                WireLogger.network.error("Could not check guest link status.", attributes: .safePublic)
                 completion(.failure(error))
 
             default:
@@ -152,7 +150,6 @@ public extension ZMConversation {
                 completion(.success(()))
             } else {
                 let error = WirelessLinkError(response: response) ?? .unknown
-                zmLog.debug("Error creating wireless link: \(error)")
                 completion(.failure(error))
             }
         })

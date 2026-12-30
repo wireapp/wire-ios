@@ -69,9 +69,7 @@
         
         // WHEN
         __block ZMTransportResponse *response;
-        [self performIgnoringZMLogError:^{
-            response = [self responseForPayload:p2 path:@"/push/tokens" method:ZMTransportRequestMethodPost apiVersion:0];
-        }];
+        response = [self responseForPayload:p2 path:@"/push/tokens" method:ZMTransportRequestMethodPost apiVersion:0];
         
         // THEN
         XCTAssertEqual(response.HTTPStatus, (NSInteger) 400);

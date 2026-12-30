@@ -21,8 +21,6 @@ import WireLogging
 
 public typealias BackgroundTaskHandler = (_ taskResult: BackgroundTaskResult) -> Void
 
-private let zmLog = ZMSLog(tag: "OperationStatus")
-
 @objc(ZMOperationStatusDelegate)
 public protocol OperationStatusDelegate: AnyObject {
 
@@ -143,7 +141,6 @@ public class OperationStatus: NSObject {
         let newOperationState = calculatedOperationState
 
         if newOperationState != oldOperationState {
-            zmLog.debug("operation state changed from \(oldOperationState) to \(newOperationState)")
             operationState = newOperationState
         }
     }

@@ -17,9 +17,8 @@
 //
 
 import WireImages
+import WireLogging
 import WireTransport
-
-private let zmLog = ZMSLog(tag: "AssetPreviewDownloading")
 
 @objcMembers
 public final class AssetV3PreviewDownloadRequestStrategy: AbstractRequestStrategy,
@@ -97,8 +96,7 @@ public final class AssetV3PreviewDownloadRequestStrategy: AbstractRequestStrateg
         let cache = managedObjectContext.zm_fileAssetCache!
 
         guard data.zmSHA256Digest() == remote.sha256 else {
-            zmLog
-                .warn("v3 asset (preview): \(asset), message: \(assetClientMessage) digest is not valid, discarding...")
+            WireLogger.assets.warn("Preview asset digest validation failed.", attributes: .safePublic)
             managedObjectContext.delete(assetClientMessage)
             return
         }

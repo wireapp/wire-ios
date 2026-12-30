@@ -17,10 +17,19 @@
 //
 
 import WireLogging
+import WireUtilities
 import XCTest
 @testable import WireDataModel
 
 class UserClientTestsSafeLogging: ZMBaseManagedObjectTest {
+    func testUUIDLoggingPreservesIdentifier() {
+        let uuid = UUID(uuidString: "BD1DAF67-A953-4C6C-A00D-3D87B739DE99")!
+        let description = uuid.safeForLoggingDescription
+        XCTAssertEqual(description, uuid.transportString())
+        let qualifiedID = QualifiedID(uuid: uuid, domain: "example.com")
+        XCTAssertEqual(qualifiedID.safeForLoggingDescription, "\(description) - example.com")
+    }
+
     func testThatSafeRemoteIdentifierReturnsReadableRemoteIdentifier() {
         let uuid = UUID.create().transportString()
         syncMOC.performGroupedAndWait {

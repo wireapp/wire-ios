@@ -21,8 +21,6 @@ import WireImages
 import WireLogging
 import WireTransport
 
-private let zmLog = ZMSLog(tag: "Asset V3")
-
 @objcMembers
 public final class AssetV3DownloadRequestStrategy: AbstractRequestStrategy, ZMDownstreamTranscoder,
     ZMContextChangeTrackerSource {
@@ -129,10 +127,8 @@ public final class AssetV3DownloadRequestStrategy: AbstractRequestStrategy, ZMDo
 //        the connectivity returns, the cloud responds with an error having status code 403
 //        -> retry the image request and do not delete the asset client message.
         else if response.result == .permanentError, response.httpStatus != 403 {
-            zmLog.debug("asset unavailable on remote (\(response.httpStatus)), deleting")
             managedObjectContext.delete(assetClientMessage)
         } else {
-            zmLog.debug("error downloading asset (\(response.httpStatus))")
             // Flush immediately: otherwise this change rides along with whatever the sync
             // engine's next scheduled save happens to be, which during a large batch of
             // other work (e.g. rejoining many MLS conversations after a backup restore)
@@ -142,7 +138,6 @@ public final class AssetV3DownloadRequestStrategy: AbstractRequestStrategy, ZMDo
         }
 
         if !decryptSuccess {
-            zmLog.debug("asset unavailable to decrypt, deleting")
             managedObjectContext.delete(assetClientMessage)
         }
 
@@ -200,7 +195,7 @@ public final class AssetV3DownloadRequestStrategy: AbstractRequestStrategy, ZMDo
         precondition(asset.original.hasRasterImage, "Should only be called for assets with image")
 
         guard data.zmSHA256Digest() == keys.sha256 else {
-            zmLog.warn("v3 asset (image) message: \(asset), nonce:\(message.nonce!) digest is not valid, discarding...")
+            WireLogger.assets.warn("Image asset digest validation failed.", attributes: .safePublic)
             return false
         }
 
@@ -221,7 +216,7 @@ public final class AssetV3DownloadRequestStrategy: AbstractRequestStrategy, ZMDo
         precondition(!asset.original.hasRasterImage, "Should not be called for assets with image")
 
         guard data.zmSHA256Digest() == keys.sha256 else {
-            zmLog.warn("v3 asset (file) message: \(asset), nonce:\(message.nonce!) digest is not valid, discarding...")
+            WireLogger.assets.warn("File asset digest validation failed.", attributes: .safePublic)
             return false
         }
 

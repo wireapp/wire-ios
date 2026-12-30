@@ -18,6 +18,7 @@
 
 import Foundation
 import WireDataModel
+import WireLogging
 import WireSystem
 import WireTransport
 import WireUtilities
@@ -283,7 +284,7 @@ final class UserClientByUserClientIDTranscoder: IdentifierObjectSyncTranscoder {
                 createIfNeeded: true
             )
         else {
-            Logging.network.warn("Can't process response, aborting.")
+            WireLogger.network.warn("Can't process response, aborting.", attributes: .safePublic)
             return completionHandler()
         }
 
@@ -341,7 +342,10 @@ final class UserClientByQualifiedUserIDTranscoder: IdentifierObjectSyncTranscode
     public func request(for identifiers: Set<QualifiedID>, apiVersion: APIVersion) -> ZMTransportRequest? {
         switch apiVersion {
         case .v0:
-            Logging.network.warn("fetching user clients by qualified id is not available on API V0.")
+            WireLogger.network.warn(
+                "fetching user clients by qualified id is not available on API V0.",
+                attributes: .safePublic
+            )
             return nil
 
         case .v1:
@@ -422,7 +426,7 @@ final class UserClientByQualifiedUserIDTranscoder: IdentifierObjectSyncTranscode
             let selfClient = await managedObjectContext
                 .perform({ ZMUser.selfUser(in: self.managedObjectContext).selfClient() })
         else {
-            Logging.network.warn("Can't process response, aborting.")
+            WireLogger.network.warn("Can't process response, aborting.", attributes: .safePublic)
             await managedObjectContext.perform {
                 self.markAllClientsAsUpdated(identifiers: identifiers)
             }
@@ -507,7 +511,7 @@ final class UserClientByUserIDTranscoder: IdentifierObjectSyncTranscoder {
             let identifier = identifiers.first,
             let selfClient = ZMUser.selfUser(in: managedObjectContext).selfClient()
         else {
-            Logging.network.warn("Can't process response, aborting.")
+            WireLogger.network.warn("Can't process response, aborting.", attributes: .safePublic)
             completionHandler()
             return
         }

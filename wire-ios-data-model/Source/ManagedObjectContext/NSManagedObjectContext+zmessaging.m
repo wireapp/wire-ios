@@ -49,7 +49,6 @@ static NSString * const WireCoreDataErrorDomain = @"ZMCoreDataDomain";
 
 static NSUInteger const CoreDataNoStoreError = 1;
 
-static NSString* ZMLogTag ZM_UNUSED = @"NSManagedObjectContext";
 //
 // For testing, we want to use an NSInMemoryStoreType (it's faster).
 // The only way for multiple contexts to share the same NSInMemoryStoreType is to share
@@ -251,7 +250,6 @@ static NSString* ZMLogTag ZM_UNUSED = @"NSManagedObjectContext";
         return YES;
     }
     
-    ZMLogDebug(@"%@ <%@: %p>.", NSStringFromSelector(_cmd), self.class, self);
     NSPersistentStore* store = [self firstPersistentStore];
     if(store == nil) {
         NSError* error = [NSError errorWithDomain:WireCoreDataErrorDomain code:CoreDataNoStoreError userInfo:nil];
@@ -271,7 +269,6 @@ static NSString* ZMLogTag ZM_UNUSED = @"NSManagedObjectContext";
     // That notification in turn will result in a merge, even if it is empty, and thus merge the call state.
     if (self.zm_hasChanges || shouldIgnoreChanges || hasMetadataChanges) {
         NSError *error;
-        ZMLogDebug(@"Saving <%@: %p>.", self.class, self);
         self.timeOfLastSave = [NSDate date];
         NSString *tpLabel = [NSString stringWithFormat:@"Saving context %@", self.zm_isSyncContext ? @"sync": @"ui"];
         ZMSTimePoint *tp = [[ZMSTimePoint alloc] initWithInterval:10 label:tpLabel];
@@ -285,9 +282,6 @@ static NSString* ZMLogTag ZM_UNUSED = @"NSManagedObjectContext";
         [tp warnIfLongerThanInterval];
         [self refreshUnneededObjects];
         self.zm_hasUserInfoChanges = NO;
-    }
-    else {
-        ZMLogDebug(@"Not saving because there is no change");
     }
     return YES;
 }
@@ -339,7 +333,6 @@ static NSString* ZMLogTag ZM_UNUSED = @"NSManagedObjectContext";
     NSUInteger const changeCount = self.deletedObjects.count + self.insertedObjects.count + self.updatedObjects.count;
     NSUInteger const threshold = 200;
     if (threshold < changeCount) {
-        ZMLogDebug(@"enqueueSaveIfTooManyChanges: calling -saveOrRollback synchronuously because change count is %llu.", (unsigned long long) changeCount);
         [self saveOrRollback];
         return YES;
     }
@@ -411,11 +404,6 @@ static NSString* ZMLogTag ZM_UNUSED = @"NSManagedObjectContext";
     const double delay_s = (delta_s > 0.98) ? 0.002 : (-0.1*delta_s + 0.1);
     const unsigned int delay_ms = (unsigned int) lround(delay_s*1000);
     
-    // Grab a unique number, for debugging only:
-    static int32_t c;
-    int32_t myCount = ++c;
-    
-    ZMLogDebug(@"enqueueDelayedSaveWithGroup: called (%d)", myCount);
     
     // This code is a bit daunting at first. There are a total of 3 groups:
     //
@@ -460,12 +448,10 @@ static NSString* ZMLogTag ZM_UNUSED = @"NSManagedObjectContext";
     
     // We'll wait just a little bit, just in case the group empties for a short span of time.
     {
-        ZMLogDebug(@"dispatch_after() entered (%d)", myCount);
         dispatch_time_t when = dispatch_walltime(NULL, delay_ms * NSEC_PER_MSEC);
         dispatch_queue_t waitQueue = dispatch_get_global_queue(QOS_CLASS_UTILITY, 0);
         dispatch_after(when, waitQueue, ^{
             [secondaryGroup leave];
-            ZMLogDebug(@"dispatch_after() completed (%d)", myCount);
         });
     }
     
@@ -475,11 +461,8 @@ static NSString* ZMLogTag ZM_UNUSED = @"NSManagedObjectContext";
             NSInteger const c2 = --self.pendingSaveCounter;
             BOOL didSave = NO;
             if (c2 == 0) {
-                ZMLogDebug(@"Calling -saveOrRollback (%d)", myCount);
                 [self saveOrRollback];
                 didSave = YES;
-            } else {
-                ZMLogDebug(@"Not calling -saveOrRollback (%d)", myCount);
             }
             if (group) {
                 [group leave];

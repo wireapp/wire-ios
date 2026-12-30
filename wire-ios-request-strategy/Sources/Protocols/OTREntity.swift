@@ -19,8 +19,6 @@
 import WireDataModel
 import WireTransport
 
-private let zmLog = ZMSLog(tag: "Dependencies")
-
 public protocol OTREntity: AnyObject {
 
     /// NSManagedObjectContext which the OTR entity is associated with.
@@ -93,13 +91,11 @@ extension OTREntity {
         // we need to refetch the conversation before recreating the message payload.
         // Otherwise we end up in an endless loop receiving missing clients error
         if conversation.needsToBeUpdatedFromBackend || conversation.needsToVerifyLegalHold {
-            zmLog.debug("conversation needs to be update from backend")
             return conversation
         }
 
         if conversation.conversationType == .oneOnOne || conversation.conversationType == .connection,
            conversation.oneOnOneUser?.connection?.needsToBeUpdatedFromBackend == true {
-            zmLog.debug("connection needs to be update from backend")
             return conversation.oneOnOneUser?.connection
         }
 

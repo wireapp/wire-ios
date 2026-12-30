@@ -29,8 +29,6 @@ import Foundation
 @objcMembers
 public class NotificationDispatcher: NSObject, TearDownCapable {
 
-    static var log = ZMSLog(tag: "notifications")
-
     // MARK: - Public properties
 
     /// Whether the dispatcher is enabled.

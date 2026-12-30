@@ -180,15 +180,13 @@ final class CallSystemMessageGeneratorTests: MessagingTest {
             previousCallState: nil
         )
         var msg2: ZMSystemMessage?
-        performIgnoringZMLogError {
-            msg2 = self.sut.appendSystemMessageIfNeeded(
-                callState: .terminating(reason: .canceled),
-                conversation: self.conversation,
-                caller: self.user,
-                timestamp: nil,
-                previousCallState: nil
-            )
-        }
+        msg2 = sut.appendSystemMessageIfNeeded(
+            callState: .terminating(reason: .canceled),
+            conversation: conversation,
+            caller: user,
+            timestamp: nil,
+            previousCallState: nil
+        )
 
         // then
         XCTAssertEqual(conversation.allMessages.count, messageCount + 1)

@@ -18,8 +18,6 @@
 
 import Foundation
 
-private let log = ZMSLog(tag: "Calling System Message")
-
 /// Inserts a calling system message for V3 calls.
 final class CallSystemMessageGenerator: NSObject {
 
@@ -37,10 +35,8 @@ final class CallSystemMessageGenerator: NSObject {
 
         switch callState {
         case .outgoing:
-            log.info("Setting call start date for \(conversation.displayName ?? ""))")
             startDateByConversation[conversation] = Date()
         case .established:
-            log.info("Setting call connect date for \(conversation.displayName ?? "")")
             connectDateByConversation[conversation] = Date()
         case let .terminating(reason: reason):
             systemMessage = appendCallEndedSystemMessage(
@@ -70,7 +66,6 @@ final class CallSystemMessageGenerator: NSObject {
             .timeout,
             .normal
         ) {
-            log.info("Appending missed call message: \(caller.name ?? ""), \"\(conversation.displayName ?? "")\"")
 
             var isRelevant = true
             if case .incoming(isVideo: _, shouldRing: false, degraded: _)? = previousCallState {

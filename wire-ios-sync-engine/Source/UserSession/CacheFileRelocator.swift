@@ -17,6 +17,7 @@
 //
 
 import Foundation
+import WireLogging
 
 struct CacheFileRelocator {
 
@@ -29,7 +30,6 @@ struct CacheFileRelocator {
         // Global logs directory. Ideally logs would be grouped by account as well, but we're not there yet.
         FileManager.sharedLogsDirectoryName
     ]
-    private let zmLog = ZMSLog(tag: "ZMUserSession")
 
     /// Checks the Library/Caches folder in the shared container directory for files that have not been assigned to a
     /// user account
@@ -53,14 +53,13 @@ struct CacheFileRelocator {
             result.unassigned.forEach {
                 let newLocation = newCacheLocation.appendingPathComponent($0)
                 let oldLocation = oldCacheLocation.appendingPathComponent($0)
-                zmLog.debug("Moving non-assigned Cache folder from \(oldLocation) to \(newLocation)")
                 do {
                     try fm.moveItem(at: oldLocation, to: newLocation)
                 } catch {
-                    zmLog
-                        .error(
-                            "Failed to move non-assigned Cache folder from \(oldLocation) to \(newLocation) - \(error)"
-                        )
+                    WireLogger.localStorage.error(
+                        "Failed to move non-assigned Cache folder from old to new location.",
+                        attributes: .safePublic
+                    )
                     do {
                         try fm.removeItem(at: oldLocation)
                     } catch let anError {

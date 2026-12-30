@@ -18,6 +18,7 @@
 
 import Foundation
 import GenericMessageProtocol
+import WireLogging
 
 extension ZMConversation {
     static func appendHideMessageToSelfConversation(_ message: ZMMessage) throws {
@@ -54,7 +55,7 @@ public extension ZMMessage {
         do {
             try ZMConversation.appendHideMessageToSelfConversation(self)
         } catch {
-            Logging.messageProcessing.warn("Failed to append hide message. Reason: \(error.localizedDescription)")
+            WireLogger.messageProcessing.warn("Failed to append hide message.", attributes: .safePublic)
             return
         }
 
@@ -81,7 +82,7 @@ public extension ZMMessage {
             updateCategoryCache()
             return message
         } catch {
-            Logging.messageProcessing.warn("Failed delete message for everyone. Reason: \(error.localizedDescription)")
+            WireLogger.messageProcessing.warn("Failed delete message for everyone.", attributes: .safePublic)
             return nil
         }
     }

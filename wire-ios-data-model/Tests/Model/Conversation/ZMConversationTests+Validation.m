@@ -47,9 +47,7 @@
     
     // when
     conversation.userDefinedName = [@"" stringByPaddingToLength:200 withString:@"Long " startingAtIndex:0];
-    [self performIgnoringZMLogError:^{
-        [self.uiMOC saveOrRollback];
-    }];
+    [self.uiMOC saveOrRollback];
     
     // then
     XCTAssertEqualObjects(conversation.userDefinedName, @"Short Name");

@@ -20,7 +20,6 @@ import Foundation
 
 let MessageDeletionTimerKey = "MessageDeletionTimer"
 let MessageObfuscationTimerKey = "MessageObfuscationTimer"
-private let log = ZMSLog(tag: "ephemeral")
 
 public extension NSManagedObjectContext {
 
@@ -41,12 +40,10 @@ public extension NSManagedObjectContext {
         precondition(zm_isSyncContext, "MessageObfuscationTimer should be started only on the syncContext")
 
         guard userInfo[MessageObfuscationTimerKey] == nil else {
-            log.debug("Obfuscation timer already exists, skipping")
             return
         }
 
         userInfo[MessageObfuscationTimerKey] = ZMMessageDestructionTimer(managedObjectContext: self)
-        log.debug("creating obfuscation timer")
     }
 
     @objc
@@ -54,12 +51,10 @@ public extension NSManagedObjectContext {
         precondition(zm_isUserInterfaceContext, "MessageDeletionTimer should be started only on the uiContext")
 
         guard userInfo[MessageDeletionTimerKey] == nil else {
-            log.debug("Deletion timer already exists, skipping")
             return
         }
 
         userInfo[MessageDeletionTimerKey] = ZMMessageDestructionTimer(managedObjectContext: self)
-        log.debug("creating deletion timer")
     }
 
     /// Tears down zm_messageObfuscationTimer and zm_messageDeletionTimer
@@ -70,7 +65,6 @@ public extension NSManagedObjectContext {
         if let timer = userInfo[MessageObfuscationTimerKey] as? ZMMessageDestructionTimer {
             timer.tearDown()
             userInfo.removeObject(forKey: MessageObfuscationTimerKey)
-            log.debug("tearing down obfuscation timer")
         }
     }
 
@@ -82,7 +76,6 @@ public extension NSManagedObjectContext {
         if let timer = userInfo[MessageDeletionTimerKey] as? ZMMessageDestructionTimer {
             timer.tearDown()
             userInfo.removeObject(forKey: MessageDeletionTimerKey)
-            log.debug("tearing down deletion timer")
         }
     }
 }
@@ -103,7 +96,7 @@ public class ZMMessageDestructionTimer: ZMMessageTimer {
         super.init(managedObjectContext: managedObjectContext)
         timerCompletionBlock = { [weak self] message, userInfo in
             guard let self, let message, !message.isZombieObject else {
-                return log.debug("not forwarding timer, nil message or zombie")
+                return
             }
 
             messageTimerDidFire(message: message, userInfo: userInfo)
@@ -115,7 +108,6 @@ public class ZMMessageDestructionTimer: ZMMessageTimer {
               let type = userInfo[MessageDestructionType.UserInfoKey] as? String
         else { return }
 
-        log.debug("message timer did fire for \(message.nonce?.transportString() ?? ""), \(type)")
         switch MessageDestructionType(rawValue: type) {
         case .some(.obfuscation):
             message.obfuscate()
@@ -129,26 +121,20 @@ public class ZMMessageDestructionTimer: ZMMessageTimer {
 
     public func startObfuscationTimer(message: ZMMessage, timeout: TimeInterval) {
         let fireDate = Date().addingTimeInterval(timeout)
-        let started = startTimerIfNeeded(
+        startTimerIfNeeded(
             for: message,
             fireDate: fireDate,
             userInfo: [MessageDestructionType.UserInfoKey: MessageDestructionType.obfuscation.rawValue]
         )
-        if started {
-            log.debug("starting obfuscation timer for \(message.nonce?.transportString() ?? "") timeout in \(timeout)")
-        }
     }
 
     public func startDeletionTimer(message: ZMMessage, timeout: TimeInterval) -> TimeInterval {
         let fireDate = Date().addingTimeInterval(timeout)
-        let started = startTimerIfNeeded(
+        startTimerIfNeeded(
             for: message,
             fireDate: fireDate,
             userInfo: [MessageDestructionType.UserInfoKey: MessageDestructionType.deletion.rawValue]
         )
-        if started {
-            log.debug("starting deletion timer for \(message.nonce?.transportString() ?? "") timeout in \(timeout)")
-        }
 
         return timeout
     }

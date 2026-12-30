@@ -160,8 +160,8 @@ public extension ZMUserSession {
                     }
                 )
             } catch {
-                Logging.messageProcessing
-                    .warn("Failed to reply to message from user notification. Reason: \(error.localizedDescription)")
+                WireLogger.messageProcessing
+                    .warn("Failed to reply to message from user notification.", attributes: .safePublic)
             }
         }
     }
@@ -181,8 +181,8 @@ public extension ZMUserSession {
             let confirmation = GenericMessage(content: Confirmation(messageId: originalMessage.nonce!, type: .read))
             try conversation.appendClientMessage(with: confirmation)
         } catch {
-            Logging.messageProcessing
-                .warn("Failed to append read receipt from user notification. Reason: \(error.localizedDescription)")
+            WireLogger.messageProcessing
+                .warn("Failed to append read receipt from user notification.", attributes: .safePublic)
         }
     }
 

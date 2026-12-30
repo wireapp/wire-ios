@@ -37,8 +37,6 @@ public let ZMUserClientFingerprintKey = "fingerprint"
 public let ZMUserClientRemoteIdentifierKey = "remoteIdentifier"
 public let ZMUserClientNeedsToNotifyOtherUserAboutSessionResetKey = "needsToNotifyOtherUserAboutSessionReset"
 
-private let zmLog = ZMSLog(tag: "UserClient")
-
 @objcMembers
 public class UserClient: ZMManagedObject, UserClientType {
 
@@ -447,7 +445,7 @@ public extension UserClient {
     @objc
     func markForDeletion() {
         guard let context = managedObjectContext else {
-            zmLog.error("Object already deleted?")
+            WireLogger.proteus.error("Cannot mark deleted client for deletion.", attributes: .safePublic)
             return
         }
         let selfUser = ZMUser.selfUser(in: context)
@@ -503,8 +501,6 @@ public extension UserClient {
     @objc
     func missesClients(_ clients: Set<UserClient>) {
 
-        zmLog.debug("Adding clients(\(clients.count)) to list of missing clients")
-
         mutableSetValue(forKey: ZMUserClientMissingKey).union(clients)
         if !hasLocalModifications(forKey: ZMUserClientMissingKey) {
             setLocallyModifiedKeys([ZMUserClientMissingKey])
@@ -514,7 +510,6 @@ public extension UserClient {
     /// Use this method only for the selfClient
     @objc
     func removeMissingClient(_ client: UserClient) {
-        zmLog.debug("Removing client from list of missing clients")
 
         mutableSetValue(forKey: ZMUserClientMissingKey).remove(client)
     }
@@ -562,7 +557,7 @@ public extension UserClient {
             }
             return true
         } catch {
-            zmLog.error("Cannot create session for prekey \(preKey): \(String(describing: error))")
+            WireLogger.proteus.error("Failed to establish Proteus session.", attributes: .safePublic)
             return false
         }
     }
@@ -625,8 +620,6 @@ public extension UserClient {
 
         clients.forEach { client in client.needsToNotifyUser = false }
 
-        zmLog.debug("Marking client as trusted")
-
         changeSecurityLevel(.clientTrusted, clients: clients, causedBy: nil)
     }
 
@@ -641,8 +634,6 @@ public extension UserClient {
         let notSelfClients = Set(clients.filter { $0 != self })
 
         guard !notSelfClients.isEmpty else { return notSelfClients }
-
-        zmLog.debug("Marking client as ignored")
 
         mutableSetValue(forKey: ZMUserClientTrustedKey).minus(notSelfClients)
         mutableSetValue(forKey: ZMUserClientIgnoredKey).union(notSelfClients)

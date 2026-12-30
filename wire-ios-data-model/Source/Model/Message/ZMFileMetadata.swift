@@ -19,10 +19,9 @@
 import Foundation
 import GenericMessageProtocol
 import MobileCoreServices
+import WireLogging
 import WireSystem
 import WireUtilities
-
-private let zmLog = ZMSLog(tag: "ZMFileMetadata")
 
 @objcMembers
 open class ZMFileMetadata: NSObject {
@@ -126,7 +125,7 @@ public extension ZMFileMetadata {
             let size = attributes.fileSize ?? 0
             return UInt64(size)
         } catch {
-            zmLog.error("Couldn't read file size of \(fileURL)")
+            WireLogger.localStorage.error("Failed to read file size.", attributes: .safePublic)
             return 0
         }
     }

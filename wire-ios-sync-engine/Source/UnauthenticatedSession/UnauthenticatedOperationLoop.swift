@@ -20,8 +20,6 @@ import Foundation
 import WireRequestStrategy
 import WireTransport
 
-private let log = ZMSLog(tag: "Network")
-
 class UnauthenticatedOperationLoop: NSObject {
 
     let transportSession: UnauthenticatedTransportSessionProtocol
@@ -63,11 +61,6 @@ extension UnauthenticatedOperationLoop: RequestAvailableObserver {
         while enqueueMore, shouldEnqueue {
             let result = transportSession.enqueueRequest(withGenerator: generator)
             enqueueMore = result == .success
-            switch result {
-            case .maximumNumberOfRequests: log.debug("Maximum number of concurrent requests reached")
-            case .nilRequest: log.debug("Nil request generated")
-            default: break
-            }
         }
     }
 
