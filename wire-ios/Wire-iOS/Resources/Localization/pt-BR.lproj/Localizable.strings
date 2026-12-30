@@ -867,6 +867,16 @@
 "call.status.constant_bitrate" = "Taxa de Bits Constante";
 "call.status.variable_bitrate" = "Taxa de bits variável";
 
+"call.security.connecting" = "Connecting securely";
+"call.security.intro" = "Only people in this call can see and hear it";
+"call.security.resting" = "End-to-end encrypted · %@";
+"call.security.explainer_body" = "Wire's servers can't decrypt it. Keys are updated each time someone joins or leaves.";
+"call.security.explainer_link" = "How Wire encrypts calls";
+"call.security.updating" = "Updating encryption keys";
+"call.security.updating_detail" = "%1$@ · %2$@";
+"call.security.joined" = "%@ juntou-se";
+"call.security.left" = "%@ saiu";
+
 "call.participants.show_all" = "Participantes (%d)";
 "call.participants.list.title" = "Participantes";
 
@@ -1850,6 +1860,9 @@
 "error.conversation.offline" = "Parece que há um problema com sua conexão de Internet. Por favor, verifique se tudo está funcionando.";
 "error.conversation.oneonone.cannot_start" = "Você não pode iniciar a conversa com %@ agora. %@ precisa abrir o Wire ou entrar novamente. Tente novamente mais tarde.";
 "error.conversation.missing_legalhold_consent" = "Devido à retenção legal, apenas membros da equipe podem ser adicionados a esta conversa";
+"error.conversation.not_found.title" = "Conversation not available";
+"error.conversation.not_found.message" = "This conversation may no longer exist. You can remove it from your conversation list.";
+"error.conversation.not_found.remove_from_list" = "Remove from list";
 "error.message.send.missing_legalhold_consent" = "Você não pode enviar esta mensagem porque tem pelo menos um dispositivo desatualizado que não é compatível com a retenção legal. Atualize todos os seus dispositivos ou remova-os das configurações do aplicativo";
 "error.message.send.title" = "As mensagens não podem ser enviadas";
 

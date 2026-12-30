@@ -15,22 +15,23 @@
 // You should have received a copy of the GNU General Public License
 // along with this program. If not, see http://www.gnu.org/licenses/.
 //
+
 // +++++++++++++++++++++++++++++++++++++++++++++++++++++
+
 // Share Extension
+
 // General
-
-
-
 "general.ok" = "好";
 
 // Conversation Selection
-"share_extension.conversation_selection.account" = "账户";
-"share_extension.conversation_selection.title" = "对话";
+"share_extension.conversation_selection.account" = "帐户";
+"share_extension.conversation_selection.title" = "聊天";
 "share_extension.conversation_selection.empty.value" = "选择";
 
 "share_extension.send_button.title" = "发送";
 "share_extension.input.placeholder" = "键入一条消息";
 "share_extension.sending_progress.title" = "正在发送...";
+"share_extension.sent.title" = "Sent";
 "share_extension.preparing.title" = "准备中...";
 "share_extension.no_internet_connection.title" = "没有互联网讯号";
 "share_extension.not_signed_in.title" = "您在登录Wire后才可以使用分享功能";
@@ -50,6 +51,7 @@
 "share_extension.timeout.message" = "请检查您的互联网连接并重试。附件会保存在对话中。";
 
 // Content
+"share_extension.content.file.loading_failed" = "The attachment couldn't be loaded";
 "share_extension.content.file.too_big" = "您可以发送最大%@的文件。";
 "share_extension.content.file.unsupported_attachment" = "不支持的附件";
 
