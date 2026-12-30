@@ -38,8 +38,8 @@
 "wireMeetings.list.actions.joinNow" = "Jetzt beitreten";
 "wireMeetings.list.emptyState.next.title" = "Noch keine bevorstehenden Meetings";
 "wireMeetings.list.emptyState.next.subtitle" = "Ein Meeting mit Team-Mitgliedern starten";
-"wireMeetings.list.emptyState.joinOnly.title" = "No meeting today.";
-"wireMeetings.list.emptyState.joinOnly.subtitle" = "If someone invites you, it will appear here.";
+"wireMeetings.list.emptyState.joinOnly.title" = "Heute keine Meetings";
+"wireMeetings.list.emptyState.joinOnly.subtitle" = "Wenn Sie jemand einlädt, wird dies hier angezeigt.";
 "wireMeetings.list.emptyState.past.title" = "Noch keine vergangenen Meetings";
 "wireMeetings.list.emptyState.past.subtitle" = "Alle bisherigen Meetings finden Sie hier.";
 "wireMeetings.list.startedAt" = "Begann %1$s";

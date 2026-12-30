@@ -867,6 +867,16 @@
 "call.status.constant_bitrate" = "Échantillonnage constant (CBR)";
 "call.status.variable_bitrate" = "Débit variable";
 
+"call.security.connecting" = "Connecting securely";
+"call.security.intro" = "Only people in this call can see and hear it";
+"call.security.resting" = "End-to-end encrypted · %@";
+"call.security.explainer_body" = "Wire's servers can't decrypt it. Keys are updated each time someone joins or leaves.";
+"call.security.explainer_link" = "How Wire encrypts calls";
+"call.security.updating" = "Updating encryption keys";
+"call.security.updating_detail" = "%1$@ · %2$@";
+"call.security.joined" = "%@ a rejoint la conversation";
+"call.security.left" = "%@ est parti";
+
 "call.participants.show_all" = "Participants (%d)";
 "call.participants.list.title" = "Participants";
 
@@ -1850,6 +1860,9 @@
 "error.conversation.offline" = "Il semble y avoir un problème avec votre connexion Internet. Merci de vous assurer de son bon fonctionnement.";
 "error.conversation.oneonone.cannot_start" = "You can't start the conversation with %@ right now. %@ needs to open Wire or log in again first. Please try again later.";
 "error.conversation.missing_legalhold_consent" = "A cause de la conservation à des fins juridiques, seuls les membres de l'équipe peuvent être ajoutés à cette conversation";
+"error.conversation.not_found.title" = "Conversation not available";
+"error.conversation.not_found.message" = "This conversation may no longer exist. You can remove it from your conversation list.";
+"error.conversation.not_found.remove_from_list" = "Remove from list";
 "error.message.send.missing_legalhold_consent" = "Vous ne pouvez pas envoyer ce message car vous avez au moins un appareil obsolète qui ne prend pas en charge la conservation à des fins juridiques. Veuillez mettre à jour tous vos appareils ou les supprimer via les paramètres de l'application";
 "error.message.send.title" = "Impossible d'envoyer de messages";
 

@@ -867,6 +867,16 @@
 "call.status.constant_bitrate" = "Постоянный битрейт";
 "call.status.variable_bitrate" = "Переменный битрейт";
 
+"call.security.connecting" = "Connecting securely";
+"call.security.intro" = "Only people in this call can see and hear it";
+"call.security.resting" = "End-to-end encrypted · %@";
+"call.security.explainer_body" = "Wire's servers can't decrypt it. Keys are updated each time someone joins or leaves.";
+"call.security.explainer_link" = "How Wire encrypts calls";
+"call.security.updating" = "Updating encryption keys";
+"call.security.updating_detail" = "%1$@ · %2$@";
+"call.security.joined" = "%@ присоединился";
+"call.security.left" = "%@ покинул(-а)";
+
 "call.participants.show_all" = "Участников (%d)";
 "call.participants.list.title" = "Участники";
 
@@ -1850,6 +1860,9 @@
 "error.conversation.offline" = "Похоже, что есть проблема с вашим интернет-соединением. Пожалуйста, убедитесь, что оно работает.";
 "error.conversation.oneonone.cannot_start" = "Вы не можете начать беседу с %@ прямо сейчас. %@ следует сначала открыть Wire или авторизоваться. Пожалуйста, повторите попытку позже.";
 "error.conversation.missing_legalhold_consent" = "Из-за юридических ограничений в эту беседу могут быть добавлены только члены команды";
+"error.conversation.not_found.title" = "Conversation not available";
+"error.conversation.not_found.message" = "This conversation may no longer exist. You can remove it from your conversation list.";
+"error.conversation.not_found.remove_from_list" = "Remove from list";
 "error.message.send.missing_legalhold_consent" = "Вы не можете отправить это сообщение, поскольку у вас есть как минимум одно устаревшее устройство, которое не поддерживает юридические ограничения.  Обновите все свои устройства или удалите их из настроек приложения.";
 "error.message.send.title" = "Сообщения не могут быть отправлены";
 

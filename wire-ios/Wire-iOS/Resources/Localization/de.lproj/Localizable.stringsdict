@@ -445,5 +445,64 @@
         <string>Sie können nur mit %2$@ Konten gleichzeitig angemeldet sein. Melden Sie sich von einem ab, um ein anderes hinzuzufügen.</string>
       </dict>
     </dict>
+    <key>call.security.joined_count</key>
+    <dict>
+      <key>NSStringLocalizedFormatKey</key>
+      <string>%#@count@</string>
+      <key>count</key>
+      <dict>
+        <key>NSStringFormatSpecTypeKey</key>
+        <string>NSStringPluralRuleType</string>
+        <key>NSStringFormatValueTypeKey</key>
+        <string>d</string>
+        <key>one</key>
+        <string>%d person joined</string>
+        <key>other</key>
+        <string>%d people joined</string>
+      </dict>
+    </dict>
+    <key>call.security.left_count</key>
+    <dict>
+      <key>NSStringLocalizedFormatKey</key>
+      <string>%#@count@</string>
+      <key>count</key>
+      <dict>
+        <key>NSStringFormatSpecTypeKey</key>
+        <string>NSStringPluralRuleType</string>
+        <key>NSStringFormatValueTypeKey</key>
+        <string>d</string>
+        <key>one</key>
+        <string>%d person left</string>
+        <key>other</key>
+        <string>%d people left</string>
+      </dict>
+    </dict>
+    <key>call.security.mixed_count</key>
+    <dict>
+      <key>NSStringLocalizedFormatKey</key>
+      <string>%#@joined_count@, %#@left_count@</string>
+      <key>joined_count</key>
+      <dict>
+        <key>NSStringFormatSpecTypeKey</key>
+        <string>NSStringPluralRuleType</string>
+        <key>NSStringFormatValueTypeKey</key>
+        <string>d</string>
+        <key>one</key>
+        <string>%d joined</string>
+        <key>other</key>
+        <string>%d joined</string>
+      </dict>
+      <key>left_count</key>
+      <dict>
+        <key>NSStringFormatSpecTypeKey</key>
+        <string>NSStringPluralRuleType</string>
+        <key>NSStringFormatValueTypeKey</key>
+        <string>d</string>
+        <key>one</key>
+        <string>%d left</string>
+        <key>other</key>
+        <string>%d left</string>
+      </dict>
+    </dict>
   </dict>
 </plist>
