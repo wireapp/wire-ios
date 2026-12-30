@@ -38,21 +38,17 @@ platform :ios do
     end
 
     def create_keychain_if_needed
-        create_keychain(
-            default_keychain: false,
-            unlock: true,
-            timeout: 3600,
-            lock_when_sleeps: true
-        ) if is_running_on_ci
+        return unless is_running_on_ci
+
+        require_relative '../.ci-plugins/shared_keychain/lib/fastlane/plugin/shared_keychain'
+        @ci_signing = acquire_shared_keychain(
+            name: 'wire-ci-signing',
+            state_file: File.expand_path('.post_build/signing-keychain.json', __dir__)
+        )
     end
 
     def delete_keychain_if_needed
-        return unless is_running_on_ci
-        begin
-            delete_keychain
-        rescue
-            UI.verbose("No keychain found, skipping deletion...")
-        end
+        @ci_signing&.cleanup
     end
 
     def delete_test_simulator_if_needed
@@ -94,7 +90,15 @@ platform :ios do
     end
 
     after_all do |lane|
-        delete_keychain_if_needed unless [:prepare_for_tests, :delete_test_simulator, :select_framework, :select_frameworks, :generate_framework_list, :list_schemes_json, :list_uitest_tags, :test_frameworks, :test_only_frameworks, :run_uitests, :generate_env, :resolve_regression_tests].include?(lane)
+        delete_keychain_if_needed
+    end
+
+    error do |lane, exception|
+        begin
+            delete_keychain_if_needed
+        rescue => cleanup_error
+            UI.error("Signing cleanup failed: #{cleanup_error.message}")
+        end
     end
     
     desc "Test frameworks given folders"
@@ -561,6 +565,8 @@ platform :ios do
             build_for_release(options)
         end
 
+        delete_keychain_if_needed
+
         UI.message "🤖 Upload"
         if options[:upload_app_store] || false
             upload_app_store(options)
@@ -583,13 +589,16 @@ platform :ios do
 
     def download_distribution_certificate_and_profiles(build, options)
         if is_running_on_ci 
-            match(
-                git_url: "https://#{ENV['WIRE_INTERNAL_GITHUB_USER']}:#{ENV['WIRE_INTERNAL_GITHUB_TOKEN']}@github.com/wireapp/wire-ios-certificates.git",
-                readonly: true,
-                type: "appstore",
-                skip_provisioning_profiles: true,
-                app_identifier: []
-            )
+            @ci_signing.install do
+                match(
+                    **@ci_signing.match_options,
+                    git_url: "https://#{ENV['WIRE_INTERNAL_GITHUB_USER']}:#{ENV['WIRE_INTERNAL_GITHUB_TOKEN']}@github.com/wireapp/wire-ios-certificates.git",
+                    readonly: true,
+                    type: "appstore",
+                    skip_provisioning_profiles: true,
+                    app_identifier: []
+                )
+            end
         else
             match(
                 readonly: true,
@@ -732,6 +741,7 @@ platform :ios do
             ]
 
             xcargs = ["BUILD_NUMBER=#{build.build_number}"]
+            xcargs << @ci_signing.xcargs if @ci_signing
             xcargs += enable_datadog_args if build.enable_datadog
             xcargs += enable_countly_args if build.enable_countly
 
