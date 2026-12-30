@@ -862,6 +862,16 @@ public final class ZMUserSession: NSObject {
             WireLogger.sync.warn("Session teardown is still waiting for pending work", attributes: .safePublic)
         }
 
+        #if DEBUG && targetEnvironment(simulator)
+            // TEMP: print thread stacks while teardown is stuck.
+            for delay in [6.0, 35.0] {
+                DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + delay) { [weak self] in
+                    guard let self, !tearDownLock.withLock({ self.hasCompletedTearDown }) else { return }
+                    Self.printThreadSample()
+                }
+            }
+        #endif
+
         syncStateCancellable?.cancel()
         syncStateCancellable = nil
         notificationContext.cancelPendingEntityActions()
@@ -917,10 +927,29 @@ public final class ZMUserSession: NSObject {
         }
     }
 
+    #if DEBUG && targetEnvironment(simulator)
+        private static func printThreadSample() {
+            let path = NSTemporaryDirectory() + "teardown-sample-\(UUID().uuidString).txt"
+            let arguments = ["/usr/bin/sample", "\(getpid())", "1", "-file", path]
+            var argv: [UnsafeMutablePointer<CChar>?] = arguments.map { strdup($0) } + [nil]
+            defer { argv.forEach { free($0) } }
+
+            var pid = pid_t()
+            let status = posix_spawn(&pid, arguments[0], nil, nil, &argv, nil)
+            guard status == 0 else {
+                print("TEMP sample: could not start, error \(status)")
+                return
+            }
+            waitpid(pid, nil, 0)
+            print((try? String(contentsOfFile: path, encoding: .utf8)) ?? "TEMP sample: no output")
+        }
+    #endif
+
     private func completeTearDown(callCenter: WireCallCenterV3?) {
         notificationDispatcher.tearDown()
         callCenter?.tearDown()
         coreDataStack.close()
+        WireLogger.sync.info("TEMP teardown: core data closed", attributes: .safePublic)
         contextStorage.clear()
         checkBlacklistWorker = nil
         updateBackendMetadataWorker = nil
@@ -938,6 +967,7 @@ public final class ZMUserSession: NSObject {
             tearDownCompletions.removeAll()
             return completions
         }
+        WireLogger.sync.info("TEMP teardown: finished, completions: \(completions.count)", attributes: .safePublic)
         completions.forEach { $0() }
     }
 

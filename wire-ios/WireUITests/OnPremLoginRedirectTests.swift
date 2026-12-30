@@ -94,6 +94,8 @@ final class OnPremLoginRedirectTests: WireUITestCase {
     @MainActor
     func testCustomDomainRedirectOpensIdP_TC_11927() async throws {
 
+        throw XCTSkip("WPB-28698: The redirect domain's backend config (deeplink.json) returns 404.")
+
         let environmentVariables = try EnvironmentVariables()
 
         // GIVEN - relaunch without staging backend, not needed for this flow

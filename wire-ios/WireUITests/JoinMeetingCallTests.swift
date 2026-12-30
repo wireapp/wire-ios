@@ -26,6 +26,10 @@ final class JoinMeetingCallTests: WireUITestCase, MeetingJoinTesting {
 
     @MainActor
     func testHostAndInviteeJoinExistingMeetingCall_TC_12021() async throws {
+        throw XCTSkip(
+            "WPB-30559: The calling service peer cannot join the meeting call, it can't find the meeting conversation."
+        )
+
         executionTimeAllowance = 900
         let start = try tomorrowAtNoon()
         let fixture = try await makeMeeting(
@@ -59,6 +63,10 @@ final class JoinMeetingCallTests: WireUITestCase, MeetingJoinTesting {
 
     @MainActor
     func testHostAndInviteeJoinFutureMeetingWithJoinNow_TC_12026() async throws {
+        throw XCTSkip(
+            "WPB-30559: The calling service peer cannot join the meeting call, it can't find the meeting conversation."
+        )
+
         executionTimeAllowance = 900
         for isHost in [false, true] {
             let start = try tomorrowAtNoon()
@@ -88,6 +96,10 @@ final class JoinMeetingCallTests: WireUITestCase, MeetingJoinTesting {
 
     @MainActor
     func testInviteeRejoinsRescheduledMeetingWithJoinNow_TC_12027() async throws {
+        throw XCTSkip(
+            "WPB-30559: The calling service peer cannot join the meeting call, it can't find the meeting conversation."
+        )
+
         executionTimeAllowance = 900
         let start = try tomorrowAtNoon()
         let fixture = try await makeMeeting(

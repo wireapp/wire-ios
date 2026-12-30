@@ -101,6 +101,11 @@ class WireUITestCase: XCTestCase {
                 XCTFail("Failed to proceed to set custom backend")
                 return
             }
+            // The backend info shows up only after the new configuration has loaded.
+            XCTAssertTrue(
+                welcomePage.setBackendLabel.waitForExistence(timeout: 15),
+                "Custom backend info did not appear"
+            )
             let labeltext = welcomePage.setBackendLabel.label
             XCTAssertTrue(
                 labeltext.contains(domainInfo),
