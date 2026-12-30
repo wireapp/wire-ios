@@ -126,7 +126,10 @@ final class ZCallingTests: WireUITestCase {
         ongoingCallPage: OngoingCallPage,
         conversationName: String
     ) throws -> OngoingCallPage {
-        XCTAssertTrue(ongoingCallPage.timeLabel.waitForExistence(timeout: 10), "Call timer did not appear")
+        XCTAssertTrue(
+            ongoingCallPage.securityStatusButton.waitForExistence(timeout: 10),
+            "Call security button did not appear"
+        )
 
         let activeConversationPage = try ongoingCallPage.minimizeCallUI()
 
@@ -456,10 +459,16 @@ final class ZCallingTests: WireUITestCase {
         let ongoingCallPage = try acceptIncomingCall(groupName: user1InactiveAccountSetup.groupName)
 
         // THEN
-        XCTAssertTrue(ongoingCallPage.timeLabel.waitForExistence(timeout: 10), "Call timer did not appear")
+        XCTAssertTrue(
+            ongoingCallPage.securityStatusButton.waitForExistence(timeout: 10),
+            "Call security button did not appear"
+        )
 
         ongoingCallPage.endCallButton.tapAndWait()
-        XCTAssertTrue(ongoingCallPage.timeLabel.waitForNonExistence(timeout: 5), "Call timer still visible")
+        XCTAssertTrue(
+            ongoingCallPage.securityStatusButton.waitForNonExistence(timeout: 5),
+            "Call security button still visible"
+        )
         try await callingManager.stopCurrentCall(instanceId: user1InactiveOwnerInstanceId)
 
         // WHEN - same account receives a call while active and app is in foreground.
@@ -471,7 +480,10 @@ final class ZCallingTests: WireUITestCase {
         let activeAccountOngoingCallPage = try acceptIncomingCall(groupName: user1InactiveAccountSetup.groupName)
 
         // THEN
-        XCTAssertTrue(activeAccountOngoingCallPage.timeLabel.waitForExistence(timeout: 10), "Call timer did not appear")
+        XCTAssertTrue(
+            activeAccountOngoingCallPage.securityStatusButton.waitForExistence(timeout: 10),
+            "Call security button did not appear"
+        )
     }
 
     @MainActor

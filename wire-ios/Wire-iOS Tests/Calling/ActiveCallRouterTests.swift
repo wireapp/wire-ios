@@ -16,6 +16,8 @@
 // along with this program. If not, see http://www.gnu.org/licenses/.
 //
 
+import WireCommonComponents
+import WireLocators
 import XCTest
 
 @testable import Wire
@@ -221,6 +223,73 @@ final class ActiveCallRouterTests: ZMSnapshotTestCase {
         XCTAssertEqual(actionCount, 1)
         XCTAssertEqual(completionCount, 1)
         XCTAssertNil(sut.scheduledPostCallAction)
+    }
+
+    func testDismissesCallWhenSupportBrowserIsOpen() throws {
+        let call = try presentCall()
+        let browser = UIViewController()
+        let browserPresented = expectation(description: "Browser presented")
+        call.present(browser, animated: false) { browserPresented.fulfill() }
+        wait(for: [browserPresented], timeout: 2)
+        XCTAssertTrue(call.presentedViewController === browser)
+
+        let dismissed = expectation(description: "Call dismissed")
+        sut.dismissActiveCall(animated: false) { dismissed.fulfill() }
+        wait(for: [dismissed], timeout: 1)
+
+        XCTAssertNil(mainWindow.rootViewController?.presentedViewController)
+        XCTAssertNil(browser.presentingViewController)
+        XCTAssertFalse(sut.isActiveCallShown)
+    }
+
+    func testReturningFromEncryptionArticleKeepsCallOpen() throws {
+        try XCTSkipIf(SecurityFlags.openLinksExternally.isEnabled)
+        let call = try presentCall()
+        CallSecurityExplainerViewController.show(in: call, sourceView: call.view)
+        let explainer = try XCTUnwrap(call.firstChild(ofType: CallSecurityExplainerViewController.self))
+        let link = try XCTUnwrap(encryptionLink(in: explainer.view))
+        link.sendActions(for: .touchUpInside)
+
+        let presented = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            call.presentedViewController is BrowserViewController && call.presentedViewController?
+                .isBeingPresented == false
+        }, object: nil)
+        wait(for: [presented], timeout: 3)
+        let browser = try XCTUnwrap(call.presentedViewController as? BrowserViewController)
+        let dismissed = expectation(description: "Browser dismissed")
+        browser.dismiss(animated: false) { dismissed.fulfill() }
+        wait(for: [dismissed], timeout: 2)
+
+        XCTAssertNil(call.presentedViewController)
+        XCTAssertTrue(mainWindow.rootViewController?.presentedViewController === call)
+        XCTAssertTrue(sut.isActiveCallShown)
+        XCTAssertTrue(explainer.view.window === mainWindow)
+    }
+
+    private func encryptionLink(in view: UIView) -> UIControl? {
+        if view.accessibilityIdentifier == Locators.OngoingCallPage.securityExplainerLink.rawValue {
+            return view as? UIControl
+        }
+        return view.subviews.lazy.compactMap { self.encryptionLink(in: $0) }.first
+    }
+
+    private func presentCall() throws -> UIViewController {
+        let root = UIViewController()
+        mainWindow.rootViewController = root
+        mainWindow.isHidden = false
+        addTeardownBlock { [weak mainWindow] in mainWindow?.isHidden = true }
+
+        let voiceChannel = MockVoiceChannel(conversation: createOneOnOneConversation())
+        let selfClient = MockUserClient()
+        selfClient.remoteIdentifier = "selfClient123"
+        MockUser.mockSelf().clients = Set([selfClient])
+        sut.presentActiveCall(for: voiceChannel, animated: false)
+        let callPresented = XCTNSPredicateExpectation(predicate: NSPredicate { [self] _, _ in
+            sut.isActiveCallShown
+        }, object: nil)
+        wait(for: [callPresented], timeout: 2)
+
+        return try XCTUnwrap(root.presentedViewController)
     }
 
     private func createOneOnOneConversation() -> ZMConversation {

@@ -575,7 +575,9 @@ public enum Locators {
         case endOngoingCallButton = "EndCallButton"
         case microphoneButton = "CallMuteButton"
         case speakerButton = "CallSpeakerButton"
-        case timeLabel
+        case connectingSecurityStatusButton
+        case securityStatusButton
+        case securityExplainerLink
         case minimizeCall
         case sharesScreenDescription = "Shares screen"
 

@@ -471,5 +471,64 @@
 			<string>You can only be logged in with %2$@ accounts at once. Log out from one to add another.</string>
 		</dict>
 	</dict>
+	<key>call.security.joined_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d person joined</string>
+			<key>other</key>
+			<string>%d people joined</string>
+		</dict>
+	</dict>
+	<key>call.security.left_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d person left</string>
+			<key>other</key>
+			<string>%d people left</string>
+		</dict>
+	</dict>
+	<key>call.security.mixed_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@joined_count@, %#@left_count@</string>
+		<key>joined_count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d joined</string>
+			<key>other</key>
+			<string>%d joined</string>
+		</dict>
+		<key>left_count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d left</string>
+			<key>other</key>
+			<string>%d left</string>
+		</dict>
+	</dict>
 </dict>
 </plist>
