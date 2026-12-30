@@ -6,29 +6,41 @@ on:
   merge_group:
     types: [checks_requested]
 
-# This is what will cancel the workflow
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   # This job will tell us which frameworks have source code changes.
   # We'll use the results to run tests only for changed frameworks.
   detect-changes:
     name: Detect PR Changes
-    if: ${{ github.event.pull_request.draft != true }}
     runs-on: ubuntu-24.04
-    # Set job outputs to values from filter step
+    permissions:
+      contents: read
+      pull-requests: read
+    # Use live PR state: a queued synchronize event can still describe a draft.
+    # Set job outputs to values from readiness and filter steps
     outputs:
+      ready: ${{ github.event_name == 'merge_group' || steps.readiness.outputs.ready == 'true' }}
       folders: ${{ steps.filter.outputs.changes }}
 
     steps:
+      - name: Check current PR readiness
+        id: readiness
+        if: ${{ github.event_name == 'pull_request' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          ready=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" \
+            --jq '.state == "open" and .draft == false and .head.sha == env.PR_HEAD_SHA')
+          echo "ready=$ready" >> "$GITHUB_OUTPUT"
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: ${{ github.event_name == 'merge_group' }} # on PR, paths-filter can access list of changed files from event payload
         with:
           lfs: 'false' # as long as we use lfs only for snapshotTesting it should not be useful here
       - uses: dorny/paths-filter@fbd0ab8f3e69293af611ebaee6363fc25e6d187d # v4.0.1
         id: filter
+        if: ${{ github.event_name == 'merge_group' || steps.readiness.outputs.ready == 'true' }}
         with:
           filters: |
             WireAnalytics:
@@ -104,7 +116,7 @@ jobs:
   decide-strategy:
     name: Decide test strategy
     needs: detect-changes
-    if: ${{ github.event.pull_request.draft != true }}
+    if: ${{ needs.detect-changes.outputs.ready == 'true' }}
     runs-on: ubuntu-24.04
     outputs:
       # Temporarily disable parallel testing while setting up the in-house runners.
@@ -140,6 +152,10 @@ jobs:
     needs: [detect-changes, decide-strategy]
     name: PR Tests
     if: ${{ needs.decide-strategy.outputs.use_parallel != 'true' }}
+    # Only runnable tests cancel older tests; skipped draft events must not.
+    concurrency:
+      group: ${{ github.workflow }}-${{ github.ref }}-tests
+      cancel-in-progress: true
     uses: ./.github/workflows/_reusable_run_tests.yml
     with:
       folders: ${{ join(fromJson(needs.detect-changes.outputs.folders), ',') }}
@@ -160,6 +176,10 @@ jobs:
     needs: [detect-changes, decide-strategy]
     name: PR Tests
     if: ${{ needs.decide-strategy.outputs.use_parallel == 'true' }}
+    # Only runnable tests cancel older tests; skipped draft events must not.
+    concurrency:
+      group: ${{ github.workflow }}-${{ github.ref }}-tests
+      cancel-in-progress: true
     uses: ./.github/workflows/_reusable_run_tests_parallel.yml
     with:
       folders: ${{ join(fromJson(needs.detect-changes.outputs.folders), ',') }}
